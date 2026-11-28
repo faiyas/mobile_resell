@@ -269,11 +269,20 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildResumeDraftCard(SellDraftData draft) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 20),
-      child: GlassContainer(
+      child: Container(
         padding: const EdgeInsets.all(16),
-        borderRadius: BorderRadius.circular(22),
-        color: const Color(0xFFE8F8EE).withOpacity(0.92),
-        border: Border.all(color: AppTheme.primaryGreen.withOpacity(0.35), width: 1.5),
+        decoration: BoxDecoration(
+          gradient: AppTheme.heroGlassGradient,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: AppTheme.electricLime.withValues(alpha: 0.45), width: 1.4),
+          boxShadow: [
+            BoxShadow(
+              color: AppTheme.electricLime.withValues(alpha: 0.16),
+              blurRadius: 18,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -283,17 +292,17 @@ class _HomeScreenState extends State<HomeScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: AppTheme.primaryGreen,
-                    borderRadius: BorderRadius.circular(10),
+                    color: AppTheme.electricLime,
+                    borderRadius: BorderRadius.circular(20),
                   ),
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.bolt_rounded, size: 14, color: Colors.white),
+                      Icon(Icons.bolt_rounded, size: 14, color: AppTheme.carbonDark),
                       SizedBox(width: 4),
                       Text(
                         'RESUME SELLING',
-                        style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900),
+                        style: TextStyle(color: AppTheme.carbonDark, fontSize: 10, fontWeight: FontWeight.w900),
                       ),
                     ],
                   ),
@@ -305,12 +314,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   },
                   child: const Padding(
                     padding: EdgeInsets.all(4),
-                    child: Icon(Icons.close_rounded, size: 18, color: AppTheme.textSecondary),
+                    child: Icon(Icons.close_rounded, size: 18, color: Colors.white70),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             Row(
               children: [
                 Container(
@@ -319,14 +328,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(color: AppTheme.primaryGreen.withOpacity(0.12), blurRadius: 6),
-                    ],
                   ),
                   child: Center(
                     child: draft.brand != null
                         ? _buildBrandLogo(draft.brand!)
-                        : const Icon(Icons.devices_other_rounded, color: AppTheme.primaryGreen, size: 24),
+                        : const Icon(Icons.devices_other_rounded, color: AppTheme.carbonDark, size: 24),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -336,14 +342,14 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       Text(
                         draft.deviceDisplayName,
-                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: AppTheme.textPrimary),
+                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: Colors.white),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 2),
                       Text(
                         '${draft.specSubtitle} · Est. ₹${draft.estimatedPrice.toStringAsFixed(0)}',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: AppTheme.darkGreen),
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: AppTheme.electricLime),
                       ),
                     ],
                   ),
@@ -351,9 +357,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 ElevatedButton(
                   onPressed: () => _resumeDraft(draft),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.primaryGreen,
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    backgroundColor: AppTheme.electricLime,
+                    foregroundColor: AppTheme.carbonDark,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                   child: const Text('Resume', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
                 ),
@@ -783,15 +791,30 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         const SizedBox(width: 4),
                         if (user == null)
-                          TextButton.icon(
-                            onPressed: _showAuth,
-                            icon: const Icon(Icons.login, size: 16, color: AppTheme.primaryGreen),
-                            label: const Text(
-                              'Login',
-                              style: TextStyle(
-                                color: AppTheme.primaryGreen,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 13,
+                          InkWell(
+                            onTap: _showAuth,
+                            borderRadius: BorderRadius.circular(20),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                              decoration: BoxDecoration(
+                                color: AppTheme.carbonDark,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(color: AppTheme.electricLime.withValues(alpha: 0.4)),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.login_rounded, size: 15, color: AppTheme.electricLime),
+                                  SizedBox(width: 5),
+                                  Text(
+                                    'Login',
+                                    style: TextStyle(
+                                      color: AppTheme.electricLime,
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           )
@@ -874,12 +897,12 @@ class _HomeScreenState extends State<HomeScreen> {
               filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
               child: Container(
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.88),
+                  color: AppTheme.carbonDark.withValues(alpha: 0.96),
                   borderRadius: BorderRadius.circular(28),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.9), width: 1.5),
+                  border: Border.all(color: AppTheme.electricLime.withValues(alpha: 0.25), width: 1.2),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF0BAA4B).withValues(alpha: 0.08),
+                      color: AppTheme.carbonDark.withValues(alpha: 0.25),
                       blurRadius: 24,
                       offset: const Offset(0, 8),
                     ),
@@ -889,8 +912,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   currentIndex: _currentIndex.clamp(0, navItems.length - 1),
                   onTap: (index) => setState(() => _currentIndex = index),
                   backgroundColor: Colors.transparent,
-                  selectedItemColor: AppTheme.primaryGreen,
-                  unselectedItemColor: AppTheme.textSecondary,
+                  selectedItemColor: AppTheme.electricLime,
+                  unselectedItemColor: Colors.grey.shade400,
                   selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 10),
                   unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 10),
                   type: BottomNavigationBarType.fixed,
@@ -1199,7 +1222,7 @@ class _HomeScreenState extends State<HomeScreen> {
         const Text(
           'EXCLUSIVELY',
           style: TextStyle(
-            color: Color(0xFFD32F2F),
+            color: AppTheme.primaryGreen,
             fontWeight: FontWeight.w900,
             fontSize: 12,
             letterSpacing: 2.0,
@@ -1212,7 +1235,7 @@ class _HomeScreenState extends State<HomeScreen> {
           style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w900,
-            color: Color(0xFF1B2A20),
+            color: AppTheme.carbonDark,
             letterSpacing: -0.3,
           ),
         ),
@@ -1225,11 +1248,14 @@ class _HomeScreenState extends State<HomeScreen> {
             crossAxisCount: 2,
             crossAxisSpacing: 12,
             mainAxisSpacing: 12,
-            childAspectRatio: 1.05,
+            childAspectRatio: 0.98,
           ),
           itemCount: _categories.length,
           itemBuilder: (context, idx) {
             final cat = _categories[idx];
+            final row = idx ~/ 2;
+            final col = idx % 2;
+            final isDark = (row + col) % 2 == 0;
 
             return InkWell(
               borderRadius: BorderRadius.circular(22),
@@ -1242,15 +1268,32 @@ class _HomeScreenState extends State<HomeScreen> {
                 );
               },
               child: Container(
+                clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  gradient: isDark
+                      ? const LinearGradient(
+                          begin: Alignment.topRight,
+                          end: Alignment.bottomLeft,
+                          colors: [Color(0xFF283612), Color(0xFF14171A), Color(0xFF111315)],
+                        )
+                      : const LinearGradient(
+                          begin: Alignment.topRight,
+                          end: Alignment.bottomLeft,
+                          colors: [Color(0xFFF2FCE2), Color(0xFFFFFFFF), Color(0xFFF9FDE8)],
+                        ),
                   borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: Colors.grey.shade200),
+                  border: Border.all(
+                    color: isDark
+                        ? AppTheme.electricLime.withValues(alpha: 0.25)
+                        : Colors.grey.shade200,
+                  ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.03),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
+                      color: isDark
+                          ? AppTheme.carbonDark.withValues(alpha: 0.2)
+                          : Colors.black.withValues(alpha: 0.04),
+                      blurRadius: 12,
+                      offset: const Offset(0, 5),
                     ),
                   ],
                 ),
@@ -1258,38 +1301,62 @@ class _HomeScreenState extends State<HomeScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Container(
-                      width: 58,
-                      height: 58,
+                      width: 56,
+                      height: 56,
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade50,
+                        color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.grey.shade100,
                         shape: BoxShape.circle,
                       ),
                       child: Center(
-                        child: _buildCategoryGraphic(cat, false),
+                        child: _buildCategoryGraphic(cat, isDark),
                       ),
                     ),
                     const SizedBox(height: 10),
-                    Text(
-                      cat.name,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
-                        color: Color(0xFF1B2A20),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Text(
+                        cat.name,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14,
+                          color: isDark ? Colors.white : AppTheme.carbonDark,
+                        ),
                       ),
                     ),
                     if (cat.subtitle.isNotEmpty) ...[
                       const SizedBox(height: 2),
-                      Text(
-                        cat.subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 10,
-                          color: AppTheme.textSecondary,
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Text(
+                          cat.subtitle,
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: isDark ? Colors.grey.shade400 : AppTheme.textSecondary,
+                          ),
                         ),
                       ),
                     ],
+                    const SizedBox(height: 8),
+                    Container(
+                      width: 28,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        color: isDark ? AppTheme.primaryGreen : AppTheme.electricLime,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 16,
+                        color: AppTheme.carbonDark,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -1309,8 +1376,9 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: Icons.smartphone_rounded,
             title: 'Instant Valuation',
             subtitle: 'Get 60s Live Quote',
-            color: AppTheme.primaryGreen,
-            bgColor: AppTheme.lightGreen.withOpacity(0.6),
+            color: AppTheme.carbonDark,
+            bgColor: AppTheme.electricLime,
+            isDark: false,
             onTap: () {
               Navigator.push(
                 context,
@@ -1325,8 +1393,9 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: Icons.local_shipping_outlined,
             title: 'Track Pickup',
             subtitle: 'Live Status & Payout',
-            color: Colors.amber.shade800,
-            bgColor: Colors.amber.shade50,
+            color: AppTheme.electricLime,
+            bgColor: const Color(0xFF283612),
+            isDark: true,
             onTap: () {
               setState(() => _currentIndex = 1);
             },
@@ -1342,20 +1411,23 @@ class _HomeScreenState extends State<HomeScreen> {
     required String subtitle,
     required Color color,
     required Color bgColor,
+    required bool isDark,
     required VoidCallback onTap,
   }) {
     return InkWell(
       borderRadius: BorderRadius.circular(20),
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: isDark ? AppTheme.carbonDark : Colors.white,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.grey.shade200),
+          border: Border.all(
+            color: isDark ? AppTheme.electricLime.withValues(alpha: 0.25) : Colors.grey.shade200,
+          ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.02),
+              color: Colors.black.withOpacity(0.04),
               blurRadius: 10,
               offset: const Offset(0, 3),
             ),
@@ -1364,12 +1436,12 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.all(9),
               decoration: BoxDecoration(
                 color: bgColor,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, color: color, size: 24),
+              child: Icon(icon, color: color, size: 22),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -1381,10 +1453,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w900,
                       fontSize: 12,
-                      color: AppTheme.textPrimary,
+                      color: isDark ? Colors.white : AppTheme.carbonDark,
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -1392,14 +1464,19 @@ class _HomeScreenState extends State<HomeScreen> {
                     subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
-                      color: AppTheme.textSecondary,
+                      color: isDark ? Colors.grey.shade400 : AppTheme.textSecondary,
                     ),
                   ),
                 ],
               ),
+            ),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 18,
+              color: isDark ? AppTheme.electricLime : AppTheme.carbonDark,
             ),
           ],
         ),

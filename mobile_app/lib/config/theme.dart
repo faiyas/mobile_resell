@@ -83,10 +83,10 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: primaryGreen,
-          foregroundColor: Colors.white,
+          backgroundColor: carbonDark,
+          foregroundColor: electricLime,
           elevation: 4,
-          shadowColor: primaryGreen.withValues(alpha: 0.35),
+          shadowColor: carbonDark.withValues(alpha: 0.3),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
