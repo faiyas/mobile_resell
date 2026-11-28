@@ -18,60 +18,16 @@ export default function NotificationCenterModal({ isOpen, onClose, onSelectOrder
     }
   }, [isOpen]);
 
-  const STORAGE_KEY = 'dolly_web_notifications_v1';
-  const DISMISSED_KEY = 'dolly_web_notifications_dismissed_v1';
-
-  const getLocalNotifs = () => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? JSON.parse(raw) : [];
-    } catch {
-      return [];
-    }
-  };
-
-  const getDismissedIds = () => {
-    try {
-      const raw = localStorage.getItem(DISMISSED_KEY);
-      return new Set(raw ? JSON.parse(raw) : []);
-    } catch {
-      return new Set();
-    }
-  };
-
-  const saveLocalNotifs = (list) => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 100)));
-    } catch {}
-  };
-
   const loadNotifications = async () => {
-    const cached = getLocalNotifs();
-    if (cached.length > 0) {
-      setNotifications(cached);
-      setUnreadCount(cached.filter(n => !n.is_read).length);
-    }
-    setLoading(cached.length === 0);
+    setLoading(true);
     try {
       const res = await api.getNotifications(currentUser?.phone || '');
       const incoming = res && Array.isArray(res.results) ? res.results : (Array.isArray(res) ? res : []);
-      const dismissed = getDismissedIds();
-      const ackIds = [];
-      const synced = [];
-      incoming.forEach(n => {
-        if (dismissed.has(n.id)) return;
-        ackIds.push(n.id);
-        synced.push(n);
-      });
-      const merged = synced.sort(
+      const sorted = [...incoming].sort(
         (a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)
       );
-      saveLocalNotifs(merged);
-      setNotifications(merged);
-      setUnreadCount(merged.filter(n => !n.is_read).length);
-      if (ackIds.length > 0) {
-        api.ackNotifications(ackIds);
-      }
+      setNotifications(sorted);
+      setUnreadCount(sorted.filter(n => !n.is_read).length);
     } catch (e) {
       console.warn('Failed to load notifications:', e);
     } finally {
@@ -81,7 +37,6 @@ export default function NotificationCenterModal({ isOpen, onClose, onSelectOrder
 
   const handleMarkAsRead = async (id) => {
     const updated = notifications.map(n => n.id === id ? { ...n, is_read: true } : n);
-    saveLocalNotifs(updated);
     setNotifications(updated);
     setUnreadCount(updated.filter(n => !n.is_read).length);
     api.markNotificationRead(id).catch(() => {});
@@ -89,11 +44,7 @@ export default function NotificationCenterModal({ isOpen, onClose, onSelectOrder
 
   const handleDismiss = async (id, e) => {
     e?.stopPropagation();
-    const dismissed = getDismissedIds();
-    dismissed.add(id);
-    try { localStorage.setItem(DISMISSED_KEY, JSON.stringify(Array.from(dismissed).slice(-200))); } catch {}
     const updated = notifications.filter(n => n.id !== id);
-    saveLocalNotifs(updated);
     setNotifications(updated);
     setUnreadCount(updated.filter(n => !n.is_read).length);
     api.dismissNotification(id).catch(() => {});
@@ -101,17 +52,12 @@ export default function NotificationCenterModal({ isOpen, onClose, onSelectOrder
 
   const handleMarkAllRead = async () => {
     const updated = notifications.map(n => ({ ...n, is_read: true }));
-    saveLocalNotifs(updated);
     setNotifications(updated);
     setUnreadCount(0);
     api.markAllNotificationsRead().catch(() => {});
   };
 
   const handleClearAll = async () => {
-    const dismissed = getDismissedIds();
-    notifications.forEach(n => dismissed.add(n.id));
-    try { localStorage.setItem(DISMISSED_KEY, JSON.stringify(Array.from(dismissed).slice(-200))); } catch {}
-    saveLocalNotifs([]);
     setNotifications([]);
     setUnreadCount(0);
     api.clearAllNotifications().catch(() => {});

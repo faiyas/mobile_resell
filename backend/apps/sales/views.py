@@ -796,17 +796,16 @@ def notification_dismiss_view(request, pk):
     try:
         notif = UserNotification.objects.get(pk=pk)
         user = request.user if request.user.is_authenticated else None
+        notif_id = notif.id
         if _is_personal_notification(notif) or not user:
-            if not notif.is_dismissed:
-                notif.is_dismissed = True
-                notif.save(update_fields=['is_dismissed'])
+            notif.delete()
         else:
             dismissed_ids = list(notif.dismissed_by_user_ids or [])
             if user.id not in dismissed_ids:
                 dismissed_ids.append(user.id)
                 notif.dismissed_by_user_ids = dismissed_ids
                 notif.save(update_fields=['dismissed_by_user_ids'])
-        return Response({'success': True, 'id': notif.id})
+        return Response({'success': True, 'id': notif_id})
     except UserNotification.DoesNotExist:
         return Response({'detail': 'Notification not found'}, status=status.HTTP_404_NOT_FOUND)
 
@@ -846,7 +845,7 @@ def notification_clear_all_view(request):
         active_notifs = _get_visible_notifications(user, phone)
         personal_ids = [n.id for n in active_notifs if _is_personal_notification(n)]
         if personal_ids:
-            UserNotification.objects.filter(id__in=personal_ids).update(is_dismissed=True)
+            UserNotification.objects.filter(id__in=personal_ids).delete()
         for n in active_notifs:
             if not _is_personal_notification(n):
                 dismissed_ids = list(n.dismissed_by_user_ids or [])
@@ -857,8 +856,7 @@ def notification_clear_all_view(request):
     elif phone:
         UserNotification.objects.filter(
             related_order__customer_phone=phone,
-            is_dismissed=False
-        ).update(is_dismissed=True)
+        ).delete()
 
     return Response({'success': True, 'message': 'Notifications cleared'})
 
