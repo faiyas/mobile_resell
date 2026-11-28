@@ -763,7 +763,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
               <button
                 type="button"
                 onClick={() => setCreateAgentModalOpen(true)}
-                className="px-3.5 py-2 bg-gradient-to-r from-[#087C38] to-[#0BAA4B] hover:brightness-105 text-white font-extrabold rounded-xl text-xs shadow-md shadow-[#0BAA4B]/20 transition flex items-center gap-1.5 shrink-0 active:scale-98"
+                className="px-3.5 py-2 bg-gradient-to-r from-[#111315] to-[#65A30D] hover:brightness-105 text-white font-extrabold rounded-xl text-xs shadow-md shadow-[#65A30D]/20 transition flex items-center gap-1.5 shrink-0 active:scale-98"
               >
                 <UserPlus className="w-3.5 h-3.5" />
                 <span>+ Add Field Agent</span>
@@ -1031,7 +1031,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
 
             <button
               onClick={() => setCreateAgentModalOpen(true)}
-              className="bg-gradient-to-r from-[#087C38] to-[#0BAA4B] hover:brightness-105 text-white font-black py-2.5 px-4 rounded-xl text-xs shadow-md shadow-[#0BAA4B]/20 transition flex items-center gap-2 active:scale-98"
+              className="bg-gradient-to-r from-[#111315] to-[#65A30D] hover:brightness-105 text-white font-black py-2.5 px-4 rounded-xl text-xs shadow-md shadow-[#65A30D]/20 transition flex items-center gap-2 active:scale-98"
             >
               <UserPlus className="w-4 h-4" />
               <span>+ Add Field Agent</span>
@@ -1040,7 +1040,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
 
           {agents.length === 0 ? (
             <div className="bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-10 text-center space-y-3">
-              <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-100 text-[#087C38] flex items-center justify-center">
+              <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-100 text-[#111315] flex items-center justify-center">
                 <UserCheck className="w-7 h-7" />
               </div>
               <h4 className="text-sm font-bold text-slate-800">No Field Agents Configured Yet</h4>
@@ -1049,7 +1049,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
               </p>
               <button
                 onClick={() => setCreateAgentModalOpen(true)}
-                className="mt-2 inline-flex items-center gap-2 bg-[#0BAA4B] text-white px-5 py-2.5 rounded-xl font-black text-xs shadow-md hover:bg-[#087C38] transition"
+                className="mt-2 inline-flex items-center gap-2 bg-[#65A30D] text-white px-5 py-2.5 rounded-xl font-black text-xs shadow-md hover:bg-[#111315] transition"
               >
                 <UserPlus className="w-4 h-4" />
                 Create First Field Agent
@@ -1063,7 +1063,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                   <div key={ag.id} className="border border-slate-200 rounded-2xl p-4 bg-gradient-to-br from-white to-slate-50 shadow-sm space-y-3 hover:border-emerald-300 transition">
                     <div className="flex items-start justify-between">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0BAA4B] to-[#087C38] text-white flex items-center justify-center font-black text-sm shadow-sm">
+                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#65A30D] to-[#111315] text-white flex items-center justify-center font-black text-sm shadow-sm">
                           {ag.full_name ? ag.full_name[0].toUpperCase() : 'A'}
                         </div>
                         <div>
@@ -1116,7 +1116,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                           setActiveTab('sales');
                           setSearchQuery(ag.full_name);
                         }}
-                        className="text-[#087C38] hover:underline font-bold text-[11px] flex items-center gap-1"
+                        className="text-[#111315] hover:underline font-bold text-[11px] flex items-center gap-1"
                       >
                         View Orders →
                       </button>
@@ -1147,7 +1147,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
 
             <button
               onClick={() => setCreateCustomerModalOpen(true)}
-              className="bg-gradient-to-r from-[#087C38] to-[#0BAA4B] hover:brightness-105 text-white font-black py-2.5 px-4 rounded-xl text-xs shadow-md shadow-[#0BAA4B]/20 transition flex items-center gap-2 active:scale-98"
+              className="bg-gradient-to-r from-[#111315] to-[#65A30D] hover:brightness-105 text-white font-black py-2.5 px-4 rounded-xl text-xs shadow-md shadow-[#65A30D]/20 transition flex items-center gap-2 active:scale-98"
             >
               <UserPlus className="w-4 h-4" />
               <span>+ Add Customer</span>
@@ -1179,7 +1179,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
           {/* Customers Table */}
           {customers.length === 0 ? (
             <div className="bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-10 text-center space-y-3">
-              <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-100 text-[#087C38] flex items-center justify-center">
+              <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-100 text-[#111315] flex items-center justify-center">
                 <Users className="w-7 h-7" />
               </div>
               <h4 className="text-sm font-bold text-slate-800">No Customers Registered Yet</h4>
@@ -1188,7 +1188,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
               </p>
               <button
                 onClick={() => setCreateCustomerModalOpen(true)}
-                className="mt-2 inline-flex items-center gap-2 bg-[#0BAA4B] text-white px-5 py-2.5 rounded-xl font-black text-xs shadow-md hover:bg-[#087C38] transition"
+                className="mt-2 inline-flex items-center gap-2 bg-[#65A30D] text-white px-5 py-2.5 rounded-xl font-black text-xs shadow-md hover:bg-[#111315] transition"
               >
                 <UserPlus className="w-4 h-4" />
                 Add First Customer
@@ -1223,7 +1223,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                       <tr key={c.id} className="hover:bg-slate-50/80 transition">
                         <td className="py-3.5 px-3">
                           <div className="flex items-center gap-2.5">
-                            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0BAA4B] to-[#087C38] text-white flex items-center justify-center font-black text-xs shadow-sm shrink-0">
+                            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#65A30D] to-[#111315] text-white flex items-center justify-center font-black text-xs shadow-sm shrink-0">
                               {c.full_name ? c.full_name[0].toUpperCase() : 'C'}
                             </div>
                             <div>
@@ -1387,15 +1387,15 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
             {/* Header */}
             <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-slate-50 to-white">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-[#E8F8ED] text-[#087C38] flex items-center justify-center font-bold shrink-0 border border-[#0BAA4B]/20 shadow-sm">
-                  <Truck className="w-5 h-5 text-[#0BAA4B]" />
+                <div className="w-10 h-10 rounded-2xl bg-[#F2FCE2] text-[#111315] flex items-center justify-center font-bold shrink-0 border border-[#65A30D]/20 shadow-sm">
+                  <Truck className="w-5 h-5 text-[#65A30D]" />
                 </div>
                 <div>
                   <h3 className="font-extrabold text-base text-slate-900">
                     Schedule Logistics Dispatch
                   </h3>
                   <div className="flex items-center gap-2 mt-0.5">
-                    <span className="font-mono text-xs font-bold text-[#087C38] bg-[#E8F8ED] px-2 py-0.5 rounded-md border border-[#0BAA4B]/20">
+                    <span className="font-mono text-xs font-bold text-[#111315] bg-[#F2FCE2] px-2 py-0.5 rounded-md border border-[#65A30D]/20">
                       Order #{assignSale.sale_code}
                     </span>
                     <span className="text-[11px] text-slate-500 font-medium">
@@ -1420,7 +1420,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
               <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Smartphone className="w-4 h-4 text-[#0BAA4B]" />
+                    <Smartphone className="w-4 h-4 text-[#65A30D]" />
                     <span className="font-extrabold text-slate-900 text-sm">
                       {assignSale.device_name || 'Device'}
                     </span>
@@ -1450,7 +1450,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
                     <label className="font-bold text-slate-700 flex items-center gap-1.5">
-                      <UserCheck className="w-3.5 h-3.5 text-[#0BAA4B]" />
+                      <UserCheck className="w-3.5 h-3.5 text-[#65A30D]" />
                       <span>Assign Field Collection Specialist</span>
                     </label>
                     <div className="flex items-center gap-2">
@@ -1463,7 +1463,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                           setAssignSale(null);
                           setCreateAgentModalOpen(true);
                         }}
-                        className="text-[10px] font-extrabold text-[#087C38] bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2 py-0.5 rounded-full transition flex items-center gap-1"
+                        className="text-[10px] font-extrabold text-[#111315] bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2 py-0.5 rounded-full transition flex items-center gap-1"
                       >
                         <UserPlus className="w-3 h-3" />
                         + Add Agent
@@ -1474,7 +1474,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                     required
                     value={selectedAgentId}
                     onChange={(e) => setSelectedAgentId(e.target.value)}
-                    className="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-bold text-slate-800 text-xs focus:ring-2 focus:ring-[#0BAA4B] focus:border-[#0BAA4B] outline-none transition"
+                    className="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-bold text-slate-800 text-xs focus:ring-2 focus:ring-[#65A30D] focus:border-[#65A30D] outline-none transition"
                   >
                     <option value="">Select Field Staff</option>
                     {agents.map((ag) => (
@@ -1489,7 +1489,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
                     <label className="font-bold text-slate-700 flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 text-[#0BAA4B]" />
+                      <Calendar className="w-3.5 h-3.5 text-[#65A30D]" />
                       <span>Pickup Date</span>
                     </label>
                     <span className="text-[10px] font-black text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full">
@@ -1506,7 +1506,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                       const minD = getTomorrowDateStr();
                       setPickupDate(val < minD ? minD : val);
                     }}
-                    className="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-black text-slate-800 text-xs focus:ring-2 focus:ring-[#0BAA4B] focus:border-[#0BAA4B] outline-none transition"
+                    className="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-black text-slate-800 text-xs focus:ring-2 focus:ring-[#65A30D] focus:border-[#65A30D] outline-none transition"
                   />
                   <p className="text-[11px] text-emerald-700 font-semibold mt-1.5 flex items-center gap-1">
                     <span>⚡</span> Doorstep logistics dispatch starts from tomorrow.
@@ -1516,13 +1516,13 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                 {/* Time Slot */}
                 <div>
                   <label className="font-bold text-slate-700 mb-1.5 flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 text-[#0BAA4B]" />
+                    <Clock className="w-3.5 h-3.5 text-[#65A30D]" />
                     <span>Preferred Time Slot Window</span>
                   </label>
                   <select
                     value={pickupSlot}
                     onChange={(e) => setPickupSlot(e.target.value)}
-                    className="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-semibold text-slate-800 text-xs focus:ring-2 focus:ring-[#0BAA4B] focus:border-[#0BAA4B] outline-none transition"
+                    className="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-semibold text-slate-800 text-xs focus:ring-2 focus:ring-[#65A30D] focus:border-[#65A30D] outline-none transition"
                   >
                     <option value="Morning (10:00 AM - 1:00 PM)">🌅 Morning (10:00 AM - 1:00 PM)</option>
                     <option value="Afternoon (1:00 PM - 4:00 PM)">☀️ Afternoon (1:00 PM - 4:00 PM)</option>
@@ -1542,7 +1542,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                   <button
                     type="submit"
                     disabled={assigningLoading}
-                    className="w-1/2 bg-gradient-to-r from-[#0BAA4B] to-[#087C38] hover:from-[#087C38] hover:to-[#05632B] text-white py-2.5 px-4 rounded-xl font-extrabold transition flex items-center justify-center gap-1.5 shadow-md shadow-[#0BAA4B]/20 text-xs disabled:opacity-50"
+                    className="w-1/2 bg-gradient-to-r from-[#65A30D] to-[#111315] hover:from-[#111315] hover:to-[#181B1F] text-white py-2.5 px-4 rounded-xl font-extrabold transition flex items-center justify-center gap-1.5 shadow-md shadow-[#65A30D]/20 text-xs disabled:opacity-50"
                   >
                     {assigningLoading ? (
                       <>
@@ -1633,7 +1633,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                     required
                     value={newDeductionValue}
                     onChange={(e) => setNewDeductionValue(e.target.value)}
-                    className="w-full p-2.5 border border-slate-300 rounded-xl text-base font-bold text-rose-600 focus:ring-2 focus:ring-[#0BAA4B] outline-none pr-8"
+                    className="w-full p-2.5 border border-slate-300 rounded-xl text-base font-bold text-rose-600 focus:ring-2 focus:ring-[#65A30D] outline-none pr-8"
                   />
                   <span className="absolute right-3 top-3 text-slate-400 font-bold text-sm">
                     {newDeductionType === 'PERCENTAGE' ? '%' : '₹'}
@@ -1656,7 +1656,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                 </button>
                 <button
                   type="submit"
-                  className="w-1/2 bg-[#0BAA4B] text-white py-2 rounded-xl font-bold hover:bg-[#087C38] transition"
+                  className="w-1/2 bg-[#65A30D] text-white py-2 rounded-xl font-bold hover:bg-[#111315] transition"
                 >
                   Save Deduction
                 </button>
@@ -1945,7 +1945,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
         <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
           <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-100 overflow-hidden animate-zoom-in">
             {/* Modal Header */}
-            <div className="bg-gradient-to-r from-[#0D4722] via-[#087C38] to-[#0BAA4B] text-white p-5 flex items-center justify-between">
+            <div className="bg-gradient-to-r from-[#111315] via-[#111315] to-[#65A30D] text-white p-5 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center">
                   <UserPlus className="w-5 h-5 text-white" />
@@ -1981,7 +1981,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                   placeholder="e.g. Rahul Sharma"
                   value={newAgentName}
                   onChange={(e) => setNewAgentName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#0BAA4B] outline-none"
+                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#65A30D] outline-none"
                 />
               </div>
 
@@ -1994,7 +1994,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                   placeholder="e.g. 9876543210"
                   value={newAgentPhone}
                   onChange={(e) => setNewAgentPhone(e.target.value.replace(/\D/g, ''))}
-                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#0BAA4B] outline-none"
+                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#65A30D] outline-none"
                 />
                 <p className="text-[10px] text-slate-400 mt-1">Agent will use this mobile number to log into the field app.</p>
               </div>
@@ -2007,7 +2007,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                   placeholder="e.g. rahul.agent@dolly.com"
                   value={newAgentEmail}
                   onChange={(e) => setNewAgentEmail(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#0BAA4B] outline-none"
+                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#65A30D] outline-none"
                 />
               </div>
 
@@ -2019,7 +2019,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                   placeholder="e.g. Agent@2026"
                   value={newAgentPassword}
                   onChange={(e) => setNewAgentPassword(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#0BAA4B] outline-none"
+                  className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#65A30D] outline-none"
                 />
               </div>
 
@@ -2034,7 +2034,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                 <button
                   type="submit"
                   disabled={creatingAgentLoading}
-                  className="px-5 py-2.5 bg-gradient-to-r from-[#087C38] to-[#0BAA4B] hover:brightness-105 text-white font-extrabold rounded-xl text-xs shadow-md shadow-[#0BAA4B]/20 transition flex items-center gap-2 disabled:opacity-50 active:scale-98"
+                  className="px-5 py-2.5 bg-gradient-to-r from-[#111315] to-[#65A30D] hover:brightness-105 text-white font-extrabold rounded-xl text-xs shadow-md shadow-[#65A30D]/20 transition flex items-center gap-2 disabled:opacity-50 active:scale-98"
                 >
                   {creatingAgentLoading ? (
                     <>
@@ -2059,7 +2059,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
       {createCustomerModalOpen && createPortal(
         <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
           <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-100 overflow-hidden animate-zoom-in max-h-[90vh] flex flex-col">
-            <div className="bg-gradient-to-r from-[#0D4722] via-[#087C38] to-[#0BAA4B] text-white p-5 flex items-center justify-between shrink-0">
+            <div className="bg-gradient-to-r from-[#111315] via-[#111315] to-[#65A30D] text-white p-5 flex items-center justify-between shrink-0">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center">
                   <UserPlus className="w-5 h-5 text-white" />
@@ -2095,7 +2095,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                     placeholder="Customer Name"
                     value={newCustName}
                     onChange={(e) => setNewCustName(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#0BAA4B] outline-none"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#65A30D] outline-none"
                   />
                 </div>
                 <div>
@@ -2107,7 +2107,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                     placeholder="9876543210"
                     value={newCustPhone}
                     onChange={(e) => setNewCustPhone(e.target.value.replace(/\D/g, ''))}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#0BAA4B] outline-none"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#65A30D] outline-none"
                   />
                 </div>
               </div>
@@ -2121,7 +2121,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                     placeholder="customer@email.com"
                     value={newCustEmail}
                     onChange={(e) => setNewCustEmail(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#0BAA4B] outline-none"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#65A30D] outline-none"
                   />
                 </div>
                 <div>
@@ -2132,7 +2132,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                     placeholder="Password"
                     value={newCustPassword}
                     onChange={(e) => setNewCustPassword(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#0BAA4B] outline-none"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#65A30D] outline-none"
                   />
                 </div>
               </div>
@@ -2144,7 +2144,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                   placeholder="House / Street / Area"
                   value={newCustAddress}
                   onChange={(e) => setNewCustAddress(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#0BAA4B] outline-none"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#65A30D] outline-none"
                 />
               </div>
 
@@ -2156,7 +2156,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                     placeholder="e.g. Bengaluru"
                     value={newCustCity}
                     onChange={(e) => setNewCustCity(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#0BAA4B] outline-none"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#65A30D] outline-none"
                   />
                 </div>
                 <div>
@@ -2167,7 +2167,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                     placeholder="560001"
                     value={newCustPincode}
                     onChange={(e) => setNewCustPincode(e.target.value.replace(/\D/g, ''))}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#0BAA4B] outline-none"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#65A30D] outline-none"
                   />
                 </div>
               </div>
@@ -2179,7 +2179,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                   placeholder="e.g. customer@okhdfcbank"
                   value={newCustUpi}
                   onChange={(e) => setNewCustUpi(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#0BAA4B] outline-none"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#65A30D] outline-none"
                 />
               </div>
 
@@ -2194,7 +2194,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                 <button
                   type="submit"
                   disabled={creatingCustLoading}
-                  className="px-5 py-2.5 bg-gradient-to-r from-[#087C38] to-[#0BAA4B] hover:brightness-105 text-white font-extrabold rounded-xl text-xs shadow-md shadow-[#0BAA4B]/20 transition flex items-center gap-2 disabled:opacity-50 active:scale-98"
+                  className="px-5 py-2.5 bg-gradient-to-r from-[#111315] to-[#65A30D] hover:brightness-105 text-white font-extrabold rounded-xl text-xs shadow-md shadow-[#65A30D]/20 transition flex items-center gap-2 disabled:opacity-50 active:scale-98"
                 >
                   {creatingCustLoading ? (
                     <>
@@ -2247,7 +2247,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                     required
                     value={editCustName}
                     onChange={(e) => setEditCustName(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#0BAA4B] outline-none"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#65A30D] outline-none"
                   />
                 </div>
                 <div>
@@ -2258,7 +2258,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                     maxLength={10}
                     value={editCustPhone}
                     onChange={(e) => setEditCustPhone(e.target.value.replace(/\D/g, ''))}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#0BAA4B] outline-none"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#65A30D] outline-none"
                   />
                 </div>
               </div>
@@ -2270,7 +2270,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                   required
                   value={editCustEmail}
                   onChange={(e) => setEditCustEmail(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#0BAA4B] outline-none"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#65A30D] outline-none"
                 />
               </div>
 
@@ -2280,7 +2280,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                   type="text"
                   value={editCustAddress}
                   onChange={(e) => setEditCustAddress(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#0BAA4B] outline-none"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#65A30D] outline-none"
                 />
               </div>
 
@@ -2291,7 +2291,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                     type="text"
                     value={editCustCity}
                     onChange={(e) => setEditCustCity(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#0BAA4B] outline-none"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#65A30D] outline-none"
                   />
                 </div>
                 <div>
@@ -2301,7 +2301,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                     maxLength={6}
                     value={editCustPincode}
                     onChange={(e) => setEditCustPincode(e.target.value.replace(/\D/g, ''))}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#0BAA4B] outline-none"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#65A30D] outline-none"
                   />
                 </div>
               </div>
@@ -2313,7 +2313,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                   placeholder="e.g. mobile@upi"
                   value={editCustUpi}
                   onChange={(e) => setEditCustUpi(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#0BAA4B] outline-none"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#65A30D] outline-none"
                 />
               </div>
 
@@ -2326,7 +2326,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                   placeholder="Leave blank to keep unchanged (min 6 characters)"
                   value={editCustPassword}
                   onChange={(e) => setEditCustPassword(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#0BAA4B] outline-none"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#65A30D] outline-none"
                 />
                 <p className="text-[10px] text-slate-500 mt-1">
                   Admins can set a new password directly without needing the customer's old password.
@@ -2339,7 +2339,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                   id="editCustActiveCheckbox"
                   checked={editCustActive}
                   onChange={(e) => setEditCustActive(e.target.checked)}
-                  className="w-4 h-4 text-[#0BAA4B] rounded focus:ring-[#0BAA4B]"
+                  className="w-4 h-4 text-[#65A30D] rounded focus:ring-[#65A30D]"
                 />
                 <label htmlFor="editCustActiveCheckbox" className="text-xs font-bold text-slate-700">
                   Account Active (Uncheck to suspend customer login)
@@ -2560,7 +2560,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
       {changeMyPasswordModalOpen && createPortal(
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[9999] flex items-center justify-center p-4 animate-fade-in">
           <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
-            <div className="px-6 py-4 bg-gradient-to-r from-[#087C38] to-[#0BAA4B] text-white flex items-center justify-between">
+            <div className="px-6 py-4 bg-gradient-to-r from-[#111315] to-[#65A30D] text-white flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center">
                   <KeyRound className="w-4 h-4 text-white" />
@@ -2595,7 +2595,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                   placeholder="Enter current password"
                   value={myOldPassword}
                   onChange={(e) => setMyOldPassword(e.target.value)}
-                  className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#0BAA4B] outline-none"
+                  className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#65A30D] outline-none"
                 />
               </div>
 
@@ -2607,7 +2607,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                   placeholder="Min 6 characters"
                   value={myNewPassword}
                   onChange={(e) => setMyNewPassword(e.target.value)}
-                  className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#0BAA4B] outline-none"
+                  className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#65A30D] outline-none"
                 />
               </div>
 
@@ -2619,7 +2619,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                   placeholder="Re-type new password"
                   value={myConfirmPassword}
                   onChange={(e) => setMyConfirmPassword(e.target.value)}
-                  className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#0BAA4B] outline-none"
+                  className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#65A30D] outline-none"
                 />
               </div>
 
@@ -2634,7 +2634,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                 <button
                   type="submit"
                   disabled={myPasswordLoading}
-                  className="px-5 py-2.5 bg-[#0BAA4B] hover:bg-[#087C38] text-white font-black rounded-xl text-xs shadow-md transition flex items-center gap-2 disabled:opacity-50 active:scale-98"
+                  className="px-5 py-2.5 bg-[#65A30D] hover:bg-[#111315] text-white font-black rounded-xl text-xs shadow-md transition flex items-center gap-2 disabled:opacity-50 active:scale-98"
                 >
                   {myPasswordLoading ? (
                     <>

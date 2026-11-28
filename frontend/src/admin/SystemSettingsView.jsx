@@ -104,7 +104,7 @@ export default function SystemSettingsView({ mode = 'settings' }) {
     <div className="space-y-6 animate-fade-in p-2 sm:p-4 max-w-5xl">
       <div className="flex items-center justify-between">
         <div>
-          <span className="text-[11px] font-black uppercase text-[#0BAA4B] tracking-wider">System Administration</span>
+          <span className="text-[11px] font-black uppercase text-[#65A30D] tracking-wider">System Administration</span>
           <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mt-0.5">
             {activeTab === 'settings' ? 'Operations & Buyback Settings' : 'Access Control & User Roles'}
           </h2>
@@ -120,7 +120,7 @@ export default function SystemSettingsView({ mode = 'settings' }) {
             type="button"
             onClick={() => setActiveTab('settings')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
-              activeTab === 'settings' ? 'bg-[#0BAA4B] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              activeTab === 'settings' ? 'bg-[#65A30D] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             Settings
@@ -129,7 +129,7 @@ export default function SystemSettingsView({ mode = 'settings' }) {
             type="button"
             onClick={() => setActiveTab('roles')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
-              activeTab === 'roles' ? 'bg-[#0BAA4B] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              activeTab === 'roles' ? 'bg-[#65A30D] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             User Roles
@@ -150,7 +150,7 @@ export default function SystemSettingsView({ mode = 'settings' }) {
           {/* Card 1: Valuation & Pricing Safeguards */}
           <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
             <div className="flex items-center gap-2 text-slate-900 font-extrabold text-sm border-b border-slate-100 pb-3">
-              <IndianRupee className="w-4 h-4 text-[#0BAA4B]" />
+              <IndianRupee className="w-4 h-4 text-[#65A30D]" />
               <h3>Pricing & Payout Safeguards</h3>
             </div>
 
@@ -163,7 +163,7 @@ export default function SystemSettingsView({ mode = 'settings' }) {
                   type="number"
                   value={form.minPayoutFloor}
                   onChange={(e) => setForm({ ...form, minPayoutFloor: Number(e.target.value) })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold font-mono focus:bg-white focus:border-[#0BAA4B] outline-none"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold font-mono focus:bg-white focus:border-[#65A30D] outline-none"
                 />
                 <span className="text-[10px] text-slate-400 mt-1 block">
                   Prevents valuation deductions from driving salvage devices below this base floor.
@@ -178,7 +178,7 @@ export default function SystemSettingsView({ mode = 'settings' }) {
                   type="number"
                   value={form.doorstepFee}
                   onChange={(e) => setForm({ ...form, doorstepFee: Number(e.target.value) })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold font-mono focus:bg-white focus:border-[#0BAA4B] outline-none"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold font-mono focus:bg-white focus:border-[#65A30D] outline-none"
                 />
                 <span className="text-[10px] text-slate-400 mt-1 block">
                   Set to 0 for 100% Free Doorstep Pickup promotion.
@@ -202,7 +202,7 @@ export default function SystemSettingsView({ mode = 'settings' }) {
                 rows={3}
                 value={form.pincodesServed}
                 onChange={(e) => setForm({ ...form, pincodesServed: e.target.value })}
-                className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-medium focus:bg-white focus:border-[#0BAA4B] outline-none"
+                className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-medium focus:bg-white focus:border-[#65A30D] outline-none"
               />
               <span className="text-[10px] text-slate-400 mt-1 block">
                 Doorstep pickup scheduling checks these pincodes during customer address submission.
@@ -215,7 +215,7 @@ export default function SystemSettingsView({ mode = 'settings' }) {
                 id="autoAssignAgents"
                 checked={form.autoAssignAgents}
                 onChange={(e) => setForm({ ...form, autoAssignAgents: e.target.checked })}
-                className="w-4 h-4 accent-[#0BAA4B] rounded"
+                className="w-4 h-4 accent-[#65A30D] rounded"
               />
               <label htmlFor="autoAssignAgents" className="text-xs font-bold text-slate-700">
                 Auto-assign pickup requests to nearest available field agent in zone
@@ -240,7 +240,7 @@ export default function SystemSettingsView({ mode = 'settings' }) {
                   placeholder="e.g. 2.4.0"
                   value={form.latest_version || ''}
                   onChange={(e) => setForm({ ...form, latest_version: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold font-mono focus:bg-white focus:border-[#0BAA4B] outline-none"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold font-mono focus:bg-white focus:border-[#65A30D] outline-none"
                 />
                 <span className="text-[10px] text-slate-400 mt-1 block">
                   Broadcasts update notification banner to mobile apps lower than this version.
@@ -256,7 +256,7 @@ export default function SystemSettingsView({ mode = 'settings' }) {
                   placeholder="e.g. 2.0.0"
                   value={form.min_version || ''}
                   onChange={(e) => setForm({ ...form, min_version: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold font-mono focus:bg-white focus:border-[#0BAA4B] outline-none"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold font-mono focus:bg-white focus:border-[#65A30D] outline-none"
                 />
                 <span className="text-[10px] text-slate-400 mt-1 block">
                   Devices below this version are forced to update before proceeding.
@@ -285,7 +285,7 @@ export default function SystemSettingsView({ mode = 'settings' }) {
                 placeholder="https://.../dolly-latest.apk"
                 value={form.apk_download_url || ''}
                 onChange={(e) => setForm({ ...form, apk_download_url: e.target.value })}
-                className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:bg-white focus:border-[#0BAA4B] outline-none"
+                className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:bg-white focus:border-[#65A30D] outline-none"
               />
             </div>
 
@@ -298,7 +298,7 @@ export default function SystemSettingsView({ mode = 'settings' }) {
                 placeholder="• Feature updates, bug fixes, or promotional announcements..."
                 value={form.release_notes || ''}
                 onChange={(e) => setForm({ ...form, release_notes: e.target.value })}
-                className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium focus:bg-white focus:border-[#0BAA4B] outline-none"
+                className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium focus:bg-white focus:border-[#65A30D] outline-none"
               />
             </div>
           </div>
@@ -306,7 +306,7 @@ export default function SystemSettingsView({ mode = 'settings' }) {
           {/* Card 4: Support Contact Settings (Mail ID & Phone Number only) */}
           <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
             <div className="flex items-center gap-2 text-slate-900 font-extrabold text-sm border-b border-slate-100 pb-3">
-              <Globe className="w-4 h-4 text-[#0BAA4B]" />
+              <Globe className="w-4 h-4 text-[#65A30D]" />
               <h3>Support Contact Settings</h3>
             </div>
 
@@ -318,7 +318,7 @@ export default function SystemSettingsView({ mode = 'settings' }) {
                   placeholder="support@dollyresell.com"
                   value={bizForm.support_email || ''}
                   onChange={(e) => setBizForm({ ...bizForm, support_email: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:bg-white focus:border-[#0BAA4B] outline-none"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:bg-white focus:border-[#65A30D] outline-none"
                 />
               </div>
               <div>
@@ -328,7 +328,7 @@ export default function SystemSettingsView({ mode = 'settings' }) {
                   placeholder="+91 90252 32453"
                   value={bizForm.customer_helpline || ''}
                   onChange={(e) => setBizForm({ ...bizForm, customer_helpline: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:bg-white focus:border-[#0BAA4B] outline-none"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:bg-white focus:border-[#65A30D] outline-none"
                 />
               </div>
             </div>
@@ -345,7 +345,7 @@ export default function SystemSettingsView({ mode = 'settings' }) {
             <button
               type="submit"
               disabled={saving}
-              className="bg-[#0BAA4B] hover:bg-[#087C38] disabled:opacity-50 text-white text-xs font-bold px-6 py-2.5 rounded-xl shadow-md transition flex items-center gap-2"
+              className="bg-[#65A30D] hover:bg-[#111315] disabled:opacity-50 text-white text-xs font-bold px-6 py-2.5 rounded-xl shadow-md transition flex items-center gap-2"
             >
               {saving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               <span>{saving ? 'Saving Settings...' : 'Save System Settings'}</span>

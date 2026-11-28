@@ -89,7 +89,7 @@ export const cropAndResizeToBanner = (
           sy = Math.max(0, (img.height - sh) * offsetY);
         }
 
-        ctx.fillStyle = '#087C38';
+        ctx.fillStyle = '#111315';
         ctx.fillRect(0, 0, targetWidth, targetHeight);
         ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetWidth, targetHeight);
 

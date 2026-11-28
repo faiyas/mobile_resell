@@ -51,7 +51,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
         onClick={(e) => e.stopPropagation()}
       >
         {/* Mobile drag handle */}
-        <div className="sm:hidden pt-3 pb-1 flex justify-center bg-gradient-to-r from-[#0D4722] via-[#087C38] to-[#0BAA4B]">
+        <div className="sm:hidden pt-3 pb-1 flex justify-center bg-gradient-to-r from-[#111315] via-[#111315] to-[#65A30D]">
           <div className="w-12 h-1.5 bg-white/30 rounded-full" />
         </div>
 
@@ -63,7 +63,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
               <span className="text-[11px] font-black uppercase tracking-wider text-[#A3E635]">ZUNO BUYBACK</span>
             </div>
             <h3 className="font-black text-base sm:text-lg">{isRegister ? 'Create Your Account' : 'Welcome to ZUNO'}</h3>
-            <p className="text-[11px] sm:text-xs text-[#E8F8ED] mt-0.5">
+            <p className="text-[11px] sm:text-xs text-[#F2FCE2] mt-0.5">
               {isRegister ? 'Register to evaluate, sell devices & receive instant payouts' : 'Sign in to Customer, Admin or Field Agent workspace'}
             </p>
           </div>
@@ -87,7 +87,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
           {isRegister && (
             <>
               <div>
-                <label className="block text-xs font-extrabold text-[#17251C] mb-1">Full Name *</label>
+                <label className="block text-xs font-extrabold text-[#111315] mb-1">Full Name *</label>
                 <div className="relative">
                   <User className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
                   <input
@@ -97,13 +97,13 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="e.g. Ramesh Patel"
-                    className="w-full pl-9 pr-3 py-2.5 border border-[#E7EEE9] rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#0BAA4B]"
+                    className="w-full pl-9 pr-3 py-2.5 border border-[#E7EEE9] rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#65A30D]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-extrabold text-[#17251C] mb-1">Mobile Number *</label>
+                <label className="block text-xs font-extrabold text-[#111315] mb-1">Mobile Number *</label>
                 <div className="relative">
                   <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
                   <input
@@ -113,7 +113,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="10-digit mobile number"
-                    className="w-full pl-9 pr-3 py-2.5 border border-[#E7EEE9] rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#0BAA4B]"
+                    className="w-full pl-9 pr-3 py-2.5 border border-[#E7EEE9] rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#65A30D]"
                   />
                 </div>
               </div>
@@ -121,7 +121,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
           )}
 
           <div>
-            <label className="block text-xs font-extrabold text-[#17251C] mb-1">
+            <label className="block text-xs font-extrabold text-[#111315] mb-1">
               {isRegister ? 'Email Address *' : 'Mobile Number or Email *'}
             </label>
             <div className="relative">
@@ -133,13 +133,13 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder={isRegister ? "your.email@domain.com" : "10-digit mobile (e.g. 9025232453) or email"}
-                className="w-full pl-9 pr-3 py-2.5 border border-[#E7EEE9] rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#0BAA4B]"
+                className="w-full pl-9 pr-3 py-2.5 border border-[#E7EEE9] rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#65A30D]"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-extrabold text-[#17251C] mb-1">Password *</label>
+            <label className="block text-xs font-extrabold text-[#111315] mb-1">Password *</label>
             <div className="relative">
               <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
               <input
@@ -149,7 +149,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full pl-9 pr-3 py-2.5 border border-[#E7EEE9] rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#0BAA4B]"
+                className="w-full pl-9 pr-3 py-2.5 border border-[#E7EEE9] rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#65A30D]"
               />
             </div>
           </div>
@@ -157,7 +157,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-gradient-to-r from-[#087C38] to-[#0BAA4B] hover:brightness-105 text-white font-black py-3 rounded-2xl shadow-lg shadow-[#0BAA4B]/20 transition flex items-center justify-center gap-2 mt-2 text-xs sm:text-sm active:scale-98"
+            className="w-full bg-gradient-to-r from-[#111315] to-[#65A30D] hover:brightness-105 text-white font-black py-3 rounded-2xl shadow-lg shadow-[#65A30D]/20 transition flex items-center justify-center gap-2 mt-2 text-xs sm:text-sm active:scale-98"
           >
             {loading ? (
               <span>Authenticating...</span>
@@ -178,7 +178,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
             <button
               type="button"
               onClick={() => { setIsRegister(!isRegister); setError(''); }}
-              className="text-xs font-bold text-[#0BAA4B] hover:text-[#087C38] transition"
+              className="text-xs font-bold text-[#65A30D] hover:text-[#111315] transition"
             >
               {isRegister ? 'Already have an account? Sign in here' : "New user? Create an account with role selection"}
             </button>

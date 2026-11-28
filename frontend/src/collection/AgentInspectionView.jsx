@@ -259,7 +259,7 @@ export default function AgentInspectionView({ currentUser }) {
     <div className="max-w-5xl mx-auto px-2 sm:px-4 py-3 sm:py-6 space-y-3 sm:space-y-6 pb-32 md:pb-12">
       
       {/* Top Header Card */}
-      <div className="bg-gradient-to-r from-[#0D4722] via-[#087C38] to-[#0BAA4B] text-white p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl shadow-lg flex items-center justify-between">
+      <div className="bg-gradient-to-r from-[#111315] via-[#111315] to-[#65A30D] text-white p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl shadow-lg flex items-center justify-between">
         <div className="min-w-0 pr-2">
           <div className="flex items-center gap-1.5 flex-wrap">
             <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-wider text-emerald-200 bg-white/10 border border-white/20 px-2 py-0.5 rounded-lg">
@@ -272,7 +272,7 @@ export default function AgentInspectionView({ currentUser }) {
           <h2 className="text-base sm:text-2xl font-black mt-1 truncate">
             Doorstep Device Inspection & Handover
           </h2>
-          <p className="text-[10px] sm:text-xs text-[#E8F8ED] truncate">
+          <p className="text-[10px] sm:text-xs text-[#F2FCE2] truncate">
             Assigned Agent: <strong className="text-white">{currentUser?.full_name || 'Pickup Specialist'}</strong>
           </p>
         </div>
@@ -292,7 +292,7 @@ export default function AgentInspectionView({ currentUser }) {
         <div className="flex items-center justify-between mb-1.5 px-0.5">
           <span className="text-xs font-black text-slate-900 flex items-center gap-1">
             <span>🛵 Your Assigned Pickups:</span>
-            <span className="bg-[#E8F8ED] text-[#087C38] text-[10px] font-extrabold px-1.5 py-0.2 rounded-full">
+            <span className="bg-[#F2FCE2] text-[#111315] text-[10px] font-extrabold px-1.5 py-0.2 rounded-full">
               {assignedSales.length}
             </span>
           </span>
@@ -308,22 +308,22 @@ export default function AgentInspectionView({ currentUser }) {
                 onClick={() => selectOrderForInspection(s)}
                 className={`snap-start shrink-0 w-[240px] p-2.5 rounded-2xl border transition text-left cursor-pointer active:scale-98 ${
                   isSelected
-                    ? 'bg-[#E8F8ED]/90 border-2 border-[#0BAA4B] shadow-md ring-2 ring-[#0BAA4B]/20'
+                    ? 'bg-[#F2FCE2]/90 border-2 border-[#65A30D] shadow-md ring-2 ring-[#65A30D]/20'
                     : 'glass-card'
                 }`}
               >
                 <div className="flex justify-between items-center mb-1">
-                  <span className="font-mono text-[10px] font-black bg-white/80 text-[#17251C] px-1.5 py-0.5 rounded border border-white">
+                  <span className="font-mono text-[10px] font-black bg-white/80 text-[#111315] px-1.5 py-0.5 rounded border border-white">
                     {s.sale_code}
                   </span>
                   {getStatusBadge(s.status)}
                 </div>
-                <h5 className="font-extrabold text-[#17251C] text-xs truncate">
+                <h5 className="font-extrabold text-[#111315] text-xs truncate">
                   {s.brand_name} {s.model_name}
                 </h5>
-                <div className="flex justify-between items-center text-[11px] mt-1 text-[#7B8980]">
+                <div className="flex justify-between items-center text-[11px] mt-1 text-[#64748B]">
                   <span className="truncate max-w-[120px]">{s.customer_name}</span>
-                  <span className="font-black text-[#0BAA4B]">₹{Number(s.final_price || s.estimated_price).toLocaleString('en-IN')}</span>
+                  <span className="font-black text-[#65A30D]">₹{Number(s.final_price || s.estimated_price).toLocaleString('en-IN')}</span>
                 </div>
               </div>
             );
@@ -337,9 +337,9 @@ export default function AgentInspectionView({ currentUser }) {
         {/* DESKTOP PICKUP QUEUE (Hidden on mobile, visible on md+) */}
         <div className="hidden md:block space-y-3">
           <div className="flex justify-between items-center">
-            <h4 className="font-black text-[#17251C] text-sm flex items-center gap-1.5">
+            <h4 className="font-black text-[#111315] text-sm flex items-center gap-1.5">
               <span>🛵 Assigned Pickups</span>
-              <span className="bg-[#E8F8ED] text-[#087C38] text-[10px] font-extrabold px-1.5 py-0.5 rounded-full border border-[#0BAA4B]/20">
+              <span className="bg-[#F2FCE2] text-[#111315] text-[10px] font-extrabold px-1.5 py-0.5 rounded-full border border-[#65A30D]/20">
                 {assignedSales.length}
               </span>
             </h4>
@@ -354,7 +354,7 @@ export default function AgentInspectionView({ currentUser }) {
                   onClick={() => selectOrderForInspection(s)}
                   className={`cursor-pointer p-3 rounded-2xl border transition ${
                     isSelected
-                      ? 'bg-[#E8F8ED]/90 border-2 border-[#0BAA4B] shadow-sm ring-2 ring-[#0BAA4B]/20'
+                      ? 'bg-[#F2FCE2]/90 border-2 border-[#65A30D] shadow-sm ring-2 ring-[#65A30D]/20'
                       : s.is_overdue
                       ? 'bg-rose-50/70 border-rose-300 hover:border-rose-400'
                       : 'glass-card glass-card-hover'
@@ -770,10 +770,10 @@ export default function AgentInspectionView({ currentUser }) {
 
               {/* If already inspected and no fresh feedback, show verified status indicator */}
               {!feedback && !formError && (selectedSale.has_inspection || selectedSale.status === 'OWNERSHIP_TRANSFERRED' || selectedSale.status === 'FINAL_OFFER_SENT') && (
-                <div className="p-3 bg-[#E8F8ED] border border-[#0BAA4B]/30 text-[#087C38] rounded-2xl text-xs space-y-1.5">
+                <div className="p-3 bg-[#F2FCE2] border border-[#65A30D]/30 text-[#111315] rounded-2xl text-xs space-y-1.5">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-[#0BAA4B] shrink-0" />
+                      <CheckCircle2 className="w-4 h-4 text-[#65A30D] shrink-0" />
                       <span className="font-bold">
                         {selectedSale.status === 'OWNERSHIP_TRANSFERRED' 
                           ? 'Handover Completed · Ownership Transferred to 1103 RECELL'
@@ -782,7 +782,7 @@ export default function AgentInspectionView({ currentUser }) {
                           : 'Inspection Recorded'}
                       </span>
                     </div>
-                    <span className="text-[10px] text-[#087C38] font-black">
+                    <span className="text-[10px] text-[#111315] font-black">
                       Agreed: ₹{Number(saleDetails?.final_price || selectedSale.final_price || selectedSale.estimated_price).toLocaleString('en-IN')}
                     </span>
                   </div>
@@ -799,12 +799,12 @@ export default function AgentInspectionView({ currentUser }) {
             <button
               type="submit"
               disabled={submitting}
-              className={`w-full text-white font-black py-4 rounded-2xl shadow-lg shadow-[#0BAA4B]/20 transition flex items-center justify-center gap-2 text-xs sm:text-sm active:scale-98 ${
+              className={`w-full text-white font-black py-4 rounded-2xl shadow-lg shadow-[#65A30D]/20 transition flex items-center justify-center gap-2 text-xs sm:text-sm active:scale-98 ${
                 submitting
                   ? 'bg-slate-700 cursor-not-allowed opacity-80'
                   : selectedSale.has_inspection
-                  ? 'bg-gradient-to-r from-[#087C38] to-[#0BAA4B] hover:brightness-105'
-                  : 'bg-gradient-to-r from-[#087C38] to-[#0BAA4B] hover:brightness-105'
+                  ? 'bg-gradient-to-r from-[#111315] to-[#65A30D] hover:brightness-105'
+                  : 'bg-gradient-to-r from-[#111315] to-[#65A30D] hover:brightness-105'
               }`}
             >
               {submitting ? (

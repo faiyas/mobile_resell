@@ -190,10 +190,10 @@ export default function TrackOrder({ initialSaleCode, currentUser }) {
       <div className="glass-panel rounded-3xl p-6 sm:p-7 shadow-sm mb-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
           <div>
-            <h2 className="text-xl sm:text-2xl font-black text-[#17251C]">
+            <h2 className="text-xl sm:text-2xl font-black text-[#111315]">
               {selectedSale ? 'Order Details & Real-Time Tracking' : 'Your Buyback Orders'}
             </h2>
-            <p className="text-xs text-[#7B8980] mt-0.5">
+            <p className="text-xs text-[#64748B] mt-0.5">
               {selectedSale 
                 ? `Order #${selectedSale.sale_code} · Dolly Doorstep Service`
                 : 'Track, manage, and inspect all your device sell orders in one place'}
@@ -204,7 +204,7 @@ export default function TrackOrder({ initialSaleCode, currentUser }) {
               onClick={() => setSelectedSale(null)}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/80 hover:bg-white text-xs font-bold text-slate-700 border border-slate-200 shadow-xs transition shrink-0"
             >
-              <ArrowLeft className="w-3.5 h-3.5 text-[#0BAA4B]" />
+              <ArrowLeft className="w-3.5 h-3.5 text-[#65A30D]" />
               View All Orders ({salesList.length})
             </button>
           )}
@@ -213,7 +213,7 @@ export default function TrackOrder({ initialSaleCode, currentUser }) {
         {/* Search input bar */}
         <form onSubmit={(e) => { e.preventDefault(); handleSearch(); }} className="flex gap-2 max-w-xl">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-[#7B8980] absolute left-3.5 top-3.5" />
+            <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-3.5" />
             <input
               type="text"
               value={query}
@@ -225,7 +225,7 @@ export default function TrackOrder({ initialSaleCode, currentUser }) {
           <button
             type="submit"
             disabled={loading}
-            className="bg-[#0BAA4B] hover:bg-[#087C38] text-white font-bold px-5 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm transition shadow-md shadow-[#0BAA4B]/20 shrink-0"
+            className="bg-[#65A30D] hover:bg-[#111315] text-white font-bold px-5 sm:px-6 py-2.5 rounded-xl text-xs sm:text-sm transition shadow-md shadow-[#65A30D]/20 shrink-0"
           >
             {loading ? 'Searching...' : 'Track'}
           </button>
@@ -260,7 +260,7 @@ export default function TrackOrder({ initialSaleCode, currentUser }) {
                 onClick={() => setActiveFilter(f.id)}
                 className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 ${
                   activeFilter === f.id
-                    ? 'bg-[#0BAA4B] text-white shadow-md shadow-[#0BAA4B]/20'
+                    ? 'bg-[#65A30D] text-white shadow-md shadow-[#65A30D]/20'
                     : 'glass-card text-slate-700 hover:bg-white border border-slate-200'
                 }`}
               >
@@ -272,7 +272,7 @@ export default function TrackOrder({ initialSaleCode, currentUser }) {
           {/* Orders Card Grid / List */}
           {filteredSales.length === 0 ? (
             <div className="glass-panel rounded-3xl p-12 text-center space-y-3">
-              <div className="w-14 h-14 mx-auto rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center text-[#0BAA4B]">
+              <div className="w-14 h-14 mx-auto rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center text-[#65A30D]">
                 <PackageCheck className="w-7 h-7" />
               </div>
               <h3 className="font-extrabold text-slate-800 text-base">
@@ -295,7 +295,7 @@ export default function TrackOrder({ initialSaleCode, currentUser }) {
                   <div
                     key={sale.id}
                     onClick={() => setSelectedSale(sale)}
-                    className="glass-card rounded-2xl sm:rounded-3xl border border-white/80 hover:border-[#0BAA4B]/40 hover:shadow-lg transition-all duration-200 cursor-pointer overflow-hidden group bg-white/70"
+                    className="glass-card rounded-2xl sm:rounded-3xl border border-white/80 hover:border-[#65A30D]/40 hover:shadow-lg transition-all duration-200 cursor-pointer overflow-hidden group bg-white/70"
                   >
                     {/* Top Amazon Card Header */}
                     <div className="bg-slate-50/80 px-5 sm:px-6 py-3 border-b border-slate-200/60 flex flex-wrap items-center justify-between gap-3 text-xs">
@@ -306,7 +306,7 @@ export default function TrackOrder({ initialSaleCode, currentUser }) {
                         </div>
                         <div className="hidden sm:block">
                           <span className="block text-[10px] uppercase font-bold text-slate-400">Total Payout</span>
-                          <span className="font-bold text-[#0BAA4B]">₹{Number(sale.final_price || sale.estimated_price).toLocaleString('en-IN')}</span>
+                          <span className="font-bold text-[#65A30D]">₹{Number(sale.final_price || sale.estimated_price).toLocaleString('en-IN')}</span>
                         </div>
                         <div>
                           <span className="block text-[10px] uppercase font-bold text-slate-400">Ship To</span>
@@ -332,11 +332,11 @@ export default function TrackOrder({ initialSaleCode, currentUser }) {
                     {/* Main Card Body */}
                     <div className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
                       <div className="flex items-start gap-4">
-                        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-emerald-50 to-emerald-100 border border-emerald-200 flex items-center justify-center shrink-0 text-[#0BAA4B] shadow-xs group-hover:scale-105 transition-transform">
+                        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-emerald-50 to-emerald-100 border border-emerald-200 flex items-center justify-center shrink-0 text-[#65A30D] shadow-xs group-hover:scale-105 transition-transform">
                           <Smartphone className="w-8 h-8 sm:w-10 sm:h-10" />
                         </div>
                         <div className="space-y-1">
-                          <h4 className="text-base sm:text-lg font-black text-[#17251C] group-hover:text-[#0BAA4B] transition-colors">
+                          <h4 className="text-base sm:text-lg font-black text-[#111315] group-hover:text-[#65A30D] transition-colors">
                             {sale.brand_name} {sale.model_name}
                           </h4>
                           <p className="text-xs text-slate-500 font-medium">
@@ -344,7 +344,7 @@ export default function TrackOrder({ initialSaleCode, currentUser }) {
                           </p>
                           <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
                             <span className="inline-flex items-center gap-1 text-slate-600">
-                              <Calendar className="w-3.5 h-3.5 text-[#0BAA4B]" />
+                              <Calendar className="w-3.5 h-3.5 text-[#65A30D]" />
                               Pickup: {sale.pickup_date || 'Today'} ({sale.pickup_slot || 'Morning'})
                             </span>
                             {sale.assigned_agent_name && (
@@ -360,13 +360,13 @@ export default function TrackOrder({ initialSaleCode, currentUser }) {
                       <div className="flex items-center justify-between sm:justify-end gap-3 pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100">
                         <div className="sm:text-right">
                           <span className="text-[10px] uppercase font-bold text-slate-400 block sm:hidden">Payout Amount</span>
-                          <span className="text-xl font-black text-[#0BAA4B]">
+                          <span className="text-xl font-black text-[#65A30D]">
                             ₹{Number(sale.final_price || sale.estimated_price).toLocaleString('en-IN')}
                           </span>
                         </div>
                         <button
                           type="button"
-                          className="px-4 py-2.5 rounded-xl bg-slate-900 group-hover:bg-[#0BAA4B] text-white text-xs font-bold shadow transition-all flex items-center gap-1 shrink-0"
+                          className="px-4 py-2.5 rounded-xl bg-slate-900 group-hover:bg-[#65A30D] text-white text-xs font-bold shadow transition-all flex items-center gap-1 shrink-0"
                         >
                           <span>Track & Details</span>
                           <ChevronRight className="w-3.5 h-3.5" />
@@ -393,12 +393,12 @@ export default function TrackOrder({ initialSaleCode, currentUser }) {
             {/* Top row status */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
               <div className="space-y-1">
-                <span className="text-xs font-extrabold uppercase tracking-wider text-[#0BAA4B] block">
+                <span className="text-xs font-extrabold uppercase tracking-wider text-[#65A30D] block">
                   {selectedSale.status === 'PAYMENT_COMPLETED' ? '✓ Completed & Disbursed' :
                    selectedSale.status === 'CANCELLED' ? '✕ Order Cancelled' :
                    'Doorstep Pickup Scheduled'}
                 </span>
-                <h3 className="text-2xl font-black text-[#17251C]">
+                <h3 className="text-2xl font-black text-[#111315]">
                   {selectedSale.status === 'PAYMENT_COMPLETED'
                     ? `Paid ₹${Number(selectedSale.final_price).toLocaleString('en-IN')}`
                     : selectedSale.status === 'CANCELLED'
@@ -428,7 +428,7 @@ export default function TrackOrder({ initialSaleCode, currentUser }) {
                   <button
                     onClick={() => handleViewReceipt(selectedSale.sale_code)}
                     disabled={loadingReceipt}
-                    className="px-4 py-2 rounded-xl text-xs font-bold bg-[#0BAA4B] hover:bg-[#087C38] text-white shadow transition flex items-center gap-1.5"
+                    className="px-4 py-2 rounded-xl text-xs font-bold bg-[#65A30D] hover:bg-[#111315] text-white shadow transition flex items-center gap-1.5"
                   >
                     <FileText className="w-3.5 h-3.5" />
                     {loadingReceipt ? 'Loading...' : 'Download Invoice'}
@@ -440,7 +440,7 @@ export default function TrackOrder({ initialSaleCode, currentUser }) {
             {/* Device Item Card (Amazon Screenshot 2 style) */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-white/60 border border-slate-100">
               <div className="flex items-center gap-4">
-                <div className="w-16 h-16 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-[#0BAA4B] shrink-0">
+                <div className="w-16 h-16 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-[#65A30D] shrink-0">
                   <Smartphone className="w-8 h-8" />
                 </div>
                 <div>
@@ -450,7 +450,7 @@ export default function TrackOrder({ initialSaleCode, currentUser }) {
                   <p className="text-xs text-slate-500">
                     Storage: {selectedSale.variant_details?.storage || 'Standard'} {selectedSale.variant_details?.ram ? `· ${selectedSale.variant_details.ram} RAM` : ''}
                   </p>
-                  <span className="text-sm font-black text-[#0BAA4B] block mt-0.5">
+                  <span className="text-sm font-black text-[#65A30D] block mt-0.5">
                     ₹{Number(selectedSale.final_price || selectedSale.estimated_price).toLocaleString('en-IN')}
                   </span>
                 </div>
@@ -467,15 +467,15 @@ export default function TrackOrder({ initialSaleCode, currentUser }) {
             {['CUSTOMER_ACCEPTED', 'OWNERSHIP_TRANSFERRED', 'PAYMENT_PENDING'].includes(selectedSale.status) &&
              selectedSale.beneficiary_type === 'CASH' &&
              selectedSale.cash_handover_otp && (
-              <div className="p-5 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 border-2 border-[#0BAA4B] text-center space-y-2">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 text-[#0BAA4B] font-extrabold text-xs">
+              <div className="p-5 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 border-2 border-[#65A30D] text-center space-y-2">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 text-[#65A30D] font-extrabold text-xs">
                   <ShieldCheck className="w-4 h-4" /> Cash Handover Verification
                 </div>
                 <p className="text-xs text-slate-600 max-w-md mx-auto">
                   Collect <strong className="text-slate-800">₹{Number(selectedSale.final_price || selectedSale.estimated_price).toLocaleString('en-IN')}</strong> in physical cash from the agent. Once counted, share this 4-digit code with the agent:
                 </p>
                 <div className="inline-block px-6 py-2 rounded-xl bg-white border border-emerald-300 shadow-sm">
-                  <span className="font-mono text-3xl font-black tracking-widest text-[#0BAA4B]">
+                  <span className="font-mono text-3xl font-black tracking-widest text-[#65A30D]">
                     {selectedSale.cash_handover_otp || '----'}
                   </span>
                 </div>
@@ -506,7 +506,7 @@ export default function TrackOrder({ initialSaleCode, currentUser }) {
             {/* Stepper Timeline (Amazon Screenshot 3 style) */}
             <div className="pt-2">
               <h5 className="text-xs font-black uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-1.5">
-                <Truck className="w-3.5 h-3.5 text-[#0BAA4B]" /> Live Pickup Journey
+                <Truck className="w-3.5 h-3.5 text-[#65A30D]" /> Live Pickup Journey
               </h5>
 
               <div className="space-y-4 relative pl-4 border-l-2 border-emerald-200 ml-3">
@@ -520,7 +520,7 @@ export default function TrackOrder({ initialSaleCode, currentUser }) {
                       {/* Stepper indicator circle */}
                       <div className={`absolute -left-[25px] top-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold border-2 transition-all ${
                         isDone 
-                          ? 'bg-[#0BAA4B] border-[#0BAA4B] text-white shadow-xs'
+                          ? 'bg-[#65A30D] border-[#65A30D] text-white shadow-xs'
                           : 'bg-white border-slate-300 text-slate-400'
                       }`}>
                         {isDone ? '✓' : idx + 1}
@@ -529,7 +529,7 @@ export default function TrackOrder({ initialSaleCode, currentUser }) {
                       <div className="pl-2">
                         <div className="flex items-center gap-2">
                           <span className={`text-xs font-extrabold ${
-                            isCurrent ? 'text-[#0BAA4B]' : isDone ? 'text-slate-800' : 'text-slate-400'
+                            isCurrent ? 'text-[#65A30D]' : isDone ? 'text-slate-800' : 'text-slate-400'
                           }`}>
                             {s.label}
                           </span>
@@ -553,7 +553,7 @@ export default function TrackOrder({ initialSaleCode, currentUser }) {
 
           {/* Amazon-style "Order Summary" Ledger Card */}
           <div className="glass-panel rounded-3xl p-6 sm:p-7 shadow-sm border border-white/80 space-y-4">
-            <h4 className="text-sm font-black uppercase tracking-wider text-[#17251C]">
+            <h4 className="text-sm font-black uppercase tracking-wider text-[#111315]">
               Order Summary & Financial Ledger
             </h4>
 
@@ -581,7 +581,7 @@ export default function TrackOrder({ initialSaleCode, currentUser }) {
             {/* Grand Total */}
             <div className="flex justify-between items-center pt-1 text-sm">
               <span className="font-black text-slate-900">Final Payout Amount:</span>
-              <span className="text-2xl font-black text-[#0BAA4B]">
+              <span className="text-2xl font-black text-[#65A30D]">
                 ₹{Number(selectedSale.final_price || selectedSale.estimated_price).toLocaleString('en-IN')}
               </span>
             </div>
@@ -589,7 +589,7 @@ export default function TrackOrder({ initialSaleCode, currentUser }) {
             {/* Payout Details & Bank Proof */}
             <div className={`p-4 rounded-2xl border text-xs space-y-2.5 ${selectedSale.payment || selectedSale.status === 'PAYMENT_COMPLETED' ? 'bg-emerald-50/70 border-emerald-300' : 'bg-slate-50 border-slate-200'}`}>
               <div className="flex items-center justify-between pb-1 border-b border-emerald-200/60">
-                <span className="font-extrabold text-[#17251C] flex items-center gap-1.5">
+                <span className="font-extrabold text-[#111315] flex items-center gap-1.5">
                   <ShieldCheck className="w-4 h-4 text-emerald-600" />
                   {selectedSale.payment || selectedSale.status === 'PAYMENT_COMPLETED' ? 'Payout Disbursed (Paid)' : 'Payout Destination'}
                 </span>
@@ -696,7 +696,7 @@ export default function TrackOrder({ initialSaleCode, currentUser }) {
                     {selectedSale.admin_notes?.includes('Admin updated final price')
                       ? 'Our admin team updated your final buyback offer to '
                       : 'Our field agent tested your device and offered '}
-                    <strong className="text-sm font-black text-[#17251C]">
+                    <strong className="text-sm font-black text-[#111315]">
                       ₹{Number(selectedSale.final_price).toLocaleString('en-IN')}
                     </strong>. Accept to receive instant payment directly to your account.
                   </p>
@@ -711,7 +711,7 @@ export default function TrackOrder({ initialSaleCode, currentUser }) {
               <div className="flex flex-col sm:flex-row gap-3 pt-2">
                 <button
                   onClick={() => handleAcceptOffer(selectedSale.id)}
-                  className="flex-1 bg-[#0BAA4B] hover:bg-[#087C38] text-white font-extrabold py-3 rounded-xl text-sm shadow transition flex items-center justify-center gap-2"
+                  className="flex-1 bg-[#65A30D] hover:bg-[#111315] text-white font-extrabold py-3 rounded-xl text-sm shadow transition flex items-center justify-center gap-2"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   Accept ₹{Number(selectedSale.final_price).toLocaleString('en-IN')} & Release Payment
@@ -728,8 +728,8 @@ export default function TrackOrder({ initialSaleCode, currentUser }) {
 
           {/* Doorstep Address Card */}
           <div className="glass-panel rounded-3xl p-6 shadow-sm border border-white/80 text-xs space-y-2">
-            <h5 className="font-bold text-[#17251C] flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-[#0BAA4B]" /> Doorstep Pickup Location
+            <h5 className="font-bold text-[#111315] flex items-center gap-2">
+              <MapPin className="w-4 h-4 text-[#65A30D]" /> Doorstep Pickup Location
             </h5>
             <p className="text-slate-600">
               {selectedSale.pickup_address}, {selectedSale.pickup_city} - {selectedSale.pickup_pincode}

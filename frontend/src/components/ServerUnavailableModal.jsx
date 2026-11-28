@@ -69,7 +69,7 @@ export default function ServerUnavailableModal() {
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
       <div className="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200">
-        <div className="p-6 bg-gradient-to-br from-[#082F1D] to-[#0BAA4B] text-white relative">
+        <div className="p-6 bg-gradient-to-br from-[#082F1D] to-[#65A30D] text-white relative">
           <button
             onClick={() => setOpen(false)}
             className="absolute top-4 right-4 p-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white transition"
@@ -97,7 +97,7 @@ export default function ServerUnavailableModal() {
             <button
               onClick={handleRetry}
               disabled={retrying}
-              className="w-full py-2.5 px-3 bg-[#0BAA4B] hover:bg-[#087C38] disabled:opacity-60 text-white rounded-xl font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm transition"
+              className="w-full py-2.5 px-3 bg-[#65A30D] hover:bg-[#111315] disabled:opacity-60 text-white rounded-xl font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm transition"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${retrying ? 'animate-spin' : ''}`} />
               <span>{retrying ? 'Checking...' : 'Try Again'}</span>

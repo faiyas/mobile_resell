@@ -28,7 +28,7 @@
    ======================================================== */
 
 .bg-mesh-canvas {
-  background-color: #F7FAF8;
+  background-color: #F8FAFC;
   background-image: 
     radial-gradient(at 5% 5%, rgba(16, 185, 129, 0.12) 0px, transparent 45%),
     radial-gradient(at 95% 10%, rgba(11, 170, 75, 0.10) 0px, transparent 40%),
@@ -80,7 +80,7 @@
 }
 .glass-input:focus {
   background: #ffffff;
-  border-color: #0BAA4B;
+  border-color: #65A30D;
   box-shadow: 0 0 0 3px rgba(11, 170, 75, 0.15);
 }
 

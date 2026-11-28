@@ -106,7 +106,7 @@ export default function OperationsDashboardView({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-black uppercase text-[#0BAA4B] tracking-wider">Admin Desk</span>
+            <span className="text-[11px] font-black uppercase text-[#65A30D] tracking-wider">Admin Desk</span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mt-0.5">
             Operations Dashboard
@@ -121,7 +121,7 @@ export default function OperationsDashboardView({
             <select
               value={dateRange}
               onChange={(e) => setDateRange(e.target.value)}
-              className="appearance-none bg-white border border-slate-200 text-xs font-bold text-slate-700 pl-8 pr-8 py-2 rounded-xl shadow-xs hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#0BAA4B]/20"
+              className="appearance-none bg-white border border-slate-200 text-xs font-bold text-slate-700 pl-8 pr-8 py-2 rounded-xl shadow-xs hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#65A30D]/20"
             >
               <option value="7d">Last 7 Days</option>
               <option value="today">Today</option>
@@ -147,7 +147,7 @@ export default function OperationsDashboardView({
               <span className="text-xs font-bold text-slate-500">Today's Sales</span>
               <h3 className="text-2xl sm:text-3xl font-black text-slate-900 mt-1">{todaysSales}</h3>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[#0BAA4B] flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[#65A30D] flex items-center justify-center">
               <ShoppingCart className="w-5 h-5" />
             </div>
           </div>
@@ -197,17 +197,17 @@ export default function OperationsDashboardView({
               <span className="text-xs font-bold text-slate-500">Awaiting Payout</span>
               <h3 className="text-2xl sm:text-3xl font-black text-slate-900 mt-1">{awaitingPayouts}</h3>
             </div>
-            <div className="w-10 h-10 rounded-xl bg-[#E8F8ED] text-[#0BAA4B] flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-[#F2FCE2] text-[#65A30D] flex items-center justify-center">
               <QrCode className="w-5 h-5" />
             </div>
           </div>
           <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-            <span className="text-[11px] font-bold text-[#087C38] flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5 text-[#0BAA4B]" /> Ready for QR scan
+            <span className="text-[11px] font-bold text-[#111315] flex items-center gap-1">
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#65A30D]" /> Ready for QR scan
             </span>
             {/* Sparkline mini */}
             <svg className="w-16 h-5 overflow-visible" viewBox="0 0 60 20">
-              <path d="M 0 18 Q 20 18, 40 10 T 60 6" fill="none" stroke="#0BAA4B" strokeWidth="2.5" strokeLinecap="round" />
+              <path d="M 0 18 Q 20 18, 40 10 T 60 6" fill="none" stroke="#65A30D" strokeWidth="2.5" strokeLinecap="round" />
             </svg>
           </div>
         </div>
@@ -248,7 +248,7 @@ export default function OperationsDashboardView({
         <div className="lg:col-span-6 bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-emerald-50 text-[#0BAA4B] flex items-center justify-center">
+              <div className="w-8 h-8 rounded-lg bg-emerald-50 text-[#65A30D] flex items-center justify-center">
                 <TrendingUp className="w-4 h-4" />
               </div>
               <h3 className="font-extrabold text-sm text-slate-900">Sales Trend</h3>
@@ -259,7 +259,7 @@ export default function OperationsDashboardView({
                 onClick={() => setTrendMetric('sales')}
                 className={`px-3 py-1 rounded-lg transition ${
                   trendMetric === 'sales'
-                    ? 'bg-[#0BAA4B] text-white shadow-2xs'
+                    ? 'bg-[#65A30D] text-white shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -270,7 +270,7 @@ export default function OperationsDashboardView({
                 onClick={() => setTrendMetric('payouts')}
                 className={`px-3 py-1 rounded-lg transition ${
                   trendMetric === 'payouts'
-                    ? 'bg-[#0BAA4B] text-white shadow-2xs'
+                    ? 'bg-[#65A30D] text-white shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -304,12 +304,12 @@ export default function OperationsDashboardView({
               <path d={fillD} fill="url(#trendGradient)" />
 
               {/* Stroke Curve */}
-              <path d={pathD} fill="none" stroke="#0BAA4B" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+              <path d={pathD} fill="none" stroke="#65A30D" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
 
               {/* Data Points */}
               {points.map((p, i) => (
                 <g key={i}>
-                  <circle cx={p.x} cy={p.y} r="4" fill="#FFFFFF" stroke="#0BAA4B" strokeWidth="2.5" />
+                  <circle cx={p.x} cy={p.y} r="4" fill="#FFFFFF" stroke="#65A30D" strokeWidth="2.5" />
                   <text x={p.x} y={svgHeight - 6} textAnchor="middle" className="text-[10px] fill-slate-400 font-bold">{trendDays[i]}</text>
                 </g>
               ))}
@@ -330,7 +330,7 @@ export default function OperationsDashboardView({
               <circle cx="50" cy="50" r="38" fill="none" stroke="#F1F5F9" strokeWidth="12" />
               {/* Mobile segment */}
               <circle
-                cx="50" cy="50" r="38" fill="none" stroke="#0BAA4B" strokeWidth="12"
+                cx="50" cy="50" r="38" fill="none" stroke="#65A30D" strokeWidth="12"
                 strokeDasharray={`${(mobilePct / 100) * 238.76} 238.76`}
                 strokeDashoffset="0"
                 strokeLinecap="round"
@@ -352,7 +352,7 @@ export default function OperationsDashboardView({
           <div className="space-y-1.5 text-xs">
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1.5 font-medium text-slate-700">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#0BAA4B]" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#65A30D]" />
                 Mobile ({mobilePct || 67}%)
               </span>
               <span className="font-mono font-bold text-slate-900">{categoryCounts.mobile || 2}</span>
@@ -383,7 +383,7 @@ export default function OperationsDashboardView({
           <button
             type="button"
             onClick={() => onNavigateView('device_categories')}
-            className="w-full mt-3 pt-2 border-t border-slate-100 text-xs font-bold text-[#0BAA4B] hover:text-[#087C38] flex items-center justify-center gap-1 transition"
+            className="w-full mt-3 pt-2 border-t border-slate-100 text-xs font-bold text-[#65A30D] hover:text-[#111315] flex items-center justify-center gap-1 transition"
           >
             <span>View Details</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -400,7 +400,7 @@ export default function OperationsDashboardView({
             {recentActivities.map((act) => (
               <div key={act.id} className="flex items-start gap-2.5 text-xs">
                 <div className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
-                  act.type === 'sale' ? 'bg-emerald-50 text-[#0BAA4B]' :
+                  act.type === 'sale' ? 'bg-emerald-50 text-[#65A30D]' :
                   act.type === 'pickup' ? 'bg-amber-50 text-amber-600' :
                   act.type === 'payout' ? 'bg-purple-50 text-purple-600' : 'bg-blue-50 text-blue-600'
                 }`}>
@@ -421,7 +421,7 @@ export default function OperationsDashboardView({
           <button
             type="button"
             onClick={() => onNavigateView('sales')}
-            className="w-full mt-3 pt-2 border-t border-slate-100 text-xs font-bold text-[#0BAA4B] hover:text-[#087C38] flex items-center justify-center gap-1 transition"
+            className="w-full mt-3 pt-2 border-t border-slate-100 text-xs font-bold text-[#65A30D] hover:text-[#111315] flex items-center justify-center gap-1 transition"
           >
             <span>View All Activities</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -445,7 +445,7 @@ export default function OperationsDashboardView({
             onClick={onAddManualSale}
             className="p-3.5 rounded-2xl bg-emerald-50/60 hover:bg-emerald-100/60 border border-emerald-200/80 text-center flex flex-col items-center justify-center gap-2 transition hover:-translate-y-0.5 shadow-2xs group"
           >
-            <div className="w-10 h-10 rounded-xl bg-[#0BAA4B] text-white flex items-center justify-center shadow-xs group-hover:scale-110 transition-transform">
+            <div className="w-10 h-10 rounded-xl bg-[#65A30D] text-white flex items-center justify-center shadow-xs group-hover:scale-110 transition-transform">
               <Plus className="w-5 h-5" />
             </div>
             <div>
@@ -460,7 +460,7 @@ export default function OperationsDashboardView({
             onClick={() => onNavigateView('payouts')}
             className="p-3.5 rounded-2xl bg-emerald-50/40 hover:bg-emerald-100/40 border border-emerald-200/60 text-center flex flex-col items-center justify-center gap-2 transition hover:-translate-y-0.5 shadow-2xs group"
           >
-            <div className="w-10 h-10 rounded-xl bg-emerald-100 text-[#0BAA4B] flex items-center justify-center group-hover:scale-110 transition-transform">
+            <div className="w-10 h-10 rounded-xl bg-emerald-100 text-[#65A30D] flex items-center justify-center group-hover:scale-110 transition-transform">
               <QrCode className="w-5 h-5" />
             </div>
             <div>

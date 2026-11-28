@@ -60,7 +60,7 @@ function BulkActionBar({ totalCount, selectedIds, onToggleSelectAll, onDeleteSel
           checked={allSelected}
           onChange={onToggleSelectAll}
           disabled={totalCount === 0 || loading}
-          className="w-4 h-4 rounded text-[#0BAA4B] focus:ring-[#0BAA4B] cursor-pointer"
+          className="w-4 h-4 rounded text-[#65A30D] focus:ring-[#65A30D] cursor-pointer"
         />
         <span>Select All ({totalCount} {itemName})</span>
       </label>
@@ -1224,14 +1224,14 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
               <div>
                 <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
                   <span>🎨 Hero Carousel & Promotional Banners</span>
-                  <span className="text-[10px] bg-[#E8F8ED] text-[#087C38] px-2.5 py-0.5 rounded-full font-bold">1200 × 480 px Canvas</span>
+                  <span className="text-[10px] bg-[#F2FCE2] text-[#111315] px-2.5 py-0.5 rounded-full font-bold">1200 × 480 px Canvas</span>
                 </h3>
                 <p className="text-xs text-slate-500">Configure promotional hero slides (Graphic Image or Custom Text) with built-in 1200×480 cropping for Web and Mobile.</p>
               </div>
               <button
                 type="button"
                 onClick={() => handleSaveHeroCarousel()}
-                className="bg-gradient-to-r from-[#087C38] to-[#0BAA4B] hover:brightness-105 text-white font-black text-xs px-5 py-2.5 rounded-xl shadow-md transition flex items-center gap-1.5"
+                className="bg-gradient-to-r from-[#111315] to-[#65A30D] hover:brightness-105 text-white font-black text-xs px-5 py-2.5 rounded-xl shadow-md transition flex items-center gap-1.5"
               >
                 <Check className="w-4 h-4" /> Save Carousel Changes
               </button>
@@ -1241,7 +1241,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
             <div className="space-y-1.5">
               <div className="flex items-center justify-between px-1">
                 <span className="text-[11px] font-black uppercase text-slate-500 tracking-wider flex items-center gap-1.5">
-                  <Eye className="w-3.5 h-3.5 text-[#0BAA4B]" />
+                  <Eye className="w-3.5 h-3.5 text-[#65A30D]" />
                   Live Customer Preview · Slide #{selectedSlideIndex + 1} ({currentSlide.type === 'IMAGE' ? '🖼️ Graphic Banner' : '✍️ Text Banner'})
                 </span>
                 <span className="text-[10px] text-slate-400 font-mono">Aspect Ratio 2.5 : 1 (1200 × 480 px)</span>
@@ -1267,15 +1267,15 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                 ) : (
                   <div
                     onClick={() => document.getElementById('hero-img-upload')?.click()}
-                    className="w-full aspect-[2.5/1] max-h-[320px] rounded-3xl border-2 border-dashed border-[#0BAA4B]/40 bg-[#E8F8ED]/30 hover:bg-[#E8F8ED]/60 flex flex-col items-center justify-center p-6 text-center cursor-pointer transition"
+                    className="w-full aspect-[2.5/1] max-h-[320px] rounded-3xl border-2 border-dashed border-[#65A30D]/40 bg-[#F2FCE2]/30 hover:bg-[#F2FCE2]/60 flex flex-col items-center justify-center p-6 text-center cursor-pointer transition"
                   >
-                    <Upload className="w-10 h-10 text-[#0BAA4B] mb-2 animate-bounce" />
+                    <Upload className="w-10 h-10 text-[#65A30D] mb-2 animate-bounce" />
                     <span className="font-extrabold text-sm text-slate-800">No Image Uploaded Yet for Slide #{selectedSlideIndex + 1}</span>
                     <span className="text-xs text-slate-500 mt-1">Click to upload banner creative (Recommended 1200 × 480 px)</span>
                   </div>
                 )
               ) : (
-                <div className="bg-gradient-to-r from-[#0D4722] via-[#087C38] to-[#0BAA4B] text-white p-6 sm:p-8 rounded-3xl shadow-xl flex flex-col md:flex-row items-center justify-between gap-6 border border-emerald-400/30">
+                <div className="bg-gradient-to-r from-[#111315] via-[#111315] to-[#65A30D] text-white p-6 sm:p-8 rounded-3xl shadow-xl flex flex-col md:flex-row items-center justify-between gap-6 border border-emerald-400/30">
                   <div className="space-y-2 max-w-xl">
                     <span className="text-[10px] font-black uppercase tracking-wider bg-white/20 text-white px-3 py-1 rounded-full">
                       {currentSlide.badge || '1103 RECELL · Buyback Company'}
@@ -1283,11 +1283,11 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                     <h2 className="text-2xl sm:text-4xl font-black mt-2 leading-tight">
                       {currentSlide.title || 'Sell Your Old Device'}
                     </h2>
-                    <p className="text-xs sm:text-sm text-[#E8F8ED] leading-relaxed">
+                    <p className="text-xs sm:text-sm text-[#F2FCE2] leading-relaxed">
                       {currentSlide.subtitle || 'Get the best value for your phone, tablet, laptop & more with instant doorstep payout.'}
                     </p>
                     <div className="pt-2 flex items-center gap-3">
-                      <button type="button" className="bg-white text-[#087C38] font-black text-xs px-5 py-2.5 rounded-xl shadow-lg hover:bg-[#E8F8ED] transition flex items-center gap-1.5">
+                      <button type="button" className="bg-white text-[#111315] font-black text-xs px-5 py-2.5 rounded-xl shadow-lg hover:bg-[#F2FCE2] transition flex items-center gap-1.5">
                         <span>{currentSlide.cta_text || 'Start Selling Now'}</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </button>
@@ -1314,7 +1314,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                   <button
                     type="button"
                     onClick={handleAddHeroSlide}
-                    className="text-xs font-black text-[#087C38] hover:text-[#0BAA4B] bg-[#E8F8ED] px-3 py-1 rounded-lg border border-[#0BAA4B]/20 flex items-center gap-1 transition"
+                    className="text-xs font-black text-[#111315] hover:text-[#65A30D] bg-[#F2FCE2] px-3 py-1 rounded-lg border border-[#65A30D]/20 flex items-center gap-1 transition"
                   >
                     <Plus className="w-3.5 h-3.5" /> Add Slide
                   </button>
@@ -1329,7 +1329,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                         onClick={() => setSelectedSlideIndex(idx)}
                         className={`p-3 rounded-2xl border cursor-pointer transition flex items-center justify-between gap-3 ${
                           isSelected
-                            ? 'bg-[#E8F8ED] border-[#0BAA4B] ring-2 ring-[#0BAA4B]/20 shadow-sm'
+                            ? 'bg-[#F2FCE2] border-[#65A30D] ring-2 ring-[#65A30D]/20 shadow-sm'
                             : 'bg-white border-slate-200 hover:border-slate-300'
                         }`}
                       >
@@ -1341,7 +1341,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                               className="w-12 h-8 rounded-lg object-cover border border-slate-200 shrink-0"
                             />
                           ) : (
-                            <div className="w-12 h-8 rounded-lg bg-[#087C38] text-white text-[10px] font-black flex items-center justify-center shrink-0">
+                            <div className="w-12 h-8 rounded-lg bg-[#111315] text-white text-[10px] font-black flex items-center justify-center shrink-0">
                               {slide.type === 'IMAGE' ? '🖼️' : '✍️'}
                             </div>
                           )}
@@ -1385,7 +1385,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                 <div className="flex justify-between items-center pb-3 border-b border-slate-100">
                   <h4 className="font-black text-slate-900 text-sm flex items-center gap-2">
                     <span>Edit Slide #{selectedSlideIndex + 1}</span>
-                    <span className="text-xs text-[#0BAA4B] font-bold">
+                    <span className="text-xs text-[#65A30D] font-bold">
                       ({currentSlide.type === 'IMAGE' ? 'Graphic Banner' : 'Text Banner'})
                     </span>
                   </h4>
@@ -1394,7 +1394,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                       type="checkbox"
                       checked={Boolean(currentSlide.is_active)}
                       onChange={(e) => handleUpdateCurrentSlide({ is_active: e.target.checked })}
-                      className="rounded text-[#0BAA4B] focus:ring-[#0BAA4B]"
+                      className="rounded text-[#65A30D] focus:ring-[#65A30D]"
                     />
                     <span>Visible to Customers</span>
                   </label>
@@ -1407,7 +1407,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                     onClick={() => handleUpdateCurrentSlide({ type: 'IMAGE' })}
                     className={`flex-1 py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-2 transition ${
                       currentSlide.type === 'IMAGE'
-                        ? 'bg-[#0BAA4B] text-white shadow-md'
+                        ? 'bg-[#65A30D] text-white shadow-md'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -1418,7 +1418,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                     onClick={() => handleUpdateCurrentSlide({ type: 'TEXT' })}
                     className={`flex-1 py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-2 transition ${
                       currentSlide.type === 'TEXT'
-                        ? 'bg-[#0BAA4B] text-white shadow-md'
+                        ? 'bg-[#65A30D] text-white shadow-md'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -1431,7 +1431,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                   <div className="space-y-4 pt-1 animate-fade-in">
                     {/* Dimension Helper Badge */}
                     <div className="p-3 bg-emerald-50/80 border border-emerald-200/80 rounded-2xl text-xs text-emerald-900 flex items-start gap-2.5">
-                      <Sparkles className="w-4 h-4 text-[#0BAA4B] shrink-0 mt-0.5" />
+                      <Sparkles className="w-4 h-4 text-[#65A30D] shrink-0 mt-0.5" />
                       <div>
                         <span className="font-extrabold">Recommended Dimension: 1200 × 480 px (2.5 : 1 Ratio)</span>
                         <p className="text-[11px] text-emerald-800/80 mt-0.5">
@@ -1471,7 +1471,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                             }}
                             className="w-full sm:w-auto px-4 py-2.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-extrabold text-xs rounded-xl flex items-center justify-center gap-2 transition shadow-sm"
                           >
-                            <Crop className="w-4 h-4 text-[#0BAA4B]" /> Adjust Crop / Alignment
+                            <Crop className="w-4 h-4 text-[#65A30D]" /> Adjust Crop / Alignment
                           </button>
                         )}
                       </div>
@@ -1484,7 +1484,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                         value={currentSlide.title || ''}
                         onChange={(e) => handleUpdateCurrentSlide({ title: e.target.value })}
                         placeholder="e.g. Festival Exchange Bonus 2026"
-                        className="w-full p-2.5 border border-slate-300 rounded-xl text-xs font-bold focus:ring-2 focus:ring-[#0BAA4B]"
+                        className="w-full p-2.5 border border-slate-300 rounded-xl text-xs font-bold focus:ring-2 focus:ring-[#65A30D]"
                       />
                     </div>
                   </div>
@@ -1500,7 +1500,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                         value={currentSlide.badge || ''}
                         onChange={(e) => handleUpdateCurrentSlide({ badge: e.target.value })}
                         placeholder="e.g. 1103 RECELL · Buyback Company"
-                        className="w-full p-2.5 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-[#0BAA4B]"
+                        className="w-full p-2.5 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-[#65A30D]"
                       />
                     </div>
 
@@ -1511,7 +1511,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                         value={currentSlide.title || ''}
                         onChange={(e) => handleUpdateCurrentSlide({ title: e.target.value })}
                         placeholder="e.g. Sell Your Old Device"
-                        className="w-full p-2.5 border border-slate-300 rounded-xl text-xs font-black focus:ring-2 focus:ring-[#0BAA4B]"
+                        className="w-full p-2.5 border border-slate-300 rounded-xl text-xs font-black focus:ring-2 focus:ring-[#65A30D]"
                       />
                     </div>
 
@@ -1522,7 +1522,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                         value={currentSlide.subtitle || ''}
                         onChange={(e) => handleUpdateCurrentSlide({ subtitle: e.target.value })}
                         placeholder="e.g. Get the best value for your phone with instant doorstep payout."
-                        className="w-full p-2.5 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-[#0BAA4B]"
+                        className="w-full p-2.5 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-[#65A30D]"
                       />
                     </div>
 
@@ -1533,7 +1533,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                         value={currentSlide.cta_text || ''}
                         onChange={(e) => handleUpdateCurrentSlide({ cta_text: e.target.value })}
                         placeholder="e.g. Start Selling Now"
-                        className="w-full p-2.5 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-[#0BAA4B]"
+                        className="w-full p-2.5 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-[#65A30D]"
                       />
                     </div>
                   </div>
@@ -1544,7 +1544,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                   <button
                     type="button"
                     onClick={() => handleSaveHeroCarousel()}
-                    className="bg-[#0BAA4B] hover:bg-[#087C38] text-white font-black px-6 py-2.5 rounded-xl shadow transition text-xs flex items-center gap-2"
+                    className="bg-[#65A30D] hover:bg-[#111315] text-white font-black px-6 py-2.5 rounded-xl shadow transition text-xs flex items-center gap-2"
                   >
                     <Check className="w-4 h-4" /> Save Hero Carousel
                   </button>
@@ -1562,13 +1562,13 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
               <div className="space-y-4 text-xs">
                 <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 flex items-center justify-between">
                   <span className="font-extrabold text-slate-800">Target Resolution: 1200 × 480 px (Aspect Ratio 2.5:1)</span>
-                  <span className="text-[10px] font-bold bg-[#E8F8ED] text-[#087C38] px-2 py-0.5 rounded-full">
+                  <span className="text-[10px] font-bold bg-[#F2FCE2] text-[#111315] px-2 py-0.5 rounded-full">
                     Auto-Optimized Base64
                   </span>
                 </div>
 
                 {/* Interactive Canvas Live Preview */}
-                <div className="relative w-full aspect-[2.5/1] rounded-2xl overflow-hidden bg-slate-900 border-2 border-[#0BAA4B] shadow-inner flex items-center justify-center">
+                <div className="relative w-full aspect-[2.5/1] rounded-2xl overflow-hidden bg-slate-900 border-2 border-[#65A30D] shadow-inner flex items-center justify-center">
                   {cropPreviewBase64 ? (
                     <img
                       src={cropPreviewBase64}
@@ -1587,7 +1587,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
                   <div>
                     <label className="font-bold text-slate-700 flex items-center justify-between mb-1">
-                      <span className="flex items-center gap-1.5"><MoveVertical className="w-3.5 h-3.5 text-[#0BAA4B]" /> Vertical Alignment</span>
+                      <span className="flex items-center gap-1.5"><MoveVertical className="w-3.5 h-3.5 text-[#65A30D]" /> Vertical Alignment</span>
                       <span className="text-[10px] text-slate-500 font-mono">{Math.round(cropOffsetY * 100)}%</span>
                     </label>
                     <input
@@ -1601,7 +1601,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                         setCropOffsetY(val);
                         handleRecalculateCropPreview(val, cropZoom);
                       }}
-                      className="w-full accent-[#0BAA4B]"
+                      className="w-full accent-[#65A30D]"
                     />
                     <div className="flex justify-between text-[9px] text-slate-400 font-bold mt-0.5">
                       <span>Top</span>
@@ -1612,7 +1612,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
 
                   <div>
                     <label className="font-bold text-slate-700 flex items-center justify-between mb-1">
-                      <span className="flex items-center gap-1.5"><ZoomIn className="w-3.5 h-3.5 text-[#0BAA4B]" /> Image Zoom</span>
+                      <span className="flex items-center gap-1.5"><ZoomIn className="w-3.5 h-3.5 text-[#65A30D]" /> Image Zoom</span>
                       <span className="text-[10px] text-slate-500 font-mono">{cropZoom.toFixed(1)}x</span>
                     </label>
                     <input
@@ -1626,7 +1626,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                         setCropZoom(val);
                         handleRecalculateCropPreview(cropOffsetY, val);
                       }}
-                      className="w-full accent-[#0BAA4B]"
+                      className="w-full accent-[#65A30D]"
                     />
                     <div className="flex justify-between text-[9px] text-slate-400 font-bold mt-0.5">
                       <span>1.0x (Fit)</span>
@@ -1648,7 +1648,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                     type="button"
                     onClick={handleApplyCrop}
                     disabled={isProcessingCrop}
-                    className="px-5 py-2 bg-[#0BAA4B] hover:bg-[#087C38] text-white font-black rounded-xl text-xs shadow flex items-center gap-1.5"
+                    className="px-5 py-2 bg-[#65A30D] hover:bg-[#111315] text-white font-black rounded-xl text-xs shadow flex items-center gap-1.5"
                   >
                     {isProcessingCrop ? 'Processing...' : '✓ Crop & Apply Banner (1200 × 480 px)'}
                   </button>
@@ -1666,7 +1666,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
             <div>
               <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
                 <span>📋 Questionnaire Evaluation Builder ({categories.length} Steps)</span>
-                <span className="text-[10px] bg-[#E8F8ED] text-[#087C38] px-2 py-0.5 rounded-full font-bold">Configured in DB</span>
+                <span className="text-[10px] bg-[#F2FCE2] text-[#111315] px-2 py-0.5 rounded-full font-bold">Configured in DB</span>
               </h3>
               <p className="text-xs text-slate-500">Every step and defect question is dynamically fetched from the database, customizable per brand (e.g. Apple iCloud & Battery Health vs Android FRP).</p>
             </div>
@@ -1680,7 +1680,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
               </button>
               <button
                 onClick={() => handleOpenCategoryModal()}
-                className="bg-[#0BAA4B] hover:bg-[#087C38] text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-md transition flex items-center gap-1.5"
+                className="bg-[#65A30D] hover:bg-[#111315] text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-md transition flex items-center gap-1.5"
               >
                 <Plus className="w-4 h-4" /> Add Questionnaire Step
               </button>
@@ -1774,14 +1774,14 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
           {/* Brand-Specific Question Filter Bar */}
           <div className="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm flex items-center gap-2 overflow-x-auto">
             <span className="text-xs font-black text-slate-500 uppercase tracking-wider shrink-0 mr-1 flex items-center gap-1">
-              <Filter className="w-3.5 h-3.5 text-[#0BAA4B]" /> Brand Questions:
+              <Filter className="w-3.5 h-3.5 text-[#65A30D]" /> Brand Questions:
             </span>
             <button
               type="button"
               onClick={() => setSelectedBrandQuestionMapping('')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition shrink-0 flex items-center gap-1.5 ${
                 selectedBrandQuestionMapping === ''
-                  ? 'bg-[#0BAA4B] text-white shadow-sm'
+                  ? 'bg-[#65A30D] text-white shadow-sm'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
@@ -1793,7 +1793,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
               onClick={() => setSelectedBrandQuestionMapping('universal')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition shrink-0 flex items-center gap-1.5 ${
                 selectedBrandQuestionMapping === 'universal'
-                  ? 'bg-[#0BAA4B] text-white shadow-sm'
+                  ? 'bg-[#65A30D] text-white shadow-sm'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
@@ -1813,7 +1813,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                   onClick={() => setSelectedBrandQuestionMapping(String(b.id))}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition shrink-0 flex items-center gap-1.5 ${
                     isSelected
-                      ? 'bg-[#0BAA4B] text-white shadow-sm'
+                      ? 'bg-[#65A30D] text-white shadow-sm'
                       : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                   }`}
                 >
@@ -1892,7 +1892,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                         }}
                         className={`p-3 rounded-2xl border cursor-pointer transition flex items-center justify-between ${
                           isSelected
-                            ? 'bg-[#E8F8ED] border-[#0BAA4B] ring-2 ring-[#0BAA4B]/20 shadow-sm'
+                            ? 'bg-[#F2FCE2] border-[#65A30D] ring-2 ring-[#65A30D]/20 shadow-sm'
                             : 'bg-white border-slate-200 hover:border-slate-300'
                         }`}
                       >
@@ -1905,11 +1905,11 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                               toggleSelectId(cat.id);
                             }}
                             onClick={(e) => e.stopPropagation()}
-                            className="w-4 h-4 rounded text-[#0BAA4B] focus:ring-[#0BAA4B] shrink-0 cursor-pointer"
+                            className="w-4 h-4 rounded text-[#65A30D] focus:ring-[#65A30D] shrink-0 cursor-pointer"
                           />
                           <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <span className="text-[9px] font-mono font-black text-[#087C38] uppercase">
+                            <span className="text-[9px] font-mono font-black text-[#111315] uppercase">
                               Step {cat.step_number || (idx + 1)}
                             </span>
                             {cat.brand_name ? (
@@ -1947,7 +1947,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
               <div className="md:col-span-2 bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
                 <div className="flex justify-between items-center pb-3 border-b border-slate-100">
                   <div>
-                    <span className="text-[10px] font-black uppercase text-[#0BAA4B]">Step {categoryForm.step_number} Configuration</span>
+                    <span className="text-[10px] font-black uppercase text-[#65A30D]">Step {categoryForm.step_number} Configuration</span>
                     <h4 className="font-black text-slate-900 text-base">{categoryForm.name}</h4>
                   </div>
                   <div className="flex items-center gap-2">
@@ -1960,7 +1960,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                     </button>
                     <button
                       onClick={() => handleOpenOptionModal()}
-                      className="text-xs bg-[#E8F8ED] text-[#087C38] hover:bg-[#0BAA4B] hover:text-white font-extrabold px-3 py-1.5 rounded-xl transition flex items-center gap-1"
+                      className="text-xs bg-[#F2FCE2] text-[#111315] hover:bg-[#65A30D] hover:text-white font-extrabold px-3 py-1.5 rounded-xl transition flex items-center gap-1"
                     >
                       <Plus className="w-3.5 h-3.5" /> Add Option Card
                     </button>
@@ -1977,7 +1977,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                         required
                         value={categoryForm.name}
                         onChange={(e) => setCategoryForm({ ...categoryForm, name: e.target.value })}
-                        className="w-full p-2.5 border border-slate-300 rounded-xl font-bold focus:ring-2 focus:ring-[#0BAA4B]"
+                        className="w-full p-2.5 border border-slate-300 rounded-xl font-bold focus:ring-2 focus:ring-[#65A30D]"
                       />
                     </div>
                     <div>
@@ -1985,7 +1985,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                       <select
                         value={categoryForm.selection_type}
                         onChange={(e) => setCategoryForm({ ...categoryForm, selection_type: e.target.value })}
-                        className="w-full p-2.5 border border-slate-300 rounded-xl font-bold bg-white focus:ring-2 focus:ring-[#0BAA4B]"
+                        className="w-full p-2.5 border border-slate-300 rounded-xl font-bold bg-white focus:ring-2 focus:ring-[#65A30D]"
                       >
                         <option value="SINGLE">Single Selection (A/B Visual Cards)</option>
                         <option value="MULTIPLE">Multiple Selection (Check all faults)</option>
@@ -2002,7 +2002,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                       value={categoryForm.subtitle}
                       onChange={(e) => setCategoryForm({ ...categoryForm, subtitle: e.target.value })}
                       placeholder="e.g. Choose the display glass condition of your device"
-                      className="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0BAA4B]"
+                      className="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#65A30D]"
                     />
                   </div>
 
@@ -2012,7 +2012,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                       <select
                         value={categoryForm.brand || ''}
                         onChange={(e) => setCategoryForm({ ...categoryForm, brand: e.target.value ? parseInt(e.target.value) : null })}
-                        className="w-full p-2.5 border border-slate-300 rounded-xl font-bold bg-white focus:ring-2 focus:ring-[#0BAA4B]"
+                        className="w-full p-2.5 border border-slate-300 rounded-xl font-bold bg-white focus:ring-2 focus:ring-[#65A30D]"
                       >
                         <option value="">🌐 Universal (All Brands)</option>
                         {brands.map(b => (
@@ -2030,7 +2030,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                           id="panel_mandatory_check"
                           checked={categoryForm.is_mandatory ?? true}
                           onChange={(e) => setCategoryForm({ ...categoryForm, is_mandatory: e.target.checked })}
-                          className="w-4 h-4 text-[#0BAA4B] rounded"
+                          className="w-4 h-4 text-[#65A30D] rounded"
                         />
                         <label htmlFor="panel_mandatory_check" className="font-bold text-slate-800 text-xs cursor-pointer">
                           Mandatory (Customer must complete)
@@ -2054,7 +2054,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                           </button>
                         </div>
                       )}
-                      <label className="border-2 border-dashed border-slate-300 hover:border-[#0BAA4B] rounded-xl p-2.5 text-center cursor-pointer bg-slate-50 flex-1 transition block select-none">
+                      <label className="border-2 border-dashed border-slate-300 hover:border-[#65A30D] rounded-xl p-2.5 text-center cursor-pointer bg-slate-50 flex-1 transition block select-none">
                         <input
                           type="file"
                           accept="image/*"
@@ -2083,7 +2083,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                       value={categoryForm.pro_tip}
                       onChange={(e) => setCategoryForm({ ...categoryForm, pro_tip: e.target.value })}
                       placeholder="e.g. Check your screen under bright light and from different angles."
-                      className="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#0BAA4B]"
+                      className="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-[#65A30D]"
                     />
                   </div>
 
@@ -2128,7 +2128,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                   <div className="pt-2 flex justify-end gap-2">
                     <button
                       type="submit"
-                      className="bg-[#0BAA4B] hover:bg-[#087C38] text-white font-black px-6 py-2.5 rounded-xl shadow transition text-xs"
+                      className="bg-[#65A30D] hover:bg-[#111315] text-white font-black px-6 py-2.5 rounded-xl shadow transition text-xs"
                     >
                       Save Question
                     </button>
@@ -2152,7 +2152,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
               <button
                 type="button"
                 onClick={() => handleOpenDeviceCategoryModal()}
-                className="bg-[#0BAA4B] hover:bg-[#087C38] text-white font-bold text-xs px-3.5 py-2 rounded-xl shadow-md transition flex items-center gap-1.5"
+                className="bg-[#65A30D] hover:bg-[#111315] text-white font-bold text-xs px-3.5 py-2 rounded-xl shadow-md transition flex items-center gap-1.5"
               >
                 <Plus className="w-4 h-4" /> Add Device Category
               </button>
@@ -2287,7 +2287,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                 key={b.id} 
                 className={`bg-white rounded-2xl border p-5 shadow-sm transition flex flex-col justify-between ${
                   selectedIds.includes(b.id)
-                    ? 'border-[#0BAA4B] ring-2 ring-[#0BAA4B]/20'
+                    ? 'border-[#65A30D] ring-2 ring-[#65A30D]/20'
                     : b.is_active ? 'border-slate-200' : 'border-rose-200 bg-rose-50/20 opacity-75'
                 }`}
               >
@@ -2298,7 +2298,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                         type="checkbox"
                         checked={selectedIds.includes(b.id)}
                         onChange={() => toggleSelectId(b.id)}
-                        className="w-4 h-4 rounded text-[#0BAA4B] focus:ring-[#0BAA4B] cursor-pointer"
+                        className="w-4 h-4 rounded text-[#65A30D] focus:ring-[#65A30D] cursor-pointer"
                       />
                       <span className="text-[10px] font-mono text-slate-400">Order #{b.display_order}</span>
                     </div>
@@ -2489,7 +2489,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
               return (
                 <div className="bg-white rounded-3xl border border-slate-200/90 p-14 text-center shadow-sm flex flex-col items-center justify-center my-4 animate-fade-in">
                   <div className="relative w-16 h-16 flex items-center justify-center mb-4">
-                    <div className="absolute inset-0 rounded-2xl bg-[#0BAA4B]/20 animate-ping" />
+                    <div className="absolute inset-0 rounded-2xl bg-[#65A30D]/20 animate-ping" />
                     <img
                       src="/dolly_icon.png"
                       alt="Dolly"
@@ -2548,7 +2548,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                     const modelVariants = variants.filter(v => v.model === m.id || v.model_id === m.id);
                     return (
                       <div key={m.id} className={`bg-white rounded-2xl border p-4 shadow-sm flex flex-col justify-between ${
-                        selectedIds.includes(m.id) ? 'border-[#0BAA4B] ring-2 ring-[#0BAA4B]/20' : 'border-slate-200'
+                        selectedIds.includes(m.id) ? 'border-[#65A30D] ring-2 ring-[#65A30D]/20' : 'border-slate-200'
                       }`}>
                         <div>
                           <div className="flex justify-between items-start">
@@ -2557,7 +2557,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                                 type="checkbox"
                                 checked={selectedIds.includes(m.id)}
                                 onChange={() => toggleSelectId(m.id)}
-                                className="w-4 h-4 rounded text-[#0BAA4B] focus:ring-[#0BAA4B] cursor-pointer"
+                                className="w-4 h-4 rounded text-[#65A30D] focus:ring-[#65A30D] cursor-pointer"
                               />
                               <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">
                                 {m.brand_name || 'Brand'}
@@ -2674,7 +2674,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                               onClick={() => setModelsPage(pageNum)}
                               className={`w-8 h-8 rounded-xl text-xs font-bold transition ${
                                 modelsPage === pageNum
-                                  ? 'bg-[#0BAA4B] text-white shadow-sm'
+                                  ? 'bg-[#65A30D] text-white shadow-sm'
                                   : 'text-slate-600 hover:bg-slate-100 border border-transparent'
                               }`}
                             >
@@ -2809,7 +2809,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
             {/* Total / Filtered Counts */}
             <div className="text-[11px] font-bold text-slate-500 whitespace-nowrap flex items-center gap-1.5">
               {variantsLoading ? (
-                <span className="inline-flex items-center gap-1.5 text-[#0BAA4B] font-extrabold">
+                <span className="inline-flex items-center gap-1.5 text-[#65A30D] font-extrabold">
                   <RefreshCw className="w-3 h-3 animate-spin" /> Loading variants...
                 </span>
               ) : (
@@ -2857,7 +2857,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                               type="checkbox"
                               checked={paginatedVariants.length > 0 && selectedIds.length === paginatedVariants.length}
                               onChange={() => setSelectedIds(selectedIds.length === paginatedVariants.length ? [] : paginatedVariants.map(v => v.id))}
-                              className="w-4 h-4 rounded text-[#0BAA4B] focus:ring-[#0BAA4B] cursor-pointer"
+                              className="w-4 h-4 rounded text-[#65A30D] focus:ring-[#65A30D] cursor-pointer"
                             />
                           </th>
                           <th className="py-3 px-4">Brand & Model</th>
@@ -2874,7 +2874,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                             <tr>
                               <td colSpan={7} className="text-center pt-8 pb-4">
                                 <div className="relative w-11 h-11 mx-auto mb-2.5 flex items-center justify-center">
-                                  <div className="absolute inset-0 rounded-2xl bg-[#0BAA4B]/20 animate-ping" />
+                                  <div className="absolute inset-0 rounded-2xl bg-[#65A30D]/20 animate-ping" />
                                   <img
                                     src="/dolly_icon.png"
                                     alt="Dolly"
@@ -2911,7 +2911,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                               <button
                                 type="button"
                                 onClick={() => fetchPaginatedVariants(safeVariantPage, variantsPageSize, filterBrandId, filterSeriesId, filterModelId, variantSearch)}
-                                className="mt-3 px-4 py-1.5 bg-[#0BAA4B] hover:bg-[#087C38] text-white font-bold text-xs rounded-xl transition inline-flex items-center gap-1.5"
+                                className="mt-3 px-4 py-1.5 bg-[#65A30D] hover:bg-[#111315] text-white font-bold text-xs rounded-xl transition inline-flex items-center gap-1.5"
                               >
                                 <RefreshCw className="w-3.5 h-3.5" /> Retry Loading
                               </button>
@@ -2949,7 +2949,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                                   type="checkbox"
                                   checked={selectedIds.includes(v.id)}
                                   onChange={() => toggleSelectId(v.id)}
-                                  className="w-4 h-4 rounded text-[#0BAA4B] focus:ring-[#0BAA4B] cursor-pointer"
+                                  className="w-4 h-4 rounded text-[#65A30D] focus:ring-[#65A30D] cursor-pointer"
                                 />
                               </td>
                               <td className="py-3 px-4 font-bold text-slate-900">
@@ -3045,7 +3045,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                                 onClick={() => setVariantsPage(pNum)}
                                 className={`w-7 h-7 rounded-lg text-xs font-bold transition ${
                                   safeVariantPage === pNum
-                                    ? 'bg-[#0BAA4B] text-white shadow-xs'
+                                    ? 'bg-[#65A30D] text-white shadow-xs'
                                     : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
                                 }`}
                               >
@@ -3266,7 +3266,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                         type="checkbox"
                         checked={options.length > 0 && selectedIds.length === options.length}
                         onChange={() => setSelectedIds(selectedIds.length === options.length ? [] : options.map(o => o.id))}
-                        className="w-4 h-4 rounded text-[#0BAA4B] focus:ring-[#0BAA4B] cursor-pointer"
+                        className="w-4 h-4 rounded text-[#65A30D] focus:ring-[#65A30D] cursor-pointer"
                       />
                     </th>
                     <th className="py-3 px-4">Condition Title & Description</th>
@@ -3285,7 +3285,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                           type="checkbox"
                           checked={selectedIds.includes(opt.id)}
                           onChange={() => toggleSelectId(opt.id)}
-                          className="w-4 h-4 rounded text-[#0BAA4B] focus:ring-[#0BAA4B] cursor-pointer"
+                          className="w-4 h-4 rounded text-[#65A30D] focus:ring-[#65A30D] cursor-pointer"
                         />
                       </td>
                       <td className="py-3 px-4">
@@ -3705,7 +3705,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
             </button>
             <button
               type="submit"
-              className="w-1/2 bg-[#0BAA4B] hover:bg-[#087C38] text-white py-2.5 rounded-xl font-bold shadow-md transition"
+              className="w-1/2 bg-[#65A30D] hover:bg-[#111315] text-white py-2.5 rounded-xl font-bold shadow-md transition"
             >
               Save Brand
             </button>
@@ -4039,7 +4039,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                   </button>
                 </div>
               )}
-              <label className="border-2 border-dashed border-slate-300 hover:border-[#0BAA4B] rounded-xl p-2.5 text-center cursor-pointer bg-slate-50 flex-1 transition block select-none">
+              <label className="border-2 border-dashed border-slate-300 hover:border-[#65A30D] rounded-xl p-2.5 text-center cursor-pointer bg-slate-50 flex-1 transition block select-none">
                 <input
                   type="file"
                   accept="image/*"
@@ -4163,7 +4163,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
               <button
                 type="submit"
                 disabled={copyLoading}
-                className="w-1/2 bg-[#0BAA4B] hover:bg-[#087C38] text-white py-2.5 rounded-xl font-bold shadow-md transition"
+                className="w-1/2 bg-[#65A30D] hover:bg-[#111315] text-white py-2.5 rounded-xl font-bold shadow-md transition"
               >
                 {copyLoading ? 'Cloning...' : 'Clone Questions'}
               </button>
@@ -4399,7 +4399,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                   </button>
                 </div>
               )}
-              <label className="border-2 border-dashed border-slate-300 hover:border-[#0BAA4B] rounded-xl p-2.5 text-center cursor-pointer bg-slate-50 flex-1 transition block select-none">
+              <label className="border-2 border-dashed border-slate-300 hover:border-[#65A30D] rounded-xl p-2.5 text-center cursor-pointer bg-slate-50 flex-1 transition block select-none">
                 <input
                   type="file"
                   accept="image/*"
@@ -4444,7 +4444,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
             </button>
             <button
               type="submit"
-              className="w-1/2 bg-[#0BAA4B] hover:bg-[#087C38] text-white py-2.5 rounded-xl font-bold shadow-md"
+              className="w-1/2 bg-[#65A30D] hover:bg-[#111315] text-white py-2.5 rounded-xl font-bold shadow-md"
             >
               Save Category
             </button>

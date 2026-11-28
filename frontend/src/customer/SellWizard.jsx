@@ -589,7 +589,7 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                 )}
               </div>
             ) : (
-              <div className="bg-gradient-to-r from-[#0D4722] via-[#087C38] to-[#0BAA4B] text-white p-6 sm:p-8 rounded-3xl shadow-xl flex flex-col md:flex-row items-center justify-between gap-6 border border-emerald-400/30">
+              <div className="bg-gradient-to-r from-[#111315] via-[#111315] to-[#65A30D] text-white p-6 sm:p-8 rounded-3xl shadow-xl flex flex-col md:flex-row items-center justify-between gap-6 border border-emerald-400/30">
                 <div className="space-y-2 max-w-xl">
                   <span className="text-[10px] font-black uppercase tracking-wider bg-white/20 text-white px-3 py-1 rounded-full">
                     {slide.badge || 'ZUNO · BuyBack'}
@@ -597,7 +597,7 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                   <h2 className="text-2xl sm:text-4xl font-black mt-2 leading-tight">
                     {slide.title || 'Sell Your Old Device'}
                   </h2>
-                  <p className="text-xs sm:text-sm text-[#E8F8ED] leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#F2FCE2] leading-relaxed">
                     {slide.subtitle || 'Get the best value for your phone, tablet, laptop & more with instant doorstep payout.'}
                   </p>
                   <div className="pt-2 flex items-center gap-3">
@@ -609,7 +609,7 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                           setCurrentScreen(2);
                         }
                       }}
-                      className="bg-white text-[#087C38] font-black text-xs px-5 py-2.5 rounded-xl shadow-lg hover:bg-[#E8F8ED] transition flex items-center gap-1.5"
+                      className="bg-white text-[#111315] font-black text-xs px-5 py-2.5 rounded-xl shadow-lg hover:bg-[#F2FCE2] transition flex items-center gap-1.5"
                     >
                       <span>{slide.cta_text || 'Start Selling Now'}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -656,8 +656,8 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                 setCurrentScreen(2);
               }}
               className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition shrink-0 flex items-center gap-2 ${isSelected
-                  ? 'bg-[#0BAA4B] text-white shadow-md shadow-[#0BAA4B]/25'
-                  : 'text-[#17251C] hover:bg-white/60 hover:text-[#0BAA4B]'
+                  ? 'bg-[#65A30D] text-white shadow-md shadow-[#65A30D]/25'
+                  : 'text-[#111315] hover:bg-white/60 hover:text-[#65A30D]'
                 }`}
             >
               <span>{cat.name === 'Mobile' ? '📱' : cat.name === 'Tablet' ? '📟' : cat.name === 'Laptop' ? '💻' : cat.name === 'Smartwatch' ? '⌚' : '🔌'}</span>
@@ -672,11 +672,11 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
         <div className="space-y-6 animate-fade-in">
 
           <div className="text-center max-w-xl mx-auto space-y-1">
-            <span className="text-[10px] font-black uppercase text-[#0BAA4B] bg-[#E8F8ED] px-3 py-1 rounded-full border border-[#0BAA4B]/20">
+            <span className="text-[10px] font-black uppercase text-[#65A30D] bg-[#F2FCE2] px-3 py-1 rounded-full border border-[#65A30D]/20">
               Step 1 of Buyback
             </span>
-            <h2 className="text-2xl sm:text-3xl font-black text-[#17251C]">Sell Your Device</h2>
-            <p className="text-xs text-[#7B8980]">Choose a device category to get started with instant doorstep valuation</p>
+            <h2 className="text-2xl sm:text-3xl font-black text-[#111315]">Sell Your Device</h2>
+            <p className="text-xs text-[#64748B]">Choose a device category to get started with instant doorstep valuation</p>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 pt-2">
@@ -689,7 +689,7 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                 }}
                 className="cursor-pointer glass-card glass-card-hover rounded-3xl p-5 text-center transition flex flex-col items-center justify-between min-h-[170px] group"
               >
-                <div className="w-14 h-14 rounded-2xl bg-[#E8F8ED] text-[#0BAA4B] flex items-center justify-center text-2xl group-hover:scale-110 transition-transform border border-[#0BAA4B]/20 overflow-hidden p-1.5">
+                <div className="w-14 h-14 rounded-2xl bg-[#F2FCE2] text-[#65A30D] flex items-center justify-center text-2xl group-hover:scale-110 transition-transform border border-[#65A30D]/20 overflow-hidden p-1.5">
                   {cat.image_base64 ? (
                     <img src={formatImageSrc(cat.image_base64)} alt={cat.name} className="w-full h-full object-contain" />
                   ) : (
@@ -697,10 +697,10 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                   )}
                 </div>
                 <div>
-                  <h4 className="font-black text-[#17251C] text-base group-hover:text-[#0BAA4B] transition">{cat.name}</h4>
-                  <p className="text-[11px] text-[#7B8980] mt-0.5">{cat.subtitle || `Sell your ${cat.name.toLowerCase()}`}</p>
+                  <h4 className="font-black text-[#111315] text-base group-hover:text-[#65A30D] transition">{cat.name}</h4>
+                  <p className="text-[11px] text-[#64748B] mt-0.5">{cat.subtitle || `Sell your ${cat.name.toLowerCase()}`}</p>
                 </div>
-                <span className="text-[11px] font-bold text-[#0BAA4B] flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                <span className="text-[11px] font-bold text-[#65A30D] flex items-center gap-1 group-hover:translate-x-1 transition-transform">
                   Select <ChevronRight className="w-3.5 h-3.5" />
                 </span>
               </div>
@@ -715,22 +715,22 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-white/80 pb-4">
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-black uppercase text-[#0BAA4B] bg-[#E8F8ED] px-2 py-0.5 rounded-full border border-[#0BAA4B]/20">
+                <span className="text-[10px] font-black uppercase text-[#65A30D] bg-[#F2FCE2] px-2 py-0.5 rounded-full border border-[#65A30D]/20">
                   {selectedCategory?.name || 'Device'}
                 </span>
-                <h3 className="text-xl sm:text-2xl font-black text-[#17251C]">Choose Your Brand</h3>
+                <h3 className="text-xl sm:text-2xl font-black text-[#111315]">Choose Your Brand</h3>
               </div>
-              <p className="text-xs text-[#7B8980] mt-0.5">Select the manufacturer brand of your device</p>
+              <p className="text-xs text-[#64748B] mt-0.5">Select the manufacturer brand of your device</p>
             </div>
 
             <div className="relative w-full sm:w-64">
-              <Search className="w-4 h-4 text-[#7B8980] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Search brand..."
                 value={brandSearch}
                 onChange={(e) => setBrandSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 glass-input rounded-xl text-xs font-bold text-[#17251C] focus:outline-none"
+                className="w-full pl-9 pr-3 py-2 glass-input rounded-xl text-xs font-bold text-[#111315] focus:outline-none"
               />
             </div>
           </div>
@@ -753,14 +753,14 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                 >
                   <div className="w-16 h-12 flex items-center justify-center mb-2 group-hover:scale-105 transition-transform">
                     {brandModelsLoading && selectedBrand?.id === brand.id ? (
-                      <div className="w-7 h-7 border-2 border-[#0BAA4B] border-t-transparent rounded-full animate-spin" />
+                      <div className="w-7 h-7 border-2 border-[#65A30D] border-t-transparent rounded-full animate-spin" />
                     ) : brand.logo_base64 ? (
                       <img src={formatImageSrc(brand.logo_base64)} alt={brand.name} className="max-h-10 max-w-full object-contain" />
                     ) : (
-                      <Smartphone className="w-8 h-8 text-[#0BAA4B]" />
+                      <Smartphone className="w-8 h-8 text-[#65A30D]" />
                     )}
                   </div>
-                  <h4 className="font-black text-[#17251C] text-xs sm:text-sm group-hover:text-[#0BAA4B] transition">{brand.name}</h4>
+                  <h4 className="font-black text-[#111315] text-xs sm:text-sm group-hover:text-[#65A30D] transition">{brand.name}</h4>
                 </div>
               ))
             )}
@@ -777,25 +777,25 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setCurrentScreen(2)}
-                  className="p-1 rounded-lg hover:bg-white/60 text-[#7B8980]"
+                  className="p-1 rounded-lg hover:bg-white/60 text-[#64748B]"
                 >
                   <ArrowLeft className="w-4 h-4" />
                 </button>
-                <h3 className="text-xl sm:text-2xl font-black text-[#17251C]">
+                <h3 className="text-xl sm:text-2xl font-black text-[#111315]">
                   {selectedBrand?.name} — Choose Model
                 </h3>
               </div>
-              <p className="text-xs text-[#7B8980] mt-0.5">Select your specific model and storage capacity</p>
+              <p className="text-xs text-[#64748B] mt-0.5">Select your specific model and storage capacity</p>
             </div>
 
             <div className="relative w-full sm:w-64">
-              <Search className="w-4 h-4 text-[#7B8980] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Search device model..."
                 value={modelSearch}
                 onChange={(e) => setModelSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 glass-input rounded-xl text-xs font-bold text-[#17251C] focus:outline-none"
+                className="w-full pl-9 pr-3 py-2 glass-input rounded-xl text-xs font-bold text-[#111315] focus:outline-none"
               />
             </div>
           </div>
@@ -806,8 +806,8 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
               <button
                 onClick={() => setSelectedSeriesId('ALL')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-black transition whitespace-nowrap ${selectedSeriesId === 'ALL'
-                    ? 'bg-[#0BAA4B] text-white shadow-sm'
-                    : 'glass-card text-[#7B8980] hover:bg-white'
+                    ? 'bg-[#65A30D] text-white shadow-sm'
+                    : 'glass-card text-[#64748B] hover:bg-white'
                   }`}
               >
                 All Series
@@ -817,8 +817,8 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                   key={s.id}
                   onClick={() => setSelectedSeriesId(s.id)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-black transition whitespace-nowrap ${selectedSeriesId === s.id
-                      ? 'bg-[#0BAA4B] text-white shadow-sm'
-                      : 'glass-card text-[#7B8980] hover:bg-white'
+                      ? 'bg-[#65A30D] text-white shadow-sm'
+                      : 'glass-card text-[#64748B] hover:bg-white'
                     }`}
                 >
                   {s.name}
@@ -839,7 +839,7 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                       key={m.id}
                       onClick={() => handleSelectModel(m)}
                       className={`cursor-pointer rounded-2xl p-3 text-center transition flex flex-col items-center justify-between min-h-[160px] ${isSelected
-                          ? 'border-2 border-[#0BAA4B] bg-[#E8F8ED]/70 shadow-md ring-2 ring-[#0BAA4B]/20'
+                          ? 'border-2 border-[#65A30D] bg-[#F2FCE2]/70 shadow-md ring-2 ring-[#65A30D]/20'
                           : 'glass-card glass-card-hover'
                         }`}
                     >
@@ -847,12 +847,12 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                         {m.image_base64 ? (
                           <img src={formatImageSrc(m.image_base64)} alt={m.name} className="max-h-full object-contain" />
                         ) : (
-                          <Smartphone className="w-8 h-8 text-[#0BAA4B]" />
+                          <Smartphone className="w-8 h-8 text-[#65A30D]" />
                         )}
                       </div>
                       <div>
-                        <h4 className="font-black text-xs text-[#17251C] mt-2 line-clamp-2">{m.name}</h4>
-                        <span className="text-[10px] text-[#0BAA4B] font-bold block mt-0.5">
+                        <h4 className="font-black text-xs text-[#111315] mt-2 line-clamp-2">{m.name}</h4>
+                        <span className="text-[10px] text-[#65A30D] font-bold block mt-0.5">
                           {m.variants?.length || 0} Variants
                         </span>
                       </div>
@@ -866,10 +866,10 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                   <button
                     type="button"
                     onClick={() => setVisibleModelCount(prev => prev + 12)}
-                    className="w-full py-2.5 px-4 bg-white/90 hover:bg-white text-[#0BAA4B] font-extrabold text-xs rounded-2xl border border-emerald-200 shadow-sm hover:shadow transition flex items-center justify-center gap-2 group"
+                    className="w-full py-2.5 px-4 bg-white/90 hover:bg-white text-[#65A30D] font-extrabold text-xs rounded-2xl border border-emerald-200 shadow-sm hover:shadow transition flex items-center justify-center gap-2 group"
                   >
                     <span>Load More Models ({Math.min(visibleModelCount, filteredModels.length)} of {filteredModels.length})</span>
-                    <span className="text-[10px] bg-emerald-100 text-[#0BAA4B] px-2 py-0.5 rounded-full font-bold group-hover:scale-105 transition-transform">
+                    <span className="text-[10px] bg-emerald-100 text-[#65A30D] px-2 py-0.5 rounded-full font-bold group-hover:scale-105 transition-transform">
                       +{Math.min(12, filteredModels.length - visibleModelCount)}
                     </span>
                   </button>
@@ -879,8 +879,8 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
 
             {/* Storage Variants Column */}
             <div id="sell-variant-panel" className="glass-panel rounded-3xl p-5 shadow-sm space-y-4">
-              <h4 className="font-black text-sm text-[#17251C] flex items-center gap-1.5">
-                <Layers className="w-4 h-4 text-[#0BAA4B]" />
+              <h4 className="font-black text-sm text-[#111315] flex items-center gap-1.5">
+                <Layers className="w-4 h-4 text-[#65A30D]" />
                 Select Storage Variant:
               </h4>
 
@@ -894,15 +894,15 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                           key={v.id}
                           onClick={() => setSelectedVariant(v)}
                           className={`cursor-pointer p-3 rounded-2xl border-2 transition flex items-center justify-between ${isVarSelected
-                              ? 'border-[#0BAA4B] bg-[#0BAA4B] text-white shadow-md'
-                              : 'glass-card text-[#17251C] hover:border-[#0BAA4B]/40'
+                              ? 'border-[#65A30D] bg-[#65A30D] text-white shadow-md'
+                              : 'glass-card text-[#111315] hover:border-[#65A30D]/40'
                             }`}
                         >
                           <div>
                             <p className="font-black text-sm">
                               {v.ram ? `${v.ram} / ` : ''}{v.storage}
                             </p>
-                            <span className={`text-[11px] font-bold ${isVarSelected ? 'text-[#E8F8ED]' : 'text-[#7B8980]'}`}>
+                            <span className={`text-[11px] font-bold ${isVarSelected ? 'text-[#F2FCE2]' : 'text-[#64748B]'}`}>
                               Base Buyback: ₹{Number(v.base_price).toLocaleString('en-IN')}
                             </span>
                           </div>
@@ -943,13 +943,13 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                       setCurrentScreen(4); // Fallback to cosmetic questionnaire
                     }}
                     disabled={!selectedVariant || triageLoading}
-                    className="w-full bg-[#0BAA4B] hover:bg-[#087C38] disabled:bg-slate-200 disabled:text-slate-400 text-white font-black py-3.5 rounded-2xl shadow-lg shadow-[#0BAA4B]/20 transition flex items-center justify-center gap-2 text-sm mt-4"
+                    className="w-full bg-[#65A30D] hover:bg-[#111315] disabled:bg-slate-200 disabled:text-slate-400 text-white font-black py-3.5 rounded-2xl shadow-lg shadow-[#65A30D]/20 transition flex items-center justify-center gap-2 text-sm mt-4"
                   >
                     {triageLoading ? 'Loading Checks...' : 'Start Device Evaluation'} <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
               ) : (
-                <div className="text-center py-16 text-[#7B8980] text-xs">
+                <div className="text-center py-16 text-[#64748B] text-xs">
                   ← Tap a phone model on the left to view available storage and base prices.
                 </div>
               )}
@@ -964,13 +964,13 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
           <div className="glass-panel rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <div>
-                <span className="text-[10px] font-black uppercase text-[#0BAA4B] bg-[#E8F8ED] px-2.5 py-0.5 rounded-full border border-[#0BAA4B]/20">
+                <span className="text-[10px] font-black uppercase text-[#65A30D] bg-[#F2FCE2] px-2.5 py-0.5 rounded-full border border-[#65A30D]/20">
                   Step 2 of 11 · Initial Health Check
                 </span>
-                <h3 className="text-xl font-black text-[#17251C] mt-1.5">
+                <h3 className="text-xl font-black text-[#111315] mt-1.5">
                   {selectedModel?.name} ({selectedVariant?.ram ? `${selectedVariant.ram} / ` : ''}{selectedVariant?.storage})
                 </h3>
-                <p className="text-xs text-[#7B8980]">
+                <p className="text-xs text-[#64748B]">
                   Please answer these preliminary functional questions accurately to determine your initial evaluation offer.
                 </p>
               </div>
@@ -987,11 +987,11 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                   <div key={q.id || q.code} className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-sm space-y-3">
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <h4 className="font-extrabold text-sm text-[#17251C]">
+                        <h4 className="font-extrabold text-sm text-[#111315]">
                           {idx + 1}. {q.question_text}
                         </h4>
                         {q.subtitle && (
-                          <p className="text-xs text-[#7B8980] mt-1 leading-relaxed">
+                          <p className="text-xs text-[#64748B] mt-1 leading-relaxed">
                             {q.subtitle}
                           </p>
                         )}
@@ -1005,7 +1005,7 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                         onClick={() => handleTriageAnswer(q.code, 'YES')}
                         className={`py-3 px-4 rounded-xl border-2 font-black text-xs flex items-center justify-center gap-2 transition ${
                           isYes
-                            ? 'bg-[#E8F8ED] border-[#0BAA4B] text-[#0BAA4B] shadow-sm'
+                            ? 'bg-[#F2FCE2] border-[#65A30D] text-[#65A30D] shadow-sm'
                             : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
                         }`}
                       >
@@ -1036,7 +1036,7 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
               <button
                 type="button"
                 onClick={() => setCurrentScreen(3)}
-                className="flex items-center gap-1.5 text-xs font-black text-[#17251C] glass-card hover:bg-white px-4 py-2.5 rounded-xl transition"
+                className="flex items-center gap-1.5 text-xs font-black text-[#111315] glass-card hover:bg-white px-4 py-2.5 rounded-xl transition"
               >
                 <ArrowLeft className="w-3.5 h-3.5" /> Back to Variants
               </button>
@@ -1049,7 +1049,7 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                   setQuestionStepIndex(0);
                   setCurrentScreen(4);
                 }}
-                className="flex items-center gap-1.5 text-xs font-black text-white bg-[#0BAA4B] hover:bg-[#087C38] disabled:opacity-40 disabled:cursor-not-allowed px-6 py-2.5 rounded-xl shadow-md shadow-[#0BAA4B]/20 transition"
+                className="flex items-center gap-1.5 text-xs font-black text-white bg-[#65A30D] hover:bg-[#111315] disabled:opacity-40 disabled:cursor-not-allowed px-6 py-2.5 rounded-xl shadow-md shadow-[#65A30D]/20 transition"
               >
                 Continue Evaluation <ArrowRight className="w-3.5 h-3.5" />
               </button>
@@ -1071,15 +1071,15 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                 {/* Step indicator header */}
                 <div className="flex items-center justify-between border-b border-white/80 pb-3">
                   <div>
-                    <span className="text-[10px] font-black uppercase text-[#0BAA4B] bg-[#E8F8ED] px-2.5 py-0.5 rounded-full border border-[#0BAA4B]/20">
+                    <span className="text-[10px] font-black uppercase text-[#65A30D] bg-[#F2FCE2] px-2.5 py-0.5 rounded-full border border-[#65A30D]/20">
                       Step {questionStepIndex + 2} of 11
                     </span>
-                    <h3 className="text-lg sm:text-xl font-black text-[#17251C] mt-1">
+                    <h3 className="text-lg sm:text-xl font-black text-[#111315] mt-1">
                       {selectedModel?.name} — {currentCat.name}
                     </h3>
-                    <p className="text-xs text-[#7B8980]">{currentCat.subtitle || 'Choose device condition'}</p>
+                    <p className="text-xs text-[#64748B]">{currentCat.subtitle || 'Choose device condition'}</p>
                   </div>
-                  <span className="text-xs font-black text-[#7B8980]">
+                  <span className="text-xs font-black text-[#64748B]">
                     {questionStepIndex + 2}/11
                   </span>
                 </div>
@@ -1106,19 +1106,19 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                         className={`cursor-pointer rounded-2xl p-3.5 transition flex flex-col justify-between active:scale-[0.98] select-none ${isSelected
                             ? opt.is_rejection
                               ? 'border-2 border-rose-600 bg-rose-50/90 shadow-md ring-2 ring-rose-500/20'
-                              : 'border-2 border-[#0BAA4B] bg-[#E8F8ED]/90 shadow-md ring-2 ring-[#0BAA4B]/20'
+                              : 'border-2 border-[#65A30D] bg-[#F2FCE2]/90 shadow-md ring-2 ring-[#65A30D]/20'
                             : 'glass-card glass-card-hover'
                           }`}
                       >
                         {/* Top Indicator */}
                         <div className="flex justify-between items-center mb-2">
                           <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${isSelected
-                              ? opt.is_rejection ? 'bg-rose-600 text-white' : 'bg-[#0BAA4B] text-white'
+                              ? opt.is_rejection ? 'bg-rose-600 text-white' : 'bg-[#65A30D] text-white'
                               : 'bg-white/80 text-slate-700 border border-white'
                             }`}>
                             {isSelected ? '✓ Selected' : 'Tap to select'}
                           </span>
-                          <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${isSelected ? 'border-[#0BAA4B] bg-[#0BAA4B] text-white' : 'border-slate-300 bg-white'
+                          <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${isSelected ? 'border-[#65A30D] bg-[#65A30D] text-white' : 'border-slate-300 bg-white'
                             }`}>
                             {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
                           </div>
@@ -1134,20 +1134,20 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                         </div>
 
                         <div>
-                          <h5 className="font-black text-xs sm:text-sm text-[#17251C] leading-snug">{opt.title}</h5>
+                          <h5 className="font-black text-xs sm:text-sm text-[#111315] leading-snug">{opt.title}</h5>
                           {opt.description && (
-                            <p className="text-[10px] text-[#7B8980] mt-0.5 line-clamp-1">{opt.description}</p>
+                            <p className="text-[10px] text-[#64748B] mt-0.5 line-clamp-1">{opt.description}</p>
                           )}
                           <div className="flex items-center justify-between mt-2 pt-2 border-t border-white/80 text-[10px]">
-                            <span className="text-[#7B8980] font-semibold">Verification:</span>
+                            <span className="text-[#64748B] font-semibold">Verification:</span>
                             {opt.is_rejection ? (
                               <span className="font-black text-rose-600">Critical Check</span>
                             ) : opt.is_accessory_bonus ? (
-                              <span className="font-black text-[#0BAA4B]">✓ Accessory Included</span>
+                              <span className="font-black text-[#65A30D]">✓ Accessory Included</span>
                             ) : isSelected ? (
-                              <span className="font-black text-[#0BAA4B]">✓ Selected</span>
+                              <span className="font-black text-[#65A30D]">✓ Selected</span>
                             ) : (
-                              <span className="font-semibold text-[#7B8980]">Verified at Doorstep</span>
+                              <span className="font-semibold text-[#64748B]">Verified at Doorstep</span>
                             )}
                           </div>
                         </div>
@@ -1159,8 +1159,8 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                 {/* Custom Defect / Special Note for this Step */}
                 <div className="glass-card p-4 rounded-2xl border border-white mt-4">
                   <div className="flex items-center gap-2 mb-2">
-                    <FileText className="w-4 h-4 text-[#0BAA4B]" />
-                    <span className="text-xs font-black text-[#17251C]">Other {currentCat.name} Issue or Detail (Optional):</span>
+                    <FileText className="w-4 h-4 text-[#65A30D]" />
+                    <span className="text-xs font-black text-[#111315]">Other {currentCat.name} Issue or Detail (Optional):</span>
                   </div>
                   <textarea
                     rows={2}
@@ -1170,7 +1170,7 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                       setStepCustomNotes(prev => ({ ...prev, [currentCat.name]: val }));
                     }}
                     placeholder={`Describe any other minor defect or remark for ${currentCat.name.toLowerCase()}...`}
-                    className="w-full text-xs p-3 rounded-xl border border-slate-200 bg-white/90 focus:outline-none focus:ring-2 focus:ring-[#0BAA4B]/40 placeholder:text-slate-400"
+                    className="w-full text-xs p-3 rounded-xl border border-slate-200 bg-white/90 focus:outline-none focus:ring-2 focus:ring-[#65A30D]/40 placeholder:text-slate-400"
                   />
                 </div>
 
@@ -1193,7 +1193,7 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                         setCurrentScreen(3);
                       }
                     }}
-                    className="flex items-center gap-1.5 text-xs font-black text-[#17251C] glass-card hover:bg-white px-4 py-2.5 rounded-xl transition"
+                    className="flex items-center gap-1.5 text-xs font-black text-[#111315] glass-card hover:bg-white px-4 py-2.5 rounded-xl transition"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" /> Previous
                   </button>
@@ -1213,7 +1213,7 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                         computeValuation(); // Finished questions, compute quote
                       }
                     }}
-                    className="flex items-center gap-1.5 text-xs font-black text-white bg-[#0BAA4B] hover:bg-[#087C38] px-6 py-2.5 rounded-xl shadow-md shadow-[#0BAA4B]/20 transition"
+                    className="flex items-center gap-1.5 text-xs font-black text-white bg-[#65A30D] hover:bg-[#111315] px-6 py-2.5 rounded-xl shadow-md shadow-[#65A30D]/20 transition"
                   >
                     {questionStepIndex === questionSteps.length - 1 ? 'Get Estimated Quote' : 'Continue'} <ArrowRight className="w-3.5 h-3.5" />
                   </button>
@@ -1255,7 +1255,7 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                 <button
                   type="button"
                   onClick={() => setIsEditingAddress(!isEditingAddress)}
-                  className="text-xs font-bold text-[#0BAA4B] hover:text-[#087C38] px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 transition shrink-0"
+                  className="text-xs font-bold text-[#65A30D] hover:text-[#111315] px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 transition shrink-0"
                 >
                   {isEditingAddress ? 'Done' : 'Change Address'}
                 </button>
@@ -1280,7 +1280,7 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                     value={pickupAddress}
                     onChange={(e) => setPickupAddress(e.target.value)}
                     placeholder="Door No, Flat/House Name, Street Name, Landmark"
-                    className="w-full p-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0BAA4B]/30 font-medium"
+                    className="w-full p-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#65A30D]/30 font-medium"
                   />
                   <div className="grid grid-cols-2 gap-2">
                     <input
@@ -1328,7 +1328,7 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                         onClick={() => setBeneficiaryType('UPI')}
                         className={`p-2 rounded-xl border text-center transition ${
                           beneficiaryType === 'UPI'
-                            ? 'border-[#0BAA4B] bg-[#E8F8ED] text-[#087C38] font-bold shadow-xs'
+                            ? 'border-[#65A30D] bg-[#F2FCE2] text-[#111315] font-bold shadow-xs'
                             : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
                         }`}
                       >
@@ -1340,7 +1340,7 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                         onClick={() => setBeneficiaryType('BANK')}
                         className={`p-2 rounded-xl border text-center transition ${
                           beneficiaryType === 'BANK'
-                            ? 'border-[#0BAA4B] bg-[#E8F8ED] text-[#087C38] font-bold shadow-xs'
+                            ? 'border-[#65A30D] bg-[#F2FCE2] text-[#111315] font-bold shadow-xs'
                             : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
                         }`}
                       >
@@ -1352,12 +1352,12 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                         onClick={() => setBeneficiaryType('CASH')}
                         className={`p-2 rounded-xl border text-center transition ${
                           beneficiaryType === 'CASH'
-                            ? 'border-[#0BAA4B] bg-[#E8F8ED] text-[#087C38] font-bold shadow-xs'
+                            ? 'border-[#65A30D] bg-[#F2FCE2] text-[#111315] font-bold shadow-xs'
                             : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
                         }`}
                       >
                         <span className="block text-[11px] font-extrabold">Cash on Pickup</span>
-                        <span className="text-[9px] text-[#0BAA4B] font-bold">In-app OTP</span>
+                        <span className="text-[9px] text-[#65A30D] font-bold">In-app OTP</span>
                       </button>
                     </div>
                   </div>
@@ -1421,7 +1421,7 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
               {/* Pickup Booking */}
               <div className="space-y-3 pt-1">
                 <div>
-                  <h4 className="font-black text-sm text-[#17251C]">Pickup Booking</h4>
+                  <h4 className="font-black text-sm text-[#111315]">Pickup Booking</h4>
                   <p className="text-[11px] font-bold text-slate-500 mt-0.5">Choose a pickup date</p>
                 </div>
 
@@ -1471,7 +1471,7 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                           onClick={() => setPickupSlot(slot.id)}
                           className={`p-2.5 rounded-xl border-2 font-bold text-left transition flex flex-col justify-center ${
                             isSelected
-                              ? 'border-[#0BAA4B] bg-[#E8F8ED] text-[#087C38]'
+                              ? 'border-[#65A30D] bg-[#F2FCE2] text-[#111315]'
                               : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
                           }`}
                         >
@@ -1489,7 +1489,7 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                     type="button"
                     onClick={handleSubmitBooking}
                     disabled={submitting}
-                    className="w-full bg-[#0BAA4B] hover:bg-[#087C38] text-white font-black py-3.5 rounded-2xl shadow-lg shadow-[#0BAA4B]/20 transition flex items-center justify-center gap-2 text-sm"
+                    className="w-full bg-[#65A30D] hover:bg-[#111315] text-white font-black py-3.5 rounded-2xl shadow-lg shadow-[#65A30D]/20 transition flex items-center justify-center gap-2 text-sm"
                   >
                     {submitting ? 'Booking Pickup...' : 'Book Pickup'}
                   </button>
@@ -1499,12 +1499,12 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
           ) : (
             /* Guest / Not Logged In View */
             <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/80 text-center space-y-4">
-              <div className="w-12 h-12 bg-[#E8F8ED] text-[#0BAA4B] rounded-2xl flex items-center justify-center mx-auto shadow-sm">
+              <div className="w-12 h-12 bg-[#F2FCE2] text-[#65A30D] rounded-2xl flex items-center justify-center mx-auto shadow-sm">
                 <Truck className="w-6 h-6" />
               </div>
               <div>
-                <h3 className="text-base font-extrabold text-[#17251C]">Doorstep Pickup & Instant Payout</h3>
-                <p className="text-xs text-[#7B8980] mt-1 max-w-sm mx-auto">
+                <h3 className="text-base font-extrabold text-[#111315]">Doorstep Pickup & Instant Payout</h3>
+                <p className="text-xs text-[#64748B] mt-1 max-w-sm mx-auto">
                   Login to book your doorstep pickup slot, save delivery address, and receive cash or UPI directly.
                 </p>
               </div>
@@ -1513,7 +1513,7 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                 onClick={() => {
                   if (onOpenAuth) onOpenAuth();
                 }}
-                className="w-full py-3.5 px-6 rounded-2xl bg-[#0BAA4B] hover:bg-[#087C38] text-white font-black text-sm shadow-lg shadow-[#0BAA4B]/20 transition flex items-center justify-center gap-2"
+                className="w-full py-3.5 px-6 rounded-2xl bg-[#65A30D] hover:bg-[#111315] text-white font-black text-sm shadow-lg shadow-[#65A30D]/20 transition flex items-center justify-center gap-2"
               >
                 Login to Proceed / Book Pickup <ArrowRight className="w-4 h-4" />
               </button>
@@ -1522,7 +1522,7 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
 
           {/* ================= LOWER SECTION: SELL NOW FOR AMAZING PRICE ================= */}
           <div className="space-y-3">
-            <h3 className="text-center font-extrabold text-base sm:text-lg text-[#17251C]">
+            <h3 className="text-center font-extrabold text-base sm:text-lg text-[#111315]">
               Sell Now For Amazing price
             </h3>
 
@@ -1541,7 +1541,7 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
               </div>
 
               <div>
-                <h4 className="font-extrabold text-base text-[#17251C]">
+                <h4 className="font-extrabold text-base text-[#111315]">
                   {selectedBrand?.name || valuationResult.brand} {selectedModel?.name || valuationResult.model} ({selectedVariant?.storage || valuationResult.variant})
                 </h4>
                 <p className="text-xs text-slate-500 font-semibold mt-1">
@@ -1641,7 +1641,7 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                   <span className="font-extrabold text-slate-800">
                     {valuationResult.brand} {valuationResult.model}
                   </span>
-                  <span className="font-bold text-[#0BAA4B] bg-white px-2 py-0.5 rounded-md border border-slate-200">
+                  <span className="font-bold text-[#65A30D] bg-white px-2 py-0.5 rounded-md border border-slate-200">
                     {valuationResult.variant}
                   </span>
                 </div>
@@ -1664,12 +1664,12 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                     {Number(valuationResult.doorstep_fee || 0) > 0 ? (
                       <strong className="text-rose-600 font-bold">-₹{Number(valuationResult.doorstep_fee).toLocaleString('en-IN')}</strong>
                     ) : (
-                      <strong className="text-[#0BAA4B] font-bold">FREE</strong>
+                      <strong className="text-[#65A30D] font-bold">FREE</strong>
                     )}
                   </div>
                   <div className="flex justify-between items-center pt-2 border-t border-slate-200 text-sm">
                     <span className="font-black text-slate-900">Calculated Offer:</span>
-                    <span className="font-black text-[#0BAA4B]">₹{Number(valuationResult.estimated_price).toLocaleString('en-IN')}</span>
+                    <span className="font-black text-[#65A30D]">₹{Number(valuationResult.estimated_price).toLocaleString('en-IN')}</span>
                   </div>
                 </div>
 
@@ -1716,7 +1716,7 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                 <button
                   type="button"
                   onClick={() => setSummaryModalOpen(false)}
-                  className="w-full py-2.5 bg-[#0BAA4B] text-white font-bold rounded-xl text-xs"
+                  className="w-full py-2.5 bg-[#65A30D] text-white font-bold rounded-xl text-xs"
                 >
                   Close Summary
                 </button>
@@ -1731,20 +1731,20 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
       {currentScreen === 7 && createdOrder && (
         <div className="max-w-xl mx-auto glass-panel rounded-3xl p-6 sm:p-8 shadow-sm space-y-6 animate-fade-in text-center">
 
-          <div className="w-16 h-16 rounded-full bg-[#E8F8ED] text-[#0BAA4B] flex items-center justify-center mx-auto shadow-md shadow-[#0BAA4B]/20 border border-[#0BAA4B]/30">
+          <div className="w-16 h-16 rounded-full bg-[#F2FCE2] text-[#65A30D] flex items-center justify-center mx-auto shadow-md shadow-[#65A30D]/20 border border-[#65A30D]/30">
             <CheckCircle2 className="w-9 h-9" />
           </div>
 
           <div>
-            <h3 className="text-2xl font-black text-[#17251C]">Pickup Booked Successfully!</h3>
-            <p className="text-xs text-[#7B8980] mt-1">Our certified technician will visit your location to inspect the device.</p>
+            <h3 className="text-2xl font-black text-[#111315]">Pickup Booked Successfully!</h3>
+            <p className="text-xs text-[#64748B] mt-1">Our certified technician will visit your location to inspect the device.</p>
           </div>
 
           {/* Request ID Badge */}
           <div className="glass-card rounded-2xl p-4 flex items-center justify-between">
             <div className="text-left">
-              <span className="text-[10px] text-[#7B8980] font-black uppercase">Request ID</span>
-              <h4 className="text-lg font-black text-[#17251C] font-mono">{createdOrder.sale_code}</h4>
+              <span className="text-[10px] text-[#64748B] font-black uppercase">Request ID</span>
+              <h4 className="text-lg font-black text-[#111315] font-mono">{createdOrder.sale_code}</h4>
             </div>
             <button
               onClick={() => {
@@ -1752,7 +1752,7 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                 setCopiedCode(true);
                 setTimeout(() => setCopiedCode(false), 2000);
               }}
-              className="px-3 py-1.5 bg-white border border-[#0BAA4B]/30 rounded-xl text-xs font-black text-[#0BAA4B] hover:bg-[#E8F8ED] transition flex items-center gap-1 shadow-sm"
+              className="px-3 py-1.5 bg-white border border-[#65A30D]/30 rounded-xl text-xs font-black text-[#65A30D] hover:bg-[#F2FCE2] transition flex items-center gap-1 shadow-sm"
             >
               <Copy className="w-3.5 h-3.5" />
               <span>{copiedCode ? 'Copied!' : 'Copy'}</span>
@@ -1761,37 +1761,37 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
 
           {/* 5-Stage Visual Timeline */}
           <div className="text-left space-y-4 pt-2">
-            <h4 className="font-black text-sm text-[#17251C]">Live Order Status:</h4>
+            <h4 className="font-black text-sm text-[#111315]">Live Order Status:</h4>
 
-            <div className="space-y-4 pl-3 border-l-2 border-[#0BAA4B]">
+            <div className="space-y-4 pl-3 border-l-2 border-[#65A30D]">
               <div className="relative pl-5">
-                <div className="absolute -left-[19px] top-0.5 w-4 h-4 rounded-full bg-[#0BAA4B] ring-4 ring-[#E8F8ED]" />
-                <strong className="text-xs text-[#17251C] block font-black">1. Request Submitted</strong>
-                <span className="text-[10px] text-[#7B8980]">Valuation generated & details received</span>
+                <div className="absolute -left-[19px] top-0.5 w-4 h-4 rounded-full bg-[#65A30D] ring-4 ring-[#F2FCE2]" />
+                <strong className="text-xs text-[#111315] block font-black">1. Request Submitted</strong>
+                <span className="text-[10px] text-[#64748B]">Valuation generated & details received</span>
               </div>
 
               <div className="relative pl-5">
-                <div className="absolute -left-[19px] top-0.5 w-4 h-4 rounded-full bg-[#0BAA4B] ring-4 ring-[#E8F8ED]" />
-                <strong className="text-xs text-[#17251C] block font-black">2. Quote Generated</strong>
-                <span className="text-[10px] text-[#0BAA4B] font-bold">Estimated ₹{Number(createdOrder.estimated_price).toLocaleString('en-IN')}</span>
-              </div>
-
-              <div className="relative pl-5">
-                <div className="absolute -left-[19px] top-0.5 w-4 h-4 rounded-full bg-slate-300" />
-                <strong className="text-xs text-[#7B8980] block font-black">3. Pickup Scheduled</strong>
-                <span className="text-[10px] text-[#7B8980]">Assigned to field pickup specialist</span>
+                <div className="absolute -left-[19px] top-0.5 w-4 h-4 rounded-full bg-[#65A30D] ring-4 ring-[#F2FCE2]" />
+                <strong className="text-xs text-[#111315] block font-black">2. Quote Generated</strong>
+                <span className="text-[10px] text-[#65A30D] font-bold">Estimated ₹{Number(createdOrder.estimated_price).toLocaleString('en-IN')}</span>
               </div>
 
               <div className="relative pl-5">
                 <div className="absolute -left-[19px] top-0.5 w-4 h-4 rounded-full bg-slate-300" />
-                <strong className="text-xs text-[#7B8980] block font-black">4. Device Inspection</strong>
-                <span className="text-[10px] text-[#7B8980]">In-person hardware and IMEI verification</span>
+                <strong className="text-xs text-[#64748B] block font-black">3. Pickup Scheduled</strong>
+                <span className="text-[10px] text-[#64748B]">Assigned to field pickup specialist</span>
               </div>
 
               <div className="relative pl-5">
                 <div className="absolute -left-[19px] top-0.5 w-4 h-4 rounded-full bg-slate-300" />
-                <strong className="text-xs text-[#7B8980] block font-black">5. Final Price & Instant Payout</strong>
-                <span className="text-[10px] text-[#7B8980]">Direct transfer to {createdOrder.beneficiary_upi_id || 'Bank account'}</span>
+                <strong className="text-xs text-[#64748B] block font-black">4. Device Inspection</strong>
+                <span className="text-[10px] text-[#64748B]">In-person hardware and IMEI verification</span>
+              </div>
+
+              <div className="relative pl-5">
+                <div className="absolute -left-[19px] top-0.5 w-4 h-4 rounded-full bg-slate-300" />
+                <strong className="text-xs text-[#64748B] block font-black">5. Final Price & Instant Payout</strong>
+                <span className="text-[10px] text-[#64748B]">Direct transfer to {createdOrder.beneficiary_upi_id || 'Bank account'}</span>
               </div>
             </div>
           </div>
@@ -1803,7 +1803,7 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
               setSelectedVariant(null);
               setSelectedOptionCodes([]);
             }}
-            className="w-full bg-[#0BAA4B] hover:bg-[#087C38] text-white font-black py-3.5 rounded-2xl shadow-lg transition text-xs"
+            className="w-full bg-[#65A30D] hover:bg-[#111315] text-white font-black py-3.5 rounded-2xl shadow-lg transition text-xs"
           >
             Sell Another Device →
           </button>

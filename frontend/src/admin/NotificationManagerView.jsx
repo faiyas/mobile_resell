@@ -69,7 +69,7 @@ export default function NotificationManagerView() {
   return (
     <div className="space-y-6 animate-fade-in p-2 sm:p-4 max-w-5xl">
       <div>
-        <span className="text-[11px] font-black uppercase text-[#0BAA4B] tracking-wider">Communication & Alerts</span>
+        <span className="text-[11px] font-black uppercase text-[#65A30D] tracking-wider">Communication & Alerts</span>
         <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mt-0.5">
           Push Notification Desk
         </h2>
@@ -82,7 +82,7 @@ export default function NotificationManagerView() {
         {/* Left 1-Col: Broadcast Form */}
         <div className="lg:col-span-1 bg-white rounded-3xl p-5 border border-slate-200 shadow-xs space-y-4">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-            <Send className="w-4 h-4 text-[#0BAA4B]" />
+            <Send className="w-4 h-4 text-[#65A30D]" />
             <h3 className="font-extrabold text-sm text-slate-900">Compose Broadcast</h3>
           </div>
 
@@ -159,7 +159,7 @@ export default function NotificationManagerView() {
             <button
               type="submit"
               disabled={sending}
-              className="w-full py-3 bg-[#0BAA4B] hover:bg-[#087C38] disabled:opacity-50 text-white font-black rounded-xl shadow-md transition flex items-center justify-center gap-2 mt-2"
+              className="w-full py-3 bg-[#65A30D] hover:bg-[#111315] disabled:opacity-50 text-white font-black rounded-xl shadow-md transition flex items-center justify-center gap-2 mt-2"
             >
               {sending ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
               <span>{sending ? 'Broadcasting...' : 'Send Broadcast'}</span>
@@ -202,7 +202,7 @@ export default function NotificationManagerView() {
                     <div className="flex items-center gap-3 text-[10px] text-slate-400 pt-1">
                       <span>{new Date(n.created_at).toLocaleString('en-IN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
                       <span>·</span>
-                      <span className="font-bold text-[#0BAA4B]">{n.category}</span>
+                      <span className="font-bold text-[#65A30D]">{n.category}</span>
                     </div>
                   </div>
                 </div>

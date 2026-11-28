@@ -133,12 +133,12 @@ export default function NotificationCenterModal({ isOpen, onClose, onSelectOrder
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-slate-150 flex items-center justify-between bg-slate-50/80">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-[#E8F8ED] text-[#0BAA4B]">
+            <div className="p-2 rounded-xl bg-[#F2FCE2] text-[#65A30D]">
               <Bell className="w-5 h-5" />
             </div>
             <div>
               <h3 className="font-extrabold text-base text-slate-900">Notifications</h3>
-              <p className="text-[11px] text-[#0BAA4B] font-bold">
+              <p className="text-[11px] text-[#65A30D] font-bold">
                 {unreadCount > 0 ? `${unreadCount} unread alert${unreadCount > 1 ? 's' : ''}` : 'All caught up!'}
               </p>
             </div>
@@ -149,7 +149,7 @@ export default function NotificationCenterModal({ isOpen, onClose, onSelectOrder
                 <button
                   type="button"
                   onClick={handleMarkAllRead}
-                  className="text-[11px] font-bold text-slate-600 hover:text-[#0BAA4B] px-2 py-1 rounded-lg hover:bg-slate-200 transition"
+                  className="text-[11px] font-bold text-slate-600 hover:text-[#65A30D] px-2 py-1 rounded-lg hover:bg-slate-200 transition"
                 >
                   Mark Read
                 </button>
@@ -186,7 +186,7 @@ export default function NotificationCenterModal({ isOpen, onClose, onSelectOrder
               onClick={() => setActiveTab(t.id)}
               className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition ${
                 activeTab === t.id
-                  ? 'bg-[#E8F8ED] text-[#087C38] border border-[#0BAA4B]/30'
+                  ? 'bg-[#F2FCE2] text-[#111315] border border-[#65A30D]/30'
                   : 'text-slate-500 hover:text-slate-800'
               }`}
             >
@@ -245,7 +245,7 @@ export default function NotificationCenterModal({ isOpen, onClose, onSelectOrder
                   }}
                   className={`p-3.5 rounded-2xl border transition cursor-pointer relative group flex items-start gap-3 ${
                     isUnread
-                      ? 'bg-emerald-50/40 border-[#0BAA4B]/30 hover:border-[#0BAA4B]'
+                      ? 'bg-emerald-50/40 border-[#65A30D]/30 hover:border-[#65A30D]'
                       : 'bg-white border-slate-200 hover:bg-slate-50'
                   }`}
                 >
@@ -259,7 +259,7 @@ export default function NotificationCenterModal({ isOpen, onClose, onSelectOrder
                         {item.title}
                       </h4>
                       {isUnread && (
-                        <span className="w-2 h-2 rounded-full bg-[#0BAA4B] shrink-0" />
+                        <span className="w-2 h-2 rounded-full bg-[#65A30D] shrink-0" />
                       )}
                     </div>
                     <p className="text-[11px] text-slate-500 mt-0.5 line-clamp-2 leading-relaxed">

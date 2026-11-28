@@ -186,7 +186,7 @@ export default function App() {
           <button
             type="button"
             onClick={resetIdleTimer}
-            className="px-4 py-2 rounded-xl bg-[#0BAA4B] hover:bg-[#087C38] text-white text-xs font-extrabold shadow transition"
+            className="px-4 py-2 rounded-xl bg-[#65A30D] hover:bg-[#111315] text-white text-xs font-extrabold shadow transition"
           >
             Stay Logged In
           </button>
@@ -221,7 +221,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-mesh-canvas text-[#17251C] selection:bg-[#0BAA4B] selection:text-white antialiased">
+    <div className="min-h-screen flex flex-col bg-mesh-canvas text-[#111315] selection:bg-[#65A30D] selection:text-white antialiased">
       
       {/* Frosted Navbar */}
       <Navbar
@@ -243,19 +243,19 @@ export default function App() {
               <div className="max-w-6xl mx-auto px-3 sm:px-6 pt-4 pb-1">
                 <div className="glass-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-emerald-200/60 bg-emerald-50/40">
                   <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#0BAA4B] to-[#087C38] text-white flex items-center justify-center font-black shadow-md shadow-[#0BAA4B]/20">
+                    <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#65A30D] to-[#111315] text-white flex items-center justify-center font-black shadow-md shadow-[#65A30D]/20">
                       {currentUser.full_name ? currentUser.full_name[0].toUpperCase() : 'U'}
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <h2 className="text-base sm:text-lg font-black text-[#17251C]">
+                        <h2 className="text-base sm:text-lg font-black text-[#111315]">
                           {currentUser.full_name || currentUser.email}
                         </h2>
                         <span className="text-[10px] font-black bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full border border-emerald-200 uppercase">
                           Verified {currentUser.role}
                         </span>
                       </div>
-                      <p className="text-xs text-[#7B8980]">
+                      <p className="text-xs text-[#64748B]">
                         Dolly Smart Buyback Engine · Instant Valuation & Doorstep Payout
                       </p>
                     </div>
@@ -263,7 +263,7 @@ export default function App() {
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => setActiveTab('track')}
-                      className="text-xs font-bold text-[#087C38] bg-white hover:bg-emerald-50 px-4 py-2 rounded-xl border border-emerald-200 shadow-sm transition flex items-center gap-1.5"
+                      className="text-xs font-bold text-[#111315] bg-white hover:bg-emerald-50 px-4 py-2 rounded-xl border border-emerald-200 shadow-sm transition flex items-center gap-1.5"
                     >
                       <Truck className="w-3.5 h-3.5" />
                       My Orders & Pickups
@@ -299,13 +299,13 @@ export default function App() {
               <div className="w-16 h-16 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto border border-rose-200">
                 <ShieldAlert className="w-8 h-8" />
               </div>
-              <h3 className="text-xl font-extrabold text-[#17251C]">Admin Access Restricted</h3>
-              <p className="text-xs text-[#7B8980]">
+              <h3 className="text-xl font-extrabold text-[#111315]">Admin Access Restricted</h3>
+              <p className="text-xs text-[#64748B]">
                 You must be logged in with an authorized Administrator account to view the operations desk and authorize payouts.
               </p>
               <button
                 onClick={() => setAuthModalOpen(true)}
-                className="bg-[#0BAA4B] hover:bg-[#087C38] text-white font-bold px-6 py-2.5 rounded-xl text-xs shadow-md transition"
+                className="bg-[#65A30D] hover:bg-[#111315] text-white font-bold px-6 py-2.5 rounded-xl text-xs shadow-md transition"
               >
                 Sign In as Admin
               </button>
@@ -322,8 +322,8 @@ export default function App() {
               <div className="w-16 h-16 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center mx-auto border border-amber-200">
                 <ShieldAlert className="w-8 h-8" />
               </div>
-              <h3 className="text-xl font-extrabold text-[#17251C]">Field Agent Access Required</h3>
-              <p className="text-xs text-[#7B8980]">
+              <h3 className="text-xl font-extrabold text-[#111315]">Field Agent Access Required</h3>
+              <p className="text-xs text-[#64748B]">
                 Please log in with your assigned Collection Agent credentials to record device inspections and IMEI checks.
               </p>
               <button
@@ -345,7 +345,7 @@ export default function App() {
         <button
           onClick={() => setActiveTab('sell')}
           className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition ${
-            activeTab === 'sell' ? 'text-[#0BAA4B] font-black' : 'text-[#7B8980] font-medium'
+            activeTab === 'sell' ? 'text-[#65A30D] font-black' : 'text-[#64748B] font-medium'
           }`}
         >
           <Smartphone className="w-5 h-5 mb-0.5" />
@@ -356,7 +356,7 @@ export default function App() {
         <button
           onClick={() => setActiveTab('track')}
           className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition ${
-            activeTab === 'track' ? 'text-[#0BAA4B] font-black' : 'text-[#7B8980] font-medium'
+            activeTab === 'track' ? 'text-[#65A30D] font-black' : 'text-[#64748B] font-medium'
           }`}
         >
           <Search className="w-5 h-5 mb-0.5" />
@@ -368,7 +368,7 @@ export default function App() {
           <button
             onClick={() => setActiveTab('admin')}
             className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition ${
-              activeTab === 'admin' ? 'text-[#0BAA4B] font-black' : 'text-[#7B8980] font-medium'
+              activeTab === 'admin' ? 'text-[#65A30D] font-black' : 'text-[#64748B] font-medium'
             }`}
           >
             <ShieldCheck className="w-5 h-5 mb-0.5" />
@@ -381,7 +381,7 @@ export default function App() {
           <button
             onClick={() => setActiveTab('inspection')}
             className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition ${
-              activeTab === 'inspection' ? 'text-[#0BAA4B] font-black' : 'text-[#7B8980] font-medium'
+              activeTab === 'inspection' ? 'text-[#65A30D] font-black' : 'text-[#64748B] font-medium'
             }`}
           >
             <UserCheck className="w-5 h-5 mb-0.5" />
@@ -393,7 +393,7 @@ export default function App() {
         {!currentUser ? (
           <button
             onClick={() => setAuthModalOpen(true)}
-            className="flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[#7B8980] font-medium"
+            className="flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[#64748B] font-medium"
           >
             <User className="w-5 h-5 mb-0.5" />
             <span className="text-[10px]">Login</span>
@@ -401,7 +401,7 @@ export default function App() {
         ) : (
           <button
             onClick={handleLogout}
-            className="flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[#7B8980] hover:text-rose-600 font-medium transition"
+            className="flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[#64748B] hover:text-rose-600 font-medium transition"
           >
             <LogOut className="w-5 h-5 mb-0.5" />
             <span className="text-[10px]">Logout</span>

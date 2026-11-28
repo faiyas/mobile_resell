@@ -121,20 +121,20 @@ export default function AdminSidebar({
                   title={collapsed ? item.label : undefined}
                   className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all group ${
                     isActive
-                      ? 'bg-[#E8F8ED] text-[#087C38] shadow-sm font-extrabold'
+                      ? 'bg-[#F2FCE2] text-[#111315] shadow-sm font-extrabold'
                       : 'text-slate-300 hover:text-white hover:bg-white/5'
                   }`}
                 >
                   <div className="flex items-center gap-3 truncate">
                     <Icon className={`w-4 h-4 shrink-0 transition-transform group-hover:scale-110 ${
-                      isActive ? 'text-[#0BAA4B]' : 'text-slate-400 group-hover:text-emerald-400'
+                      isActive ? 'text-[#65A30D]' : 'text-slate-400 group-hover:text-emerald-400'
                     }`} />
                     {!collapsed && <span className="truncate">{item.label}</span>}
                   </div>
                   {!collapsed && item.count !== undefined && (
                     <span className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-black ${
                       isActive 
-                        ? 'bg-[#0BAA4B] text-white' 
+                        ? 'bg-[#65A30D] text-white' 
                         : 'bg-white/10 text-emerald-300 group-hover:bg-white/20'
                     }`}>
                       {item.count}
