@@ -161,14 +161,14 @@ class RecellLogoIcon extends StatelessWidget {
       width: size,
       height: size,
       child: Image.asset(
-        'assets/images/dolly_icon.png',
+        'assets/images/zuno_logo.png',
         width: size,
         height: size,
         fit: BoxFit.contain,
         errorBuilder: (context, error, stackTrace) => CustomPaint(
           painter: RecellLogoPainter(
-            primaryColor: primaryColor ?? AppTheme.primaryGreen,
-            secondaryColor: secondaryColor ?? AppTheme.darkGreen,
+            primaryColor: primaryColor ?? AppTheme.electricLime,
+            secondaryColor: secondaryColor ?? AppTheme.carbonDark,
             orbitRotation: orbitRotation,
           ),
         ),
@@ -197,7 +197,7 @@ class RecellBrandLogo extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Image.asset(
-          'assets/images/dolly_logo.png',
+          'assets/images/zuno_logo.png',
           width: size * 2.4,
           fit: BoxFit.contain,
           errorBuilder: (context, error, stackTrace) => Column(
@@ -206,11 +206,11 @@ class RecellBrandLogo extends StatelessWidget {
               RecellLogoIcon(size: size),
               const SizedBox(height: 12),
               Text(
-                'DOLLY',
+                'ZUNO',
                 style: TextStyle(
                   fontSize: size * 0.36,
                   fontWeight: FontWeight.w900,
-                  color: AppTheme.primaryGreen,
+                  color: AppTheme.carbonDark,
                   letterSpacing: 2.0,
                 ),
               ),
@@ -222,15 +222,15 @@ class RecellBrandLogo extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
             decoration: BoxDecoration(
-              color: AppTheme.primaryGreen.withOpacity(0.08),
+              color: AppTheme.carbonDark,
               borderRadius: BorderRadius.circular(10),
             ),
             child: const Text(
-              'INSTANT DEVICE BUYBACK · 1103 TECHSTUDIOS',
+              'BUYBACK · INSTANT DEVICE VALUATION',
               style: TextStyle(
                 fontSize: 9,
                 fontWeight: FontWeight.w800,
-                color: AppTheme.darkGreen,
+                color: AppTheme.electricLime,
                 letterSpacing: 1.0,
               ),
             ),

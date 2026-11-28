@@ -200,7 +200,7 @@ class AppNotificationService extends ChangeNotifier {
     try {
       const androidDetails = AndroidNotificationDetails(
         'dolly_alerts_channel',
-        'Dolly Alerts & Updates',
+        'ZUNO BuyBack Alerts & Updates',
         channelDescription: 'Order status changes, payouts, and system updates',
         importance: Importance.max,
         priority: Priority.high,
@@ -410,7 +410,7 @@ class AppNotificationService extends ChangeNotifier {
             body = 'Order #$code for $model has been assigned to your doorstep inspection queue.';
           } else {
             title = 'Pickup Scheduled';
-            body = 'A Dolly executive has scheduled doorstep verification for $model (#$code).';
+            body = 'A ZUNO BuyBack executive has scheduled doorstep verification for $model (#$code).';
           }
           break;
         case 'DEVICE_COLLECTED':

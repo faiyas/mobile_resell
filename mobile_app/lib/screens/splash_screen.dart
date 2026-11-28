@@ -189,24 +189,18 @@ class _SplashScreenState extends State<SplashScreen>
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(32),
                             child: Image.asset(
-                              'assets/images/dolly_icon.png',
+                              'assets/images/zuno_logo.png',
                               width: 140,
                               height: 140,
                               fit: BoxFit.contain,
                               errorBuilder: (context, error, stackTrace) =>
-                                  Image.asset(
-                                'assets/images/dolly_logo.png',
-                                width: 140,
-                                fit: BoxFit.contain,
-                                errorBuilder: (context, error, stackTrace) =>
-                                    const Text(
-                                  'DOLLY',
-                                  style: TextStyle(
-                                    fontSize: 36,
-                                    fontWeight: FontWeight.w900,
-                                    color: AppTheme.primaryGreen,
-                                    letterSpacing: 2.0,
-                                  ),
+                                  const Text(
+                                'ZUNO',
+                                style: TextStyle(
+                                  fontSize: 36,
+                                  fontWeight: FontWeight.w900,
+                                  color: AppTheme.carbonDark,
+                                  letterSpacing: 2.0,
                                 ),
                               ),
                             ),

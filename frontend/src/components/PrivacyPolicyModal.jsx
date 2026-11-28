@@ -16,7 +16,7 @@ export default function PrivacyPolicyModal({ isOpen, onClose }) {
   if (!isOpen) return null;
 
   const email = settings?.support_email || 'support@dollyresell.com';
-  const company = settings?.company_name || '1103 TechStudios · Dolly Platform';
+  const company = settings?.company_name || 'ZUNO BuyBack';
   const policyUrl = settings?.privacy_policy_url || '';
   const termsUrl = settings?.terms_url || '';
   const websiteUrl = settings?.website_url || '';
@@ -25,14 +25,14 @@ export default function PrivacyPolicyModal({ isOpen, onClose }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
       <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-hidden shadow-2xl flex flex-col">
         {/* Header */}
-        <div className="p-6 bg-gradient-to-r from-emerald-600 to-teal-700 text-white flex items-center justify-between">
+        <div className="p-6 bg-gradient-to-r from-[#111315] to-[#181B1F] text-white flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-white/20 rounded-2xl backdrop-blur-md">
-              <Shield className="w-6 h-6 text-white" />
+            <div className="p-2.5 bg-[#A3E635]/20 rounded-2xl backdrop-blur-md">
+              <Shield className="w-6 h-6 text-[#A3E635]" />
             </div>
             <div>
-              <h2 className="text-xl font-black">Dolly Privacy Policy</h2>
-              <p className="text-xs text-emerald-100">Last Updated: November 2026 · 1103 TechStudios</p>
+              <h2 className="text-xl font-black">ZUNO BuyBack Privacy Policy</h2>
+              <p className="text-xs text-[#A3E635]">Last Updated: November 2026 · ZUNO BuyBack</p>
             </div>
           </div>
           <button 

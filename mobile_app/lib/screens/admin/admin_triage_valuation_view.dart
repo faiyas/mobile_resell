@@ -618,10 +618,15 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
     final titleCtrl = TextEditingController(text: existing?.title ?? '');
     final descCtrl = TextEditingController(text: existing?.description ?? '');
     final valCtrl = TextEditingController(text: (existing?.defaultDeductionValue ?? 10.0).toStringAsFixed(0));
-    String dedType = existing?.deductionType ?? 'PERCENTAGE';
+    final groupCtrl = TextEditingController(text: existing?.exclusiveGroup ?? '');
+    String dedType = (existing?.deductionType == 'FLAT' || existing?.deductionType == 'PERCENTAGE')
+        ? existing!.deductionType
+        : 'PERCENTAGE';
     bool isRejection = existing?.isRejection ?? false;
     bool isBonus = existing?.isAccessoryBonus ?? false;
-    String? base64Img = existing?.imageBase64;
+    String? base64Img = (existing?.imageBase64 != null && existing!.imageBase64!.trim().isNotEmpty)
+        ? existing.imageBase64
+        : null;
     bool isSaving = false;
 
     showModalBottomSheet(
@@ -629,166 +634,182 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setM) => Padding(
-          padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom, left: 20, right: 20, top: 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(10)))),
-              const SizedBox(height: 14),
-              Text(existing == null ? 'Add Deduction Rule · ${step.name}' : 'Edit Rule: ${existing.title}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
-              const SizedBox(height: 16),
-              TextField(
-                controller: titleCtrl,
-                decoration: InputDecoration(
-                  labelText: 'Option Title (e.g. Major Scratch, Screen Broken)',
-                  filled: true,
-                  fillColor: Colors.grey.shade100,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-                ),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: descCtrl,
-                decoration: InputDecoration(
-                  labelText: 'Customer Description',
-                  filled: true,
-                  fillColor: Colors.grey.shade100,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
+        builder: (ctx, setM) {
+          final decodedImg = base64Img != null ? ImageHelper.decodeBase64(base64Img!) : null;
+          return Padding(
+            padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom, left: 20, right: 20, top: 20),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: DropdownButtonFormField<String>(
-                      value: dedType,
-                      decoration: InputDecoration(
-                        labelText: 'Deduction Type',
-                        filled: true,
-                        fillColor: Colors.grey.shade100,
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                  Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(10)))),
+                  const SizedBox(height: 14),
+                  Text(existing == null ? 'Add Deduction Rule · ${step.name}' : 'Edit Rule: ${existing.title}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: titleCtrl,
+                    decoration: InputDecoration(
+                      labelText: 'Option Title (e.g. Major Scratch, Screen Broken)',
+                      filled: true,
+                      fillColor: Colors.grey.shade100,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: descCtrl,
+                    decoration: InputDecoration(
+                      labelText: 'Customer Description',
+                      filled: true,
+                      fillColor: Colors.grey.shade100,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DropdownButtonFormField<String>(
+                          value: dedType,
+                          decoration: InputDecoration(
+                            labelText: 'Deduction Type',
+                            filled: true,
+                            fillColor: Colors.grey.shade100,
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                          ),
+                          items: const [
+                            DropdownMenuItem(value: 'PERCENTAGE', child: Text('Percentage (%)')),
+                            DropdownMenuItem(value: 'FLAT', child: Text('Flat Amount (₹)')),
+                          ],
+                          onChanged: (val) => setM(() => dedType = val ?? 'PERCENTAGE'),
+                        ),
                       ),
-                      items: const [
-                        DropdownMenuItem(value: 'PERCENTAGE', child: Text('Percentage (%)')),
-                        DropdownMenuItem(value: 'FLAT', child: Text('Flat Amount (₹)')),
-                      ],
-                      onChanged: (val) => setM(() => dedType = val ?? 'PERCENTAGE'),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: TextField(
-                      controller: valCtrl,
-                      keyboardType: TextInputType.number,
-                      decoration: InputDecoration(
-                        labelText: 'Penalty Value',
-                        filled: true,
-                        fillColor: Colors.grey.shade100,
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: TextField(
+                          controller: valCtrl,
+                          keyboardType: TextInputType.number,
+                          decoration: InputDecoration(
+                            labelText: 'Penalty Value',
+                            filled: true,
+                            fillColor: Colors.grey.shade100,
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                          ),
+                        ),
                       ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: groupCtrl,
+                    decoration: InputDecoration(
+                      labelText: 'Component Group (Optional, e.g. display_assembly)',
+                      filled: true,
+                      fillColor: Colors.grey.shade100,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Auto-Rejection (Dead/Unsalvageable)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                value: isRejection,
-                activeColor: Colors.redAccent,
-                onChanged: (val) => setM(() => isRejection = val),
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Accessory Bonus (Adds Value instead of Deduction)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                value: isBonus,
-                activeColor: AppTheme.primaryGreen,
-                onChanged: (val) => setM(() => isBonus = val),
-              ),
-              const SizedBox(height: 12),
-              const Text('Sample Defect / Accessory Photo', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppTheme.border)),
-                    child: base64Img != null
-                        ? ClipRRect(borderRadius: BorderRadius.circular(11), child: Image.memory(ImageHelper.decodeBase64(base64Img)!, fit: BoxFit.contain))
-                        : const Icon(Icons.broken_image_rounded, color: AppTheme.textSecondary),
+                  const SizedBox(height: 10),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Auto-Rejection (Dead/Unsalvageable)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                    value: isRejection,
+                    activeColor: Colors.redAccent,
+                    onChanged: (val) => setM(() => isRejection = val),
                   ),
-                  const SizedBox(width: 12),
-                  ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(backgroundColor: Colors.grey.shade200, foregroundColor: Colors.black87),
-                    icon: const Icon(Icons.upload, size: 16),
-                    label: Text(base64Img != null ? 'Change Photo' : 'Pick Photo', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                    onPressed: () async {
-                      final xfile = await _picker.pickImage(source: ImageSource.gallery, maxWidth: 500);
-                      if (xfile != null) {
-                        final bytes = await xfile.readAsBytes();
-                        setM(() => base64Img = base64Encode(bytes));
-                      }
-                    },
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Accessory Bonus (Adds Value instead of Deduction)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                    value: isBonus,
+                    activeColor: AppTheme.primaryGreen,
+                    onChanged: (val) => setM(() => isBonus = val),
                   ),
-                  if (base64Img != null) ...[
-                    const SizedBox(width: 8),
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline, size: 20, color: Colors.red),
-                      tooltip: 'Remove Photo',
-                      onPressed: () => setM(() => base64Img = null),
-                    ),
-                  ],
-                ],
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primaryGreen, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                  onPressed: isSaving
-                      ? null
-                      : () async {
-                          final title = titleCtrl.text.trim();
-                          if (title.isEmpty) return;
-                          final val = double.tryParse(valCtrl.text) ?? 0.0;
-                          setM(() => isSaving = true);
-                          try {
-                            final payload = {
-                              'category': step.id,
-                              'title': title,
-                              'description': descCtrl.text.trim(),
-                              'deduction_type': dedType,
-                              'default_deduction_value': val,
-                              'is_rejection': isRejection,
-                              'is_accessory_bonus': isBonus,
-                              if (base64Img != null) 'image_base64': base64Img,
-                              'is_active': true,
-                            };
-                            if (existing == null) {
-                              await _api.createConditionOption(payload);
-                            } else {
-                              await _api.updateConditionOption(existing.id, payload);
-                            }
-                            if (ctx.mounted) Navigator.pop(ctx);
-                            _loadAllValuationData();
-                          } catch (e) {
-                            setM(() => isSaving = false);
-                            if (ctx.mounted) ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text('Error: $e')));
+                  const SizedBox(height: 12),
+                  const Text('Sample Defect / Accessory Photo', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppTheme.border)),
+                        child: decodedImg != null
+                            ? ClipRRect(borderRadius: BorderRadius.circular(11), child: Image.memory(decodedImg, fit: BoxFit.contain))
+                            : const Icon(Icons.broken_image_rounded, color: AppTheme.textSecondary),
+                      ),
+                      const SizedBox(width: 12),
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(backgroundColor: Colors.grey.shade200, foregroundColor: Colors.black87),
+                        icon: const Icon(Icons.upload, size: 16),
+                        label: Text(base64Img != null ? 'Change Photo' : 'Pick Photo', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                        onPressed: () async {
+                          final xfile = await _picker.pickImage(source: ImageSource.gallery, maxWidth: 500);
+                          if (xfile != null) {
+                            final bytes = await xfile.readAsBytes();
+                            setM(() => base64Img = base64Encode(bytes));
                           }
                         },
-                  child: isSaving
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                      : Text(existing == null ? 'Create Rule' : 'Save Changes', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
-                ),
+                      ),
+                      if (base64Img != null) ...[
+                        const SizedBox(width: 8),
+                        IconButton(
+                          icon: const Icon(Icons.delete_outline, size: 20, color: Colors.red),
+                          tooltip: 'Remove Photo',
+                          onPressed: () => setM(() => base64Img = null),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primaryGreen, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                      onPressed: isSaving
+                          ? null
+                          : () async {
+                              final title = titleCtrl.text.trim();
+                              if (title.isEmpty) return;
+                              final val = double.tryParse(valCtrl.text) ?? 0.0;
+                              setM(() => isSaving = true);
+                              try {
+                                final payload = {
+                                  'category': step.id,
+                                  'title': title,
+                                  'description': descCtrl.text.trim(),
+                                  'deduction_type': dedType,
+                                  'default_deduction_value': val,
+                                  'exclusive_group': groupCtrl.text.trim(),
+                                  'is_rejection': isRejection,
+                                  'is_accessory_bonus': isBonus,
+                                  if (base64Img != null) 'image_base64': base64Img,
+                                  'is_active': true,
+                                };
+                                if (existing == null) {
+                                  await _api.createConditionOption(payload);
+                                } else {
+                                  await _api.updateConditionOption(existing.id, payload);
+                                }
+                                if (ctx.mounted) Navigator.pop(ctx);
+                                _loadAllValuationData();
+                              } catch (e) {
+                                setM(() => isSaving = false);
+                                if (ctx.mounted) ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text('Error: $e')));
+                              }
+                            },
+                      child: isSaving
+                          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                          : Text(existing == null ? 'Create Rule' : 'Save Changes', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                ],
               ),
-              const SizedBox(height: 20),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }

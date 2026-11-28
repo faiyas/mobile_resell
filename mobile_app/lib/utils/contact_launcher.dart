@@ -83,8 +83,8 @@ class ContactLauncher {
   /// Uses RFC 3986 percent-encoding (%20) so email clients like Gmail show natural spaces without '+'
   static Future<void> sendEmail(
     BuildContext context, {
-    String subject = 'Dolly Customer Support Request',
-    String body = 'Hello Dolly Support Team,\n\nI need assistance with: ',
+    String subject = 'ZUNO BuyBack Customer Support Request',
+    String body = 'Hello ZUNO BuyBack Support Team,\n\nI need assistance with: ',
   }) async {
     await loadCached();
     final targetEmail = _email.trim();

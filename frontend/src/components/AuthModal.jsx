@@ -55,14 +55,14 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
           <div className="w-12 h-1.5 bg-white/30 rounded-full" />
         </div>
 
-        {/* Header (Dolly Green Gradient) */}
-        <div className="bg-gradient-to-r from-[#0D4722] via-[#087C38] to-[#0BAA4B] px-5 sm:px-6 py-4 sm:py-5 text-white flex items-center justify-between shrink-0 border-b border-white/20">
+        {/* Header (ZUNO Carbon Dark + Electric Lime) */}
+        <div className="bg-gradient-to-r from-[#111315] via-[#181B1F] to-[#283612] px-5 sm:px-6 py-4 sm:py-5 text-white flex items-center justify-between shrink-0 border-b border-white/20">
           <div>
             <div className="flex items-center gap-1.5 mb-1">
-              <img src="/dolly_icon.png" alt="Dolly" className="w-7 h-7 rounded-lg object-contain shadow-sm border border-white/40" />
-              <span className="text-[11px] font-black uppercase tracking-wider text-emerald-200">DOLLY BUYBACK</span>
+              <img src="/zuno_logo.png" alt="ZUNO" className="w-7 h-7 rounded-lg object-contain shadow-sm border border-[#A3E635]/40" />
+              <span className="text-[11px] font-black uppercase tracking-wider text-[#A3E635]">ZUNO BUYBACK</span>
             </div>
-            <h3 className="font-black text-base sm:text-lg">{isRegister ? 'Create Your Account' : 'Welcome to Dolly'}</h3>
+            <h3 className="font-black text-base sm:text-lg">{isRegister ? 'Create Your Account' : 'Welcome to ZUNO'}</h3>
             <p className="text-[11px] sm:text-xs text-[#E8F8ED] mt-0.5">
               {isRegister ? 'Register to evaluate, sell devices & receive instant payouts' : 'Sign in to Customer, Admin or Field Agent workspace'}
             </p>
@@ -163,7 +163,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
               <span>Authenticating...</span>
             ) : isRegister ? (
               <>
-                <span>Create Dolly Account</span>
+                <span>Create ZUNO Account</span>
                 <ArrowRight className="w-4 h-4" />
               </>
             ) : (

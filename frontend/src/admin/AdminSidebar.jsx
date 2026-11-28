@@ -70,22 +70,22 @@ export default function AdminSidebar({
 
   return (
     <aside 
-      className={`bg-[#082F1D] text-slate-200 transition-all duration-300 ease-in-out shrink-0 flex flex-col border-r border-[#0D442B] select-none z-30 ${
+      className={`bg-[#111315] text-slate-200 transition-all duration-300 ease-in-out shrink-0 flex flex-col border-r border-white/10 select-none z-30 ${
         collapsed ? 'w-20' : 'w-64'
       }`}
     >
       {/* Brand Header */}
-      <div className="h-16 flex items-center justify-between px-4 border-b border-[#0D442B] shrink-0 bg-[#062617]/70">
+      <div className="h-16 flex items-center justify-between px-4 border-b border-white/10 shrink-0 bg-[#181B1F]">
         <div className="flex items-center gap-2.5 overflow-hidden">
           <img 
-            src="/dolly_icon.png" 
-            alt="Dolly" 
-            className="w-9 h-9 rounded-xl object-contain shadow-md shrink-0 bg-white/10 p-0.5 border border-emerald-400/20" 
+            src="/zuno_logo.png" 
+            alt="ZUNO" 
+            className="w-9 h-9 rounded-xl object-contain shadow-md shrink-0 bg-white/10 p-0.5 border border-[#A3E635]/30" 
           />
           {!collapsed && (
             <div className="flex items-center gap-2 truncate">
-              <span className="font-black text-lg text-white tracking-tight">Dolly</span>
-              <span className="text-[9px] font-black uppercase tracking-wider bg-[#10B981]/20 text-[#34D399] border border-[#10B981]/30 px-1.5 py-0.5 rounded">
+              <span className="font-black text-lg text-white tracking-tight">ZUNO</span>
+              <span className="text-[9px] font-black uppercase tracking-wider bg-[#A3E635]/15 text-[#A3E635] border border-[#A3E635]/30 px-1.5 py-0.5 rounded">
                 BUYBACK
               </span>
             </div>
@@ -149,12 +149,12 @@ export default function AdminSidebar({
 
       {/* Footer System Status */}
       {!collapsed ? (
-        <div className="p-3 border-t border-[#0D442B] bg-[#062617]/50 text-[10px] text-emerald-400/80 flex items-center justify-between shrink-0">
+        <div className="p-3 border-t border-white/10 bg-[#181B1F] text-[10px] text-[#A3E635] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-[#A3E635] animate-pulse" />
             <span className="font-semibold">Engine Online · v2.4</span>
           </div>
-          <span className="text-slate-400">Dolly © 1103</span>
+          <span className="text-slate-400">ZUNO BuyBack</span>
         </div>
       ) : (
         <div className="p-3 border-t border-[#0D442B] flex justify-center shrink-0">

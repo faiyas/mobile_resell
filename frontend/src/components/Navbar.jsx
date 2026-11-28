@@ -68,27 +68,27 @@ export default function Navbar({ activeTab, setActiveTab, currentUser, onOpenAut
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 sm:h-18">
 
-          {/* Dolly Brand Logo */}
+          {/* ZUNO Brand Logo */}
           <div
             onClick={() => setActiveTab((currentUser?.role === 'ADMIN' || currentUser?.role === 'SUPER_ADMIN') ? 'admin' : currentUser?.role === 'COLLECTION_AGENT' ? 'inspection' : 'sell')}
             className="flex items-center gap-2.5 cursor-pointer group shrink-0 select-none"
           >
             <img 
-              src="/dolly_icon.png" 
-              alt="Dolly Emblem" 
-              className="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl object-cover shadow-lg shadow-[#0BAA4B]/20 group-hover:scale-105 transition-transform border border-emerald-200/50" 
+              src="/zuno_logo.png" 
+              alt="ZUNO BuyBack" 
+              className="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl object-cover shadow-lg shadow-[#A3E635]/20 group-hover:scale-105 transition-transform border border-[#A3E635]/40" 
             />
             <div>
               <div className="flex items-center gap-1.5">
-                <span className="text-xl sm:text-2xl font-black tracking-tight text-[#17251C]">
-                  Dolly
+                <span className="text-xl sm:text-2xl font-black tracking-tight text-[#111315]">
+                  ZUNO
                 </span>
-                <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-wider bg-[#E8F8ED] text-[#087C38] px-1.5 py-0.5 rounded-full border border-[#0BAA4B]/20">
-                  Buyback
+                <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-wider bg-[#111315] text-[#A3E635] px-2 py-0.5 rounded-full border border-[#A3E635]/30">
+                  BuyBack
                 </span>
               </div>
-              <p className="text-[9px] sm:text-[10px] text-[#7B8980] font-bold tracking-wider uppercase -mt-0.5 hidden xs:block">
-                Device Buyback Platform · 1103 TechStudios
+              <p className="text-[9px] sm:text-[10px] text-[#64748B] font-bold tracking-wider uppercase -mt-0.5 hidden xs:block">
+                BuyBack · Instant Device Valuation
               </p>
             </div>
           </div>

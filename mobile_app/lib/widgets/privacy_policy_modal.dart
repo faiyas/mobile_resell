@@ -45,7 +45,7 @@ class _PrivacyPolicyModalState extends State<PrivacyPolicyModal> {
     final websiteUrl = _biz['website_url']?.toString().trim() ?? '';
     final company = _biz['company_name']?.toString().trim().isNotEmpty == true
         ? _biz['company_name'].toString().trim()
-        : 'Dolly Technologies Pvt Ltd';
+        : 'ZUNO BuyBack';
     final supportEmail = _biz['support_email']?.toString().trim().isNotEmpty == true
         ? _biz['support_email'].toString().trim()
         : 'support@dollyresell.com';

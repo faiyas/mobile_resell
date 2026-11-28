@@ -76,8 +76,8 @@ class AppUpdateService {
     if (info.isUpdateAvailable) {
       await AppNotificationService().addNotification(
         id: 'app_update_$cleanRemote',
-        title: '🚀 Dolly Update Available (v$cleanRemote)',
-        body: 'A new version of Dolly Buyback is ready to install! Tap to update now.\n$notes',
+        title: '🚀 ZUNO Update Available (v$cleanRemote)',
+        body: 'A new version of ZUNO BuyBack is ready to install! Tap to update now.\n$notes',
         category: 'SYSTEM',
         actionUrl: downloadUrl,
         actionType: 'APP_UPDATE',
@@ -164,7 +164,7 @@ class AppUpdateService {
               if (info.isForceUpdate) ...[
                 const SizedBox(height: 10),
                 Text(
-                  '⚠️ This update contains critical operational upgrades and is required to continue using Dolly.',
+                  '⚠️ This update contains critical operational upgrades and is required to continue using ZUNO BuyBack.',
                   style: TextStyle(fontSize: 11, color: Colors.red.shade700, fontWeight: FontWeight.bold),
                 ),
               ],

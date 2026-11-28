@@ -95,7 +95,7 @@ class _ServerUnavailableSheetState extends State<ServerUnavailableSheet> {
     final email = (_biz['support_email']?.toString().trim().isNotEmpty == true)
         ? _biz['support_email'].toString().trim()
         : 'aiothamizha@gmail.com';
-    final company = _biz['company_name']?.toString() ?? 'Dolly Support';
+    final company = _biz['company_name']?.toString() ?? 'ZUNO BuyBack Support';
 
     final isOrder = widget.contextTag.contains('order');
     final isAuth = widget.contextTag.contains('auth');

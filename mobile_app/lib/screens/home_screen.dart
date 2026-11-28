@@ -647,7 +647,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 backgroundColor: Colors.white.withOpacity(0.70),
                 elevation: 0,
                 title: Text(
-                  isAdmin ? 'Dolly · Admin Profile' : 'Dolly · Agent Profile',
+                  isAdmin ? 'ZUNO · Admin Profile' : 'ZUNO · Agent Profile',
                   style: const TextStyle(fontWeight: FontWeight.w900, color: AppTheme.textPrimary),
                 ),
                 actions: [
@@ -710,7 +710,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               child: ClipRRect(
                                 borderRadius: BorderRadius.circular(10),
                                 child: Image.asset(
-                                  'assets/images/dolly_icon.png',
+                                  'assets/images/zuno_logo.png',
                                   width: 32,
                                   height: 32,
                                   fit: BoxFit.cover,
@@ -718,14 +718,30 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                             ),
                             const SizedBox(width: 8),
-                            const Text(
-                              'DOLLY',
-                              style: TextStyle(
-                                color: AppTheme.textPrimary,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 16,
-                                letterSpacing: 1.2,
-                              ),
+                            const Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  'ZUNO',
+                                  style: TextStyle(
+                                    color: AppTheme.textPrimary,
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 16,
+                                    letterSpacing: 1.2,
+                                    height: 1.0,
+                                  ),
+                                ),
+                                Text(
+                                  'BuyBack',
+                                  style: TextStyle(
+                                    color: AppTheme.primaryGreen,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 10,
+                                    letterSpacing: 0.6,
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -899,7 +915,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return const Center(
         child: Padding(
           padding: EdgeInsets.symmetric(vertical: 60),
-          child: RecellBrandLoader(message: 'Loading Dolly catalog...'),
+          child: RecellBrandLoader(message: 'Loading ZUNO BuyBack catalog...'),
         ),
       );
     }
@@ -1011,7 +1027,7 @@ class _HomeScreenState extends State<HomeScreen> {
           'type': hasRootImage ? 'IMAGE' : 'TEXT',
           'title': hero?.title ?? 'Sell Your Old Device',
           'subtitle': hero?.subtitle ?? 'Get the best value for your phone with instant doorstep payout.',
-          'badge': hero?.dataJson['badge'] ?? 'Dolly · Certified Buyback',
+          'badge': hero?.dataJson['badge'] ?? 'ZUNO · BuyBack',
           'cta_text': 'Start Selling Now',
           'image_base64': hero?.dataJson['image_base64'] ?? '',
         }
@@ -1090,21 +1106,17 @@ class _HomeScreenState extends State<HomeScreen> {
               // Text & Gradient Banner Slide (Clean, no 60 mins)
               final title = slide['title']?.toString() ?? 'Sell Your Old Phone';
               final subtitle = slide['subtitle']?.toString() ?? 'Instant doorstep valuation and payout.';
-              final badge = slide['badge']?.toString() ?? 'Dolly · Buyback';
+              final badge = slide['badge']?.toString() ?? 'ZUNO · BuyBack';
 
               return Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [AppTheme.deepForest, AppTheme.darkGreen, AppTheme.primaryGreen],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
+                  gradient: AppTheme.heroGlassGradient,
                   borderRadius: BorderRadius.circular(22),
                   boxShadow: [
                     BoxShadow(
-                      color: AppTheme.primaryGreen.withOpacity(0.25),
+                      color: AppTheme.carbonDark.withOpacity(0.28),
                       blurRadius: 16,
                       offset: const Offset(0, 6),
                     ),
@@ -1200,7 +1212,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(height: 6),
         const Text(
-          'From Phones to Consoles, Sell It All on Dolly!',
+          'From Phones to Consoles, Sell It All on ZUNO!',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 17,
@@ -1576,7 +1588,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 const Icon(Icons.account_circle_outlined, size: 64, color: AppTheme.primaryGreen),
                 const SizedBox(height: 12),
                 const Text(
-                  'Welcome to Dolly',
+                  'Welcome to ZUNO',
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: AppTheme.textPrimary),
                 ),
                 const SizedBox(height: 6),
@@ -1818,7 +1830,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 style: TextStyle(color: Colors.red, fontWeight: FontWeight.w900, fontSize: 14),
               ),
               subtitle: const Text(
-                'Safely disconnect this device from your Dolly session',
+                'Safely disconnect this device from your ZUNO session',
                 style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
               ),
               trailing: const Icon(Icons.chevron_right_rounded, color: Colors.red),
@@ -1844,7 +1856,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: const Icon(Icons.privacy_tip_outlined, color: AppTheme.primaryGreen, size: 20),
               ),
               title: const Text('Privacy Policy', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: AppTheme.textPrimary)),
-              subtitle: const Text('Read how Dolly handles and protects your data', style: TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
+              subtitle: const Text('Read how ZUNO handles and protects your data', style: TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
               trailing: const Icon(Icons.open_in_new_rounded, size: 16, color: AppTheme.primaryGreen),
               onTap: () => PrivacyPolicyModal.show(context),
             ),
@@ -1890,7 +1902,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Dolly Platform · Version 2.4.0 (Build 1103)',
+                  'ZUNO BuyBack · Version 2.4.0',
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
@@ -1969,7 +1981,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AppTheme.textPrimary),
                             ),
                             Text(
-                              'Update your Dolly login credentials',
+                              'Update your ZUNO login credentials',
                               style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
                             ),
                           ],
@@ -2115,7 +2127,7 @@ class _HomeScreenState extends State<HomeScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Confirm Logout', style: TextStyle(fontWeight: FontWeight.bold)),
-        content: const Text('Are you sure you want to log out from Dolly?'),
+        content: const Text('Are you sure you want to log out from ZUNO?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
@@ -2145,7 +2157,7 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('Delete Account?', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.red)),
         content: const Text(
-          'Are you sure you want to permanently delete your Dolly account?\n\n'
+          'Are you sure you want to permanently delete your ZUNO account?\n\n'
           'All your personal data, default address, and saved profiles will be permanently erased. '
           'This action cannot be undone.',
           style: TextStyle(fontSize: 13),
@@ -2167,7 +2179,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   });
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text('Your Dolly account has been deleted successfully.'),
+                      content: Text('Your ZUNO account has been deleted successfully.'),
                       backgroundColor: Colors.black87,
                     ),
                   );
@@ -2226,7 +2238,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Dolly Help Desk', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: AppTheme.textPrimary)),
+                          Text('ZUNO BuyBack Help Desk', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: AppTheme.textPrimary)),
                           SizedBox(height: 2),
                           Text('Doorstep Pickup Assistance & Dispatch Center', style: TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
                         ],

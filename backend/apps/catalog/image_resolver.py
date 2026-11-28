@@ -20,7 +20,7 @@ HEADERS = {
 }
 
 WIKI_HEADERS = {
-    'User-Agent': 'DollyBuybackCatalog/1.0 (contact@dollyresell.com)'
+    'User-Agent': 'ZunoBuyBackCatalog/1.0 (contact@zuno.buyback)'
 }
 
 # -------------------------------------------------------------

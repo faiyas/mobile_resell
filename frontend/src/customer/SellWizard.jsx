@@ -70,7 +70,7 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
     {
       type: 'IMAGE',
       image_base64: '/banners/hero_upgrade.png',
-      title: 'Upgrade Smarter with Dolly Buyback',
+      title: 'Upgrade Smarter with ZUNO BuyBack',
       is_active: true
     },
     {
@@ -592,7 +592,7 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
               <div className="bg-gradient-to-r from-[#0D4722] via-[#087C38] to-[#0BAA4B] text-white p-6 sm:p-8 rounded-3xl shadow-xl flex flex-col md:flex-row items-center justify-between gap-6 border border-emerald-400/30">
                 <div className="space-y-2 max-w-xl">
                   <span className="text-[10px] font-black uppercase tracking-wider bg-white/20 text-white px-3 py-1 rounded-full">
-                    {slide.badge || '1103 RECELL · Buyback Company'}
+                    {slide.badge || 'ZUNO · BuyBack'}
                   </span>
                   <h2 className="text-2xl sm:text-4xl font-black mt-2 leading-tight">
                     {slide.title || 'Sell Your Old Device'}
@@ -1710,7 +1710,7 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                 )}
 
                 <p className="text-[10px] text-slate-400 leading-relaxed italic">
-                  * All evaluations are verified at doorstep by an authorized 1103 RECELL technician prior to instant payment disbursement.
+                  * All evaluations are verified at doorstep by an authorized ZUNO BuyBack technician prior to instant payment disbursement.
                 </p>
 
                 <button
