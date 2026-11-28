@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'api_service.dart';
 import 'app_notification_service.dart';
-import 'app_update_service.dart';
 
 class BackgroundNotificationRunner {
   static final BackgroundNotificationRunner _instance = BackgroundNotificationRunner._internal();
@@ -24,22 +23,7 @@ class BackgroundNotificationRunner {
 
   static Future<void> runBackgroundSyncCycle() async {
     try {
-      // 1. Check for remote app updates from server settings
-      final updateInfo = await AppUpdateService().checkForUpdate();
-      if (updateInfo.isUpdateAvailable) {
-        final updateId = 'sys_app_update_v${updateInfo.latestVersion}';
-        await AppNotificationService().addNotification(
-          id: updateId,
-          title: 'Dolly Update Available (v${updateInfo.latestVersion})',
-          body: 'A new version of Dolly is available. Tap here to download and install.',
-          category: 'SYSTEM',
-          actionUrl: updateInfo.apkDownloadUrl,
-          actionType: 'APP_UPDATE',
-          showSystemNotification: true,
-        );
-      }
-
-      // 2. Check for order status changes if logged in
+      // 1. Check for order status changes if logged in
       final api = ApiService();
       if (api.currentUser != null) {
         final sales = await api.getSales();

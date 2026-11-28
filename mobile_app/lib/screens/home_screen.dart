@@ -62,14 +62,9 @@ class _HomeScreenState extends State<HomeScreen> {
       if (mounted) setState(() {});
     });
     BackgroundNotificationRunner().start();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _checkAppUpdates());
   }
 
-  Future<void> _checkAppUpdates() async {
-    try {
-      await AppUpdateService().checkForUpdate();
-    } catch (_) {}
-  }
+  Future<void> _checkAppUpdates() async {}
 
   @override
   void dispose() {
@@ -1902,7 +1897,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'ZUNO BuyBack · Version 2.4.0',
+                  'ZUNO BuyBack · Version 1.0.0',
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,

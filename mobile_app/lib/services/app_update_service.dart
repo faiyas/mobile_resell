@@ -23,73 +23,20 @@ class AppUpdateInfo {
 }
 
 class AppUpdateService {
-  static const String currentVersion = '2.4.0';
-  static const String defaultApkUrl = 'https://50-6-206-122.sslip.io/downloads/dolly-latest.apk';
+  static const String currentVersion = '1.0.0';
+  static const String defaultApkUrl = '';
   static final ValueNotifier<AppUpdateInfo?> availableUpdateNotifier = ValueNotifier<AppUpdateInfo?>(null);
-  static String? _promptedVersionInSession;
 
-  final ApiService _api = ApiService();
-
-  /// Checks if a remote update is available by querying settings / version
+  /// Play Store handles app updates natively; no Admin OTA notification is triggered.
   Future<AppUpdateInfo> checkForUpdate() async {
-    String remoteVersion = currentVersion;
-    String minVersion = currentVersion;
-    bool forceUpdate = false;
-    String downloadUrl = defaultApkUrl;
-    String notes = '• Brand & Model Catalogue CRUD\n• Real-Time Agent History & Lead Pool\n• Live Valuation Simulator\n• Milestone Push Notifications';
-
-    try {
-      // Query system settings from backend
-      final settings = await _api.getSystemSettings();
-      if (settings.isNotEmpty) {
-        final rawLatest = settings['latest_version']?.toString().trim() ?? '';
-        if (rawLatest.isNotEmpty) remoteVersion = rawLatest;
-        final rawMin = settings['min_version']?.toString().trim() ?? '';
-        if (rawMin.isNotEmpty) minVersion = rawMin;
-        final rawForce = settings['force_update'];
-        forceUpdate = rawForce == true || rawForce?.toString().toLowerCase() == 'true';
-        if (settings['apk_download_url'] != null && settings['apk_download_url'].toString().trim().isNotEmpty) {
-          downloadUrl = settings['apk_download_url'].toString().trim();
-        }
-        if (settings['release_notes'] != null && settings['release_notes'].toString().trim().isNotEmpty) {
-          notes = settings['release_notes'].toString().trim();
-        }
-      }
-    } catch (_) {
-      // In case of offline or unreachable, default to current version
-    }
-
-    final cleanRemote = _cleanVersion(remoteVersion);
-    final isNewer = _compareVersions(cleanRemote, currentVersion) > 0;
-    final isBelowMin = _compareVersions(currentVersion, _cleanVersion(minVersion)) < 0;
-
-    final info = AppUpdateInfo(
-      latestVersion: cleanRemote,
-      minSupportedVersion: _cleanVersion(minVersion),
-      isUpdateAvailable: isNewer,
-      isForceUpdate: forceUpdate || isBelowMin,
-      apkDownloadUrl: downloadUrl,
-      releaseNotes: notes,
+    return AppUpdateInfo(
+      latestVersion: currentVersion,
+      minSupportedVersion: currentVersion,
+      isUpdateAvailable: false,
+      isForceUpdate: false,
+      apkDownloadUrl: defaultApkUrl,
+      releaseNotes: '',
     );
-
-    // If an update is available, register it in the in-app notification center & trigger system popup!
-    if (info.isUpdateAvailable) {
-      await AppNotificationService().addNotification(
-        id: 'app_update_$cleanRemote',
-        title: '🚀 ZUNO Update Available (v$cleanRemote)',
-        body: 'A new version of ZUNO BuyBack is ready to install! Tap to update now.\n$notes',
-        category: 'SYSTEM',
-        actionUrl: downloadUrl,
-        actionType: 'APP_UPDATE',
-        showSystemNotification: true,
-      );
-      if (_promptedVersionInSession != cleanRemote || info.isForceUpdate) {
-        _promptedVersionInSession = cleanRemote;
-        availableUpdateNotifier.value = info;
-      }
-    }
-
-    return info;
   }
 
   static String _cleanVersion(String v) {

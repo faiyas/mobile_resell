@@ -497,26 +497,6 @@ def system_settings_view(request):
     )
     bump_catalog_version('settings')
 
-    new_version = str(data.get('latest_version', '') or '').strip()
-    if new_version and new_version != old_version:
-        try:
-            from apps.sales.views import create_system_notification
-            release_notes = str(data.get('release_notes', '') or '').strip()
-            apk_url = str(data.get('apk_download_url', '') or '').strip()
-            msg = f"A new version (v{new_version.lstrip('vV')}) of Dolly is available. Tap to update now."
-            if release_notes:
-                msg = f"{msg}\n{release_notes}"
-            create_system_notification(
-                title=f"🚀 Dolly Update Available (v{new_version.lstrip('vV')})",
-                message=msg,
-                category='SYSTEM',
-                target_audience='ALL',
-                redirect_route=apk_url,
-                action_type='APP_UPDATE',
-            )
-        except Exception as e:
-            print(f"Failed to broadcast app update notification: {e}")
-
     return Response(section.data_json)
 
 # ================= 7.1 BUSINESS SETTINGS (ZERO HARDCODING) =================
