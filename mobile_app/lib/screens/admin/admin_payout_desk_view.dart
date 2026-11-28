@@ -166,10 +166,14 @@ class _AdminPayoutDeskViewState extends State<AdminPayoutDeskView> {
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => Padding(
-          padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom, left: 20, right: 20, top: 20),
-          child: SingleChildScrollView(
-            child: Column(
+        builder: (ctx, setModalState) => SafeArea(
+          top: true,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.88),
+            child: Padding(
+              padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom, left: 20, right: 20, top: 20),
+              child: SingleChildScrollView(
+                child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -281,7 +285,14 @@ class _AdminPayoutDeskViewState extends State<AdminPayoutDeskView> {
                     },
                     child: Container(
                       width: double.infinity,
-                      height: proofBase64 != null ? 150 : 76,
+                      constraints: BoxConstraints(
+                        minHeight: 82,
+                        maxHeight: proofBase64 != null ? 170 : 110,
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      padding: proofBase64 != null
+                          ? EdgeInsets.zero
+                          : const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       decoration: BoxDecoration(
                         color: Colors.grey.shade100,
                         borderRadius: BorderRadius.circular(14),
@@ -290,14 +301,24 @@ class _AdminPayoutDeskViewState extends State<AdminPayoutDeskView> {
                       child: proofBase64 != null && ImageHelper.decodeBase64(proofBase64) != null
                           ? ClipRRect(
                               borderRadius: BorderRadius.circular(13),
-                              child: Image.memory(ImageHelper.decodeBase64(proofBase64)!, fit: BoxFit.contain, gaplessPlayback: true),
+                              child: Image.memory(
+                                ImageHelper.decodeBase64(proofBase64)!,
+                                width: double.infinity,
+                                fit: BoxFit.contain,
+                                gaplessPlayback: true,
+                              ),
                             )
                           : const Column(
+                              mainAxisSize: MainAxisSize.min,
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Icon(Icons.add_photo_alternate_outlined, color: AppTheme.primaryGreen, size: 26),
                                 SizedBox(height: 4),
-                                Text('Tap to Upload Payment Screenshot (Optional)', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.textSecondary)),
+                                Text(
+                                  'Tap to Upload Payment Screenshot (Optional)',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.textSecondary),
+                                ),
                               ],
                             ),
                     ),
@@ -328,6 +349,8 @@ class _AdminPayoutDeskViewState extends State<AdminPayoutDeskView> {
             ),
           ),
         ),
+      ),
+    ),
       ),
     );
   }

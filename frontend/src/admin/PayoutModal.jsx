@@ -406,7 +406,7 @@ export default function PayoutModal({ sale, onClose, onPayoutSuccess }) {
                   Upload Payment Screenshot (Converted to Base64) *
                 </label>
 
-                <div className="border-2 border-dashed border-slate-300 rounded-2xl p-4 text-center hover:border-emerald-500 transition cursor-pointer relative bg-slate-50">
+                <div className="border-2 border-dashed border-slate-300 rounded-2xl p-4 text-center hover:border-emerald-500 transition cursor-pointer relative bg-slate-50 overflow-hidden">
                   <input
                     type="file"
                     accept="image/*"
@@ -419,7 +419,7 @@ export default function PayoutModal({ sale, onClose, onPayoutSuccess }) {
                       <img 
                         src={proofBase64} 
                         alt="Proof Preview" 
-                        className="max-h-40 rounded-lg shadow-sm border border-slate-300 object-contain" 
+                        className="max-w-full max-h-40 w-auto mx-auto rounded-lg shadow-sm border border-slate-300 object-contain" 
                       />
                       <span className="text-emerald-700 font-bold text-xs mt-2 flex items-center gap-1">
                         <Check className="w-3.5 h-3.5" /> Screenshot loaded and converted to Base64 (Click to replace)

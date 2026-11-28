@@ -19,6 +19,7 @@ export default function SystemSettingsView({ mode = 'settings' }) {
     inspectionWindowHours: 24,
     autoAssignAgents: true,
     whatsappAlerts: true,
+    allowAllPincodes: false,
     pincodesServed: '605001, 605002, 605003, 605004, 605005, 605006, 605007, 605008, 605009, 605010, 605014',
     payoutMethods: ['UPI_QR', 'IMPS_BANK', 'INSTANT_CASH'],
     supportPhone: '+91 99885 52211',
@@ -194,18 +195,41 @@ export default function SystemSettingsView({ mode = 'settings' }) {
               <h3>Logistics & Service Pincodes</h3>
             </div>
 
+            <div className="flex items-start gap-2.5 p-3 rounded-xl bg-lime-50/70 border border-lime-200">
+              <input
+                type="checkbox"
+                id="allowAllPincodes"
+                checked={!!form.allowAllPincodes}
+                onChange={(e) => setForm({ ...form, allowAllPincodes: e.target.checked })}
+                className="w-4 h-4 mt-0.5 accent-[#65A30D] rounded"
+              />
+              <label htmlFor="allowAllPincodes" className="text-xs font-bold text-slate-800 cursor-pointer">
+                Allow All Pincodes (No Pincode Restriction)
+                <span className="block text-[11px] font-medium text-slate-500 mt-0.5">
+                  When enabled, all valid 6-digit Indian pincodes are accepted for doorstep pickup.
+                </span>
+              </label>
+            </div>
+
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
                 Active Operational Pincodes (Comma-separated)
               </label>
               <textarea
                 rows={3}
+                disabled={!!form.allowAllPincodes}
                 value={form.pincodesServed}
                 onChange={(e) => setForm({ ...form, pincodesServed: e.target.value })}
-                className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-medium focus:bg-white focus:border-[#65A30D] outline-none"
+                className={`w-full p-2.5 border border-slate-300 rounded-xl text-xs font-mono font-medium outline-none ${
+                  form.allowAllPincodes
+                    ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                    : 'bg-slate-50 focus:bg-white focus:border-[#65A30D]'
+                }`}
               />
               <span className="text-[10px] text-slate-400 mt-1 block">
-                Doorstep pickup scheduling checks these pincodes during customer address submission.
+                {form.allowAllPincodes
+                  ? 'All valid 6-digit Indian pincodes are currently accepted (saved list preserved).'
+                  : 'Doorstep pickup scheduling checks these pincodes during customer address submission.'}
               </span>
             </div>
 

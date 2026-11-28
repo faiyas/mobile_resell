@@ -46,17 +46,17 @@ class AdminSidebarDrawer extends StatelessWidget {
     final user = ApiService().currentUser;
 
     return Drawer(
-      backgroundColor: const Color(0xFF082F1D), // Dark emerald theme matching Web Admin
+      backgroundColor: const Color(0xFF111315), // Carbon dark theme matching ZUNO BuyBack
       elevation: 20,
       child: SafeArea(
         child: Column(
           children: [
-            // Header - Dolly BUYBACK Branding
+            // Header - ZUNO BUYBACK Branding
             Container(
               padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
               decoration: const BoxDecoration(
-                color: Color(0xFF062617),
-                border: Border(bottom: BorderSide(color: Color(0xFF0D442B))),
+                color: Color(0xFF181B1F),
+                border: Border(bottom: BorderSide(color: Color(0xFF262B31))),
               ),
               child: Row(
                 children: [
@@ -64,22 +64,23 @@ class AdminSidebarDrawer extends StatelessWidget {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [AppTheme.primaryGreen, AppTheme.darkGreen],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
+                      border: Border.all(color: const Color(0xFFA3E635).withValues(alpha: 0.4)),
                       boxShadow: [
                         BoxShadow(
-                          color: AppTheme.primaryGreen.withValues(alpha: 0.4),
+                          color: const Color(0xFFA3E635).withValues(alpha: 0.2),
                           blurRadius: 8,
                           offset: const Offset(0, 3),
                         ),
                       ],
                     ),
-                    child: const Icon(Icons.bolt_rounded, color: Colors.white, size: 24),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(11),
+                      child: Image.asset(
+                        'assets/images/zuno_logo.png',
+                        fit: BoxFit.cover,
+                      ),
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -89,7 +90,7 @@ class AdminSidebarDrawer extends StatelessWidget {
                         Row(
                           children: [
                             const Text(
-                              'Dolly',
+                              'ZUNO',
                               style: TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w900,
@@ -101,14 +102,14 @@ class AdminSidebarDrawer extends StatelessWidget {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF10B981).withValues(alpha: 0.2),
+                                color: const Color(0xFFA3E635).withValues(alpha: 0.16),
                                 borderRadius: BorderRadius.circular(4),
-                                border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.4)),
+                                border: Border.all(color: const Color(0xFFA3E635).withValues(alpha: 0.45)),
                               ),
                               child: const Text(
                                 'BUYBACK',
                                 style: TextStyle(
-                                  color: Color(0xFF34D399),
+                                  color: Color(0xFFA3E635),
                                   fontSize: 8,
                                   fontWeight: FontWeight.w900,
                                   letterSpacing: 0.8,
@@ -245,8 +246,8 @@ class AdminSidebarDrawer extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: const BoxDecoration(
-                color: Color(0xFF062617),
-                border: Border(top: BorderSide(color: Color(0xFF0D442B))),
+                color: Color(0xFF181B1F),
+                border: Border(top: BorderSide(color: Color(0xFF262B31))),
               ),
               child: Row(
                 children: [
@@ -254,13 +255,13 @@ class AdminSidebarDrawer extends StatelessWidget {
                     width: 8,
                     height: 8,
                     decoration: const BoxDecoration(
-                      color: Color(0xFF10B981),
+                      color: Color(0xFFA3E635),
                       shape: BoxShape.circle,
                     ),
                   ),
                   const SizedBox(width: 8),
                   const Text(
-                    'Engine Online · v2.4',
+                    'Engine Online · v1.0.0',
                     style: TextStyle(
                       color: Colors.white70,
                       fontSize: 10,
@@ -269,7 +270,7 @@ class AdminSidebarDrawer extends StatelessWidget {
                   ),
                   const Spacer(),
                   const Text(
-                    'Dolly Buyback',
+                    'ZUNO BuyBack',
                     style: TextStyle(
                       color: Colors.white38,
                       fontSize: 10,
@@ -291,7 +292,7 @@ class AdminSidebarDrawer extends StatelessWidget {
       child: Text(
         title,
         style: TextStyle(
-          color: const Color(0xFF34D399).withValues(alpha: 0.65),
+          color: const Color(0xFFA3E635).withValues(alpha: 0.75),
           fontSize: 9,
           fontWeight: FontWeight.w900,
           letterSpacing: 1.0,
@@ -319,22 +320,25 @@ class AdminSidebarDrawer extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              color: isSelected ? const Color(0xFFE8F8ED) : Colors.transparent,
+              color: isSelected ? const Color(0xFF1F2A14) : Colors.transparent,
               borderRadius: BorderRadius.circular(12),
+              border: isSelected
+                  ? Border.all(color: const Color(0xFFA3E635).withValues(alpha: 0.35))
+                  : null,
             ),
             child: Row(
               children: [
                 Icon(
                   icon,
                   size: 19,
-                  color: isSelected ? const Color(0xFF087C38) : Colors.white70,
+                  color: isSelected ? const Color(0xFFA3E635) : Colors.white70,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     label,
                     style: TextStyle(
-                      color: isSelected ? const Color(0xFF087C38) : Colors.white,
+                      color: isSelected ? const Color(0xFFA3E635) : Colors.white,
                       fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
                       fontSize: 12.5,
                     ),
@@ -345,14 +349,16 @@ class AdminSidebarDrawer extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? const Color(0xFF087C38)
+                          ? const Color(0xFFA3E635)
                           : (isAlert ? Colors.amber.shade700 : Colors.white.withValues(alpha: 0.15)),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
                       '$badgeCount',
                       style: TextStyle(
-                        color: isSelected ? Colors.white : (isAlert ? Colors.white : Colors.white70),
+                        color: isSelected
+                            ? const Color(0xFF111315)
+                            : (isAlert ? Colors.white : Colors.white70),
                         fontSize: 10,
                         fontWeight: FontWeight.w900,
                       ),

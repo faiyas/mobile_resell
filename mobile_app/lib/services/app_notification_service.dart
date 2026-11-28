@@ -164,9 +164,14 @@ class AppNotificationService extends ChangeNotifier {
   }) async {
     await init();
 
-    // Deduplication check: if id already exists, do not add duplicate
+    // Deduplication check: if id already exists or was previously dismissed, do not re-add
     final exists = _notifications.any((n) => n.id == id);
     if (exists) return false;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final dismissed = prefs.getStringList('dolly_dismissed_notif_ids_v1') ?? [];
+      if (dismissed.contains(id)) return false;
+    } catch (_) {}
 
     final item = AppNotificationItem(
       id: id,

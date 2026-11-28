@@ -173,14 +173,16 @@ STATE_CODE_MAP = {
 }
 
 def _is_pincode_in_served_list(clean_pin: str) -> bool:
-    """Checks admin-configured pincodesServed in SYSTEM_SETTINGS. Returns True if empty/unconfigured or matched."""
+    """Checks admin-configured allowAllPincodes / pincodesServed in SYSTEM_SETTINGS. Returns True if unrestricted, empty, or matched."""
     try:
         from apps.catalog.models import CMSHomeSection
         sec = CMSHomeSection.objects.filter(section_type='SYSTEM_SETTINGS').first()
         if not sec or not isinstance(sec.data_json, dict):
             return True
+        if bool(sec.data_json.get('allowAllPincodes')):
+            return True
         raw = str(sec.data_json.get('pincodesServed', '') or '').strip()
-        if not raw:
+        if not raw or raw == '*':
             return True
         tokens = [t.strip() for t in raw.replace('\n', ',').split(',') if t.strip()]
         if not tokens:
