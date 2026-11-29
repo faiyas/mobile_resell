@@ -439,9 +439,24 @@ export default function SystemSettingsView({ mode = 'settings' }) {
             <h3>Developer Option (Nightly Report SMTP)</h3>
           </div>
           {devUnlocked && (
-            <span className="text-[10px] font-black uppercase bg-lime-100 text-lime-800 px-2.5 py-0.5 rounded-full">
-              Unlocked
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-black uppercase bg-lime-100 text-lime-800 px-2.5 py-0.5 rounded-full">
+                Unlocked
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setDevUnlocked(false);
+                  setDevPin('');
+                  setShowAppPass(false);
+                  setDevMsg({ type: '', text: '' });
+                  setDevForm(prev => ({ ...prev, app_password: '' }));
+                }}
+                className="text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg flex items-center gap-1 transition"
+              >
+                <Lock className="w-3 h-3" /> Lock
+              </button>
+            </div>
           )}
         </div>
         <p className="text-xs text-slate-500">

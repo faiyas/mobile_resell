@@ -577,7 +577,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                   const Expanded(
                     child: Text('Developer Option (Nightly Report SMTP)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: AppTheme.textPrimary)),
                   ),
-                  if (_devUnlocked)
+                  if (_devUnlocked) ...[
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
@@ -586,6 +586,35 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                       ),
                       child: const Text('UNLOCKED', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: AppTheme.darkGreen)),
                     ),
+                    const SizedBox(width: 6),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () {
+                        setState(() {
+                          _devUnlocked = false;
+                          _devUnlockedPin = '';
+                          _showDevAppPass = false;
+                          _devPinCtrl.clear();
+                          _devAppPassCtrl.clear();
+                        });
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade200,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.lock_outline_rounded, size: 12, color: AppTheme.textPrimary),
+                            SizedBox(width: 4),
+                            Text('Lock', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AppTheme.textPrimary)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
               const SizedBox(height: 4),
