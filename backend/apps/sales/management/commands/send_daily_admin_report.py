@@ -78,15 +78,15 @@ def generate_daily_report_pdf(target_date_ist: datetime.date) -> tuple[bytes, di
 
     new_customers = User.objects.filter(
         role='CUSTOMER',
-        date_joined__range=(start_ist, end_ist),
-    ).order_by('-date_joined')
+        created_at__range=(start_ist, end_ist),
+    ).order_by('-created_at')
 
     # Include active customers from today's orders as well
     order_customer_phones = {o.customer_phone for o in orders_today if o.customer_phone}
     active_customers = User.objects.filter(
         Q(id__in=new_customers.values_list('id', flat=True)) |
         Q(role='CUSTOMER', phone__in=order_customer_phones)
-    ).distinct().order_by('-date_joined')
+    ).distinct().order_by('-created_at')
 
     price_changes = PriceHistory.objects.filter(
         changed_at__range=(start_ist, end_ist)
@@ -200,7 +200,7 @@ def generate_daily_report_pdf(target_date_ist: datetime.date) -> tuple[bytes, di
             c.phone or '-',
             c.email or '-',
             f"{c.city or '-'} / {c.pincode or '-'}",
-            _fmt_dt(c.date_joined),
+            _fmt_dt(c.created_at),
         ])
     if len(cust_rows) == 1:
         cust_rows.append(['No new or active customers in this window', '-', '-', '-', '-'])
