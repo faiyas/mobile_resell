@@ -30,6 +30,11 @@ export default function ReceiptModal({ receiptData, onClose }) {
     if (!receiptData.sale_code) return;
     try {
       setSharingWa(true);
+      try {
+        await api.downloadInvoicePdf(receiptData.sale_code);
+      } catch (dlErr) {
+        console.warn('PDF direct download note:', dlErr);
+      }
       const res = await api.getWhatsAppReceipt(receiptData.sale_code);
       if (res && res.whatsapp_url) {
         window.open(res.whatsapp_url, '_blank', 'noopener,noreferrer');

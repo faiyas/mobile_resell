@@ -1716,7 +1716,7 @@ class ApiService {
   }
 
   String getReceiptViewUrl(String saleCode) {
-    return '${ApiConfig.baseUrl}/payments/receipt-view/$saleCode/';
+    return '${ApiConfig.baseUrl}/payments/download-pdf/$saleCode/';
   }
 
   void clearCatalogCache() {

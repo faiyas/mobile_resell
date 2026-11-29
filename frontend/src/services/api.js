@@ -277,7 +277,26 @@ export const api = {
   },
   getPaymentReceipt: (saleCode) => request(`/payments/receipt/${saleCode}/`),
   getWhatsAppReceipt: (saleCode) => request(`/payments/whatsapp-receipt/${saleCode}/`),
-  getReceiptViewUrl: (saleCode) => `${API_BASE_URL}/payments/receipt-view/${saleCode}/`,
+  getReceiptViewUrl: (saleCode) => {
+    const base = API_BASE.startsWith('http') ? API_BASE : `${window.location.origin}${API_BASE}`;
+    return `${base}/payments/download-pdf/${saleCode}/`;
+  },
+  downloadInvoicePdf: async (saleCode) => {
+    const base = API_BASE.startsWith('http') ? API_BASE : `${window.location.origin}${API_BASE}`;
+    const url = `${base}/payments/download-pdf/${saleCode}/?download=1`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Invoice download failed (${res.status})`);
+    const blob = await res.blob();
+    const blobUrl = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = blobUrl;
+    link.download = `ZUNO_Tax_Invoice_${saleCode}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(blobUrl);
+    return true;
+  },
 
   // Notifications Engine
   getNotifications: (phone = '') => {

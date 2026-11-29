@@ -1060,6 +1060,11 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                           onClick={async () => {
                             try {
                               setSharingWaCode(p.sale_code);
+                              try {
+                                await api.downloadInvoicePdf(p.sale_code);
+                              } catch (dlErr) {
+                                console.warn('PDF direct download note:', dlErr);
+                              }
                               const res = await api.getWhatsAppReceipt(p.sale_code);
                               if (res && res.whatsapp_url) {
                                 window.open(res.whatsapp_url, '_blank', 'noopener,noreferrer');
@@ -1073,7 +1078,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                             }
                           }}
                           className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold transition inline-flex items-center gap-1 shadow-sm active:scale-95 disabled:opacity-50"
-                          title="Share Bill via WhatsApp"
+                          title="Download PDF & Share via WhatsApp"
                         >
                           {sharingWaCode === p.sale_code ? (
                             <><RefreshCw className="w-3 h-3 animate-spin text-white" /> Preparing...</>

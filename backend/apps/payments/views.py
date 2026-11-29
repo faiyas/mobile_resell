@@ -287,6 +287,36 @@ def payment_receipt_view(request, sale_code):
 
 @api_view(['GET'])
 @permission_classes([AllowAny])
+def download_invoice_pdf_view(request, sale_code):
+    """
+    Direct binary PDF streaming endpoint (0 MB server disk persistence).
+    Renders official Tax Invoice PDF in-memory.
+    """
+    import re
+    from django.http import HttpResponse, Http404
+
+    cleaned_code = str(sale_code).strip()
+    if not re.match(r'^[A-Za-z0-9\-]+$', cleaned_code):
+        return HttpResponse("Invalid invoice reference", status=400)
+
+    from .invoice_generator import generate_invoice_pdf_bytes
+    try:
+        pdf_bytes = generate_invoice_pdf_bytes(cleaned_code)
+    except Exception as e:
+        raise Http404(f"Invoice PDF not found or payment pending: {str(e)}")
+
+    filename = f"ZUNO_Tax_Invoice_{cleaned_code}.pdf"
+    disposition = 'attachment' if request.GET.get('download') == '1' else 'inline'
+
+    response = HttpResponse(pdf_bytes, content_type='application/pdf')
+    response['Content-Disposition'] = f'{disposition}; filename="{filename}"'
+    response['X-Content-Type-Options'] = 'nosniff'
+    response['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return response
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
 def receipt_html_view(request, sale_code):
     """Dynamic, on-the-fly generated tax invoice (0 MB server disk storage)"""
     import re

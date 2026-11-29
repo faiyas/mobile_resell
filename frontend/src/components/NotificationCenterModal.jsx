@@ -220,6 +220,11 @@ export default function NotificationCenterModal({ isOpen, onClose, onSelectOrder
                           onClick={async (e) => {
                             e.stopPropagation();
                             try {
+                              try {
+                                await api.downloadInvoicePdf(orderCode);
+                              } catch (dlErr) {
+                                console.warn('PDF download note:', dlErr);
+                              }
                               const res = await api.getWhatsAppReceipt(orderCode);
                               if (res?.whatsapp_url) {
                                 window.open(res.whatsapp_url, '_blank');
