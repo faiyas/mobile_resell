@@ -93,13 +93,13 @@ export default function Navbar({ activeTab, setActiveTab, currentUser, onOpenAut
             </div>
           </div>
 
-          {/* Desktop Navigation Links */}
-          <nav className="hidden md:flex items-center gap-1.5 text-xs sm:text-sm font-bold">
+            {/* Desktop Navigation Links */}
+          <nav className="hidden md:flex items-center gap-2 text-xs sm:text-sm font-bold">
             <button
               onClick={() => setActiveTab('sell')}
-              className={`px-3.5 py-2 rounded-xl transition ${activeTab === 'sell'
-                ? 'bg-[#F2FCE2] text-[#111315] border border-[#65A30D]/20 font-black shadow-sm'
-                : 'text-[#111315] hover:bg-white/60 hover:text-[#65A30D]'
+              className={`px-4 py-2 rounded-2xl transition-all duration-200 ${activeTab === 'sell'
+                ? 'bg-[#111315] text-[#A3E635] border border-[#A3E635]/40 font-black shadow-sm'
+                : 'text-[#111315] hover:bg-white/80 hover:text-[#65A30D] border border-transparent'
                 }`}
             >
               Sell Device
@@ -107,9 +107,9 @@ export default function Navbar({ activeTab, setActiveTab, currentUser, onOpenAut
 
             <button
               onClick={() => setActiveTab('track')}
-              className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 ${activeTab === 'track'
-                ? 'bg-[#F2FCE2] text-[#111315] border border-[#65A30D]/20 font-black shadow-sm'
-                : 'text-[#111315] hover:bg-white/60 hover:text-[#65A30D]'
+              className={`px-4 py-2 rounded-2xl transition-all duration-200 flex items-center gap-1.5 ${activeTab === 'track'
+                ? 'bg-[#111315] text-[#A3E635] border border-[#A3E635]/40 font-black shadow-sm'
+                : 'text-[#111315] hover:bg-white/80 hover:text-[#65A30D] border border-transparent'
                 }`}
             >
               <Search className="w-4 h-4 text-[#65A30D]" />
@@ -120,7 +120,7 @@ export default function Navbar({ activeTab, setActiveTab, currentUser, onOpenAut
             {(currentUser?.role === 'ADMIN' || currentUser?.role === 'SUPER_ADMIN') && (
               <button
                 onClick={() => setActiveTab('admin')}
-                className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 font-extrabold ${activeTab === 'admin'
+                className={`px-4 py-2 rounded-2xl transition-all flex items-center gap-1.5 font-extrabold ${activeTab === 'admin'
                   ? 'bg-[#65A30D] text-white shadow-md shadow-[#65A30D]/25'
                   : 'text-[#111315] bg-[#F2FCE2] hover:bg-[#65A30D] hover:text-white'
                   }`}
@@ -134,7 +134,7 @@ export default function Navbar({ activeTab, setActiveTab, currentUser, onOpenAut
             {(['COLLECTION_AGENT', 'AGENT', 'FIELD_AGENT', 'ADMIN', 'SUPER_ADMIN'].includes((currentUser?.role || '').toUpperCase())) && (
               <button
                 onClick={() => setActiveTab('inspection')}
-                className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 font-extrabold ${activeTab === 'inspection'
+                className={`px-4 py-2 rounded-2xl transition-all flex items-center gap-1.5 font-extrabold ${activeTab === 'inspection'
                   ? 'bg-amber-600 text-white shadow-md'
                   : 'text-amber-800 bg-amber-50 hover:bg-amber-100'
                   }`}
@@ -151,7 +151,7 @@ export default function Navbar({ activeTab, setActiveTab, currentUser, onOpenAut
             <button
               type="button"
               onClick={() => setNotifOpen(true)}
-              className="p-2 rounded-xl border border-white/80 bg-white/70 backdrop-blur text-[#64748B] hover:text-[#65A30D] hover:border-emerald-200 transition relative"
+              className="p-2.5 rounded-2xl border border-white/80 bg-white/70 backdrop-blur text-[#64748B] hover:text-[#65A30D] hover:border-emerald-200 transition relative"
               title="Notifications"
             >
               <Bell className="w-4 h-4" />
@@ -177,7 +177,7 @@ export default function Navbar({ activeTab, setActiveTab, currentUser, onOpenAut
                 <button
                   onClick={onLogout}
                   title="Logout"
-                  className="p-2 rounded-xl border border-white/80 bg-white/70 backdrop-blur text-[#64748B] hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 transition"
+                  className="p-2.5 rounded-2xl border border-white/80 bg-white/70 backdrop-blur text-[#64748B] hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 transition"
                 >
                   <LogOut className="w-4 h-4" />
                 </button>
@@ -185,7 +185,7 @@ export default function Navbar({ activeTab, setActiveTab, currentUser, onOpenAut
             ) : (
               <button
                 onClick={onOpenAuth}
-                className="flex items-center gap-1.5 text-xs font-black text-[#A3E635] bg-[#111315] hover:bg-[#181B1F] px-3.5 sm:px-4 py-2 rounded-full shadow-md border border-[#A3E635]/30 transition"
+                className="flex items-center gap-1.5 text-xs font-black text-[#A3E635] bg-[#111315] hover:bg-[#181B1F] px-4 py-2.5 rounded-2xl shadow-md border border-[#A3E635]/30 hover:scale-[1.02] active:scale-[0.98] transition-all"
               >
                 <User className="w-4 h-4" />
                 <span>Login</span>
@@ -194,10 +194,10 @@ export default function Navbar({ activeTab, setActiveTab, currentUser, onOpenAut
 
             <button
               onClick={() => setActiveTab('sell')}
-              className={`${currentUser ? 'hidden sm:flex' : 'hidden md:flex'} bg-[#A3E635] hover:bg-[#84CC16] text-[#111315] font-black text-xs sm:text-sm px-3.5 sm:px-4 py-2 rounded-full shadow-md transition items-center gap-1.5 shrink-0 whitespace-nowrap`}
+              className={`${currentUser ? 'hidden sm:flex' : 'hidden md:flex'} bg-gradient-to-r from-[#65A30D] to-[#4d7c0f] hover:from-[#4d7c0f] hover:to-[#111315] text-white font-black text-xs sm:text-sm px-4 sm:px-5 py-2.5 rounded-2xl shadow-lg shadow-[#65A30D]/25 border border-[#A3E635]/40 hover:scale-[1.02] active:scale-[0.98] transition-all items-center gap-1.5 shrink-0 whitespace-nowrap`}
             >
               <span>Sell Device</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-3.5 h-3.5 text-[#A3E635]" />
             </button>
           </div>
 
