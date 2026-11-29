@@ -5,6 +5,7 @@ import { api } from '../services/api';
 
 export default function Footer() {
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [legalTab, setLegalTab] = useState('privacy');
   const [biz, setBiz] = useState(() => {
     try {
       const raw = localStorage.getItem('dolly_cached_business_settings');
@@ -34,6 +35,12 @@ export default function Footer() {
   const supportPhone = (biz?.customer_helpline || '+91 90252 32453').trim();
   const cleanTel = supportPhone.replace(/[^\d+]/g, '');
   const supportEmail = (biz?.support_email || 'support@dollyresell.com').trim();
+
+  const openLegalModal = (tab = 'privacy') => {
+    setLegalTab(tab);
+    setPrivacyOpen(true);
+  };
+
   return (
     <footer className="bg-slate-900 text-slate-400 mt-12 sm:mt-20 border-t border-slate-800 pb-16 sm:pb-0">
       {/* Value props banner */}
@@ -106,13 +113,13 @@ export default function Footer() {
               <Mail className="w-3.5 h-3.5" />
               <span>{supportEmail}</span>
             </a>
-            <span onClick={() => setPrivacyOpen(true)} className="text-slate-400 hover:text-white cursor-pointer">Terms & Conditions</span>
-            <span onClick={() => setPrivacyOpen(true)} className="text-slate-400 hover:text-white cursor-pointer">Privacy & Data Wiping Policy</span>
-            <span onClick={() => setPrivacyOpen(true)} className="text-slate-400 hover:text-white cursor-pointer">IMEI Verification Notice</span>
+            <span onClick={() => openLegalModal('terms')} className="text-slate-400 hover:text-white cursor-pointer transition">Terms &amp; Conditions</span>
+            <span onClick={() => openLegalModal('privacy')} className="text-slate-400 hover:text-white cursor-pointer transition">Privacy &amp; Data Wiping Policy</span>
+            <span onClick={() => openLegalModal('imei')} className="text-slate-400 hover:text-white cursor-pointer transition">IMEI Verification Notice</span>
           </div>
         </div>
       </div>
-      <PrivacyPolicyModal isOpen={privacyOpen} onClose={() => setPrivacyOpen(false)} />
+      <PrivacyPolicyModal isOpen={privacyOpen} onClose={() => setPrivacyOpen(false)} initialTab={legalTab} />
     </footer>
   );
 }
