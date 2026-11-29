@@ -276,6 +276,8 @@ export const api = {
     return request(`/payments/${query ? `?${query}` : ''}`);
   },
   getPaymentReceipt: (saleCode) => request(`/payments/receipt/${saleCode}/`),
+  getWhatsAppReceipt: (saleCode) => request(`/payments/whatsapp-receipt/${saleCode}/`),
+  getReceiptViewUrl: (saleCode) => `${API_BASE_URL}/payments/receipt-view/${saleCode}/`,
 
   // Notifications Engine
   getNotifications: (phone = '') => {

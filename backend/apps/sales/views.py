@@ -389,7 +389,24 @@ def mark_device_collected_view(request, pk):
             sale.admin_notes = (sale.admin_notes + '\n' + audit).strip() if sale.admin_notes else audit
             sale.save()
 
-            # Trigger Cash Payout Milestone Notification
+            # Trigger Automated Email Receipt (if customer has email)
+            try:
+                from apps.payments.invoice_generator import dispatch_receipt_email
+                dispatch_receipt_email(sale.sale_code)
+            except Exception:
+                pass
+
+            # Trigger Cash Payout Milestone Notification & Admin WhatsApp Action
+            create_system_notification(
+                title=f"Cash Handover Done: Send WhatsApp Receipt for #{sale.sale_code}",
+                message=f"Cash payment of ₹{final_amt} completed for {sale.customer_name}. Tap to dispatch WhatsApp receipt.",
+                category='PAYOUTS',
+                recipient=None,
+                target_audience='ALL',
+                related_order=sale,
+                redirect_route=f"/admin/receipt-wa?code={sale.sale_code}",
+                action_type='SEND_WHATSAPP'
+            )
             create_system_notification(
                 title=f"Cash Handover Verified: ₹{final_amt} Paid",
                 message=f"Cash payment of ₹{final_amt} verified & paid by field agent {agent_name} for order #{sale.sale_code}.",

@@ -122,6 +122,29 @@ def record_payout_view(request):
             sale.final_price = data['amount']
         sale.save()
 
+        # Automated Email Delivery (if customer has email)
+        try:
+            from .invoice_generator import dispatch_receipt_email
+            dispatch_receipt_email(sale.sale_code)
+        except Exception:
+            pass
+
+        # Trigger Priority Admin WhatsApp Receipt Notification
+        try:
+            from apps.sales.views import create_system_notification
+            create_system_notification(
+                title=f"Payment Done: Send WhatsApp Receipt for #{sale.sale_code}",
+                message=f"₹{data['amount']} payout recorded for {sale.customer_name}. Tap to dispatch WhatsApp receipt.",
+                category='PAYOUTS',
+                recipient=None,
+                target_audience='ALL',
+                related_order=sale,
+                redirect_route=f"/admin/receipt-wa?code={sale.sale_code}",
+                action_type='SEND_WHATSAPP'
+            )
+        except Exception:
+            pass
+
         # Audit log critical financial payout execution
         try:
             from apps.sales.audit import log_security_audit
@@ -254,3 +277,27 @@ def payment_receipt_view(request, sale_code):
         'payment_proof_base64': payment.payment_proof_base64,
         'status': 'PAID',
     })
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def receipt_html_view(request, sale_code):
+    """Dynamic, on-the-fly generated tax invoice (0 MB server disk storage)"""
+    from django.http import HttpResponse
+    from .invoice_generator import get_invoice_context, render_invoice_html
+    ctx = get_invoice_context(sale_code)
+    html = render_invoice_html(ctx)
+    return HttpResponse(html, content_type='text/html; charset=utf-8')
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def whatsapp_receipt_api_view(request, sale_code):
+    """Admin-only endpoint to generate the formatted WhatsApp redirect message & live bill link"""
+    user = request.user
+    if not (getattr(user, 'is_admin_role', False) or getattr(user, 'is_agent_role', False) or user.is_staff):
+        return Response({'detail': 'Only authorized administrators can generate WhatsApp receipts.'}, status=status.HTTP_403_FORBIDDEN)
+
+    from .invoice_generator import generate_whatsapp_receipt_data
+    data = generate_whatsapp_receipt_data(sale_code)
+    return Response(data)

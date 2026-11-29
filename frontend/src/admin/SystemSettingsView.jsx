@@ -190,10 +190,11 @@ export default function SystemSettingsView({ mode = 'settings' }) {
     companyName: 'ZUNO BuyBack Services Pvt Ltd'
   });
 
-  // Business Settings (contacts, website URL, privacy/terms URLs, logo)
+  // Business Settings (contacts, website URL, privacy/terms URLs, logo, GST)
   const [bizForm, setBizForm] = useState({
     company_name: '',
     business_logo: '',
+    gst_number: '',
     website_url: '',
     privacy_policy_url: '',
     terms_url: '',
@@ -244,6 +245,7 @@ export default function SystemSettingsView({ mode = 'settings' }) {
         api.updateBusinessSettings({
           support_email: bizForm.support_email || '',
           customer_helpline: bizForm.customer_helpline || '',
+          gst_number: (bizForm.gst_number || '').trim().toUpperCase(),
         }),
       ]);
       if (updated) {
@@ -420,14 +422,19 @@ export default function SystemSettingsView({ mode = 'settings' }) {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Mail ID (Support Email)</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  GSTIN / Tax ID Number <span className="text-slate-400 font-normal">(Optional)</span>
+                </label>
                 <input
-                  type="email"
-                  placeholder="support@dollyresell.com"
-                  value={bizForm.support_email || ''}
-                  onChange={(e) => setBizForm({ ...bizForm, support_email: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:bg-white focus:border-[#65A30D] outline-none"
+                  type="text"
+                  placeholder="e.g. 33AAAAA0000A1Z5 (Leave blank if no GST)"
+                  value={bizForm.gst_number || ''}
+                  onChange={(e) => setBizForm({ ...bizForm, gst_number: e.target.value.toUpperCase() })}
+                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono uppercase focus:bg-white focus:border-[#65A30D] outline-none"
                 />
+                <p className="text-[10px] text-slate-500 mt-1">
+                  If entered, GSTIN and 18% CGST/SGST tax breakdown will appear on customer bills. If blank, no GST rows are shown.
+                </p>
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">Phone Number (Customer Helpline)</label>
@@ -439,6 +446,17 @@ export default function SystemSettingsView({ mode = 'settings' }) {
                   className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:bg-white focus:border-[#65A30D] outline-none"
                 />
               </div>
+            </div>
+
+            <div className="mt-4">
+              <label className="block text-xs font-bold text-slate-700 mb-1">Mail ID (Support Email)</label>
+              <input
+                type="email"
+                placeholder="support@dollyresell.com"
+                value={bizForm.support_email || ''}
+                onChange={(e) => setBizForm({ ...bizForm, support_email: e.target.value })}
+                className="w-full sm:w-1/2 p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:bg-white focus:border-[#65A30D] outline-none"
+              />
             </div>
           </div>
 

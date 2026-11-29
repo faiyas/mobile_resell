@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../config/theme.dart';
 import '../services/app_notification_service.dart';
+import '../services/api_service.dart';
 import '../screens/orders/track_order_screen.dart';
 
 class NotificationCenterSheet extends StatefulWidget {
@@ -260,6 +261,39 @@ class _NotificationCenterSheetState extends State<NotificationCenterSheet> {
       return;
     }
 
+    // 2. WhatsApp Receipt 1-Tap Trigger (Admin / Staff payout alert)
+    if (item.actionType == 'SEND_WHATSAPP' || (item.category == 'PAYOUTS' && item.actionUrl != null && item.actionUrl!.contains('whatsapp-receipt'))) {
+      String? saleCode;
+      if (item.actionUrl != null && item.actionUrl!.contains('code=')) {
+        final uri = Uri.tryParse(item.actionUrl!);
+        saleCode = uri?.queryParameters['code'];
+      } else if (item.actionUrl != null && item.actionUrl!.contains('whatsapp-receipt/')) {
+        final parts = item.actionUrl!.split('whatsapp-receipt/');
+        if (parts.length > 1) saleCode = parts[1].replaceAll('/', '').trim();
+      } else if (item.id.startsWith('whatsapp_')) {
+        saleCode = item.id.replaceFirst('whatsapp_', '');
+      } else if (item.body.contains('PHN-') || item.title.contains('PHN-')) {
+        final match = RegExp(r'(PHN-[A-Z0-9\-]+)').firstMatch('${item.title} ${item.body}');
+        if (match != null) saleCode = match.group(1);
+      }
+
+      if (saleCode != null && saleCode.isNotEmpty) {
+        try {
+          final data = await ApiService().getWhatsAppReceipt(saleCode);
+          final waUrl = data['whatsapp_url']?.toString();
+          if (waUrl != null && waUrl.isNotEmpty) {
+            final uri = Uri.parse(waUrl);
+            if (await canLaunchUrl(uri)) {
+              await launchUrl(uri, mode: LaunchMode.externalApplication);
+              return;
+            }
+          }
+        } catch (e) {
+          debugPrint('Could not fetch WhatsApp link: $e');
+        }
+      }
+    }
+
     // 2. Order Navigation
     String? orderCode;
     if (item.actionUrl != null && item.actionUrl!.contains('code=')) {
@@ -311,8 +345,8 @@ class _NotificationCenterSheetState extends State<NotificationCenterSheet> {
 
     switch (item.category) {
       case 'PAYOUTS':
-        icon = Icons.currency_rupee_rounded;
-        iconColor = Colors.green.shade700;
+        icon = item.actionType == 'SEND_WHATSAPP' ? Icons.receipt_long_rounded : Icons.currency_rupee_rounded;
+        iconColor = item.actionType == 'SEND_WHATSAPP' ? const Color(0xFF128C7E) : Colors.green.shade700;
         break;
       case 'ORDERS':
         icon = Icons.local_shipping_outlined;
@@ -392,7 +426,24 @@ class _NotificationCenterSheetState extends State<NotificationCenterSheet> {
                         _formatTimestamp(item.timestamp),
                         style: const TextStyle(fontSize: 9.5, color: AppTheme.textSecondary, fontWeight: FontWeight.w600),
                       ),
-                      if (item.actionType == 'APP_UPDATE')
+                      if (item.actionType == 'SEND_WHATSAPP')
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF25D366).withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: const Color(0xFF25D366)),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.chat_bubble_outline_rounded, size: 10, color: Color(0xFF128C7E)),
+                              SizedBox(width: 4),
+                              Text('Send WhatsApp Receipt →', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF128C7E))),
+                            ],
+                          ),
+                        )
+                      else if (item.actionType == 'APP_UPDATE')
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                           decoration: BoxDecoration(

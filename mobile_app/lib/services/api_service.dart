@@ -1704,6 +1704,21 @@ class ApiService {
     throw Exception(err['detail'] ?? 'Failed to send broadcast alert');
   }
 
+  /// 1-Tap Dynamic WhatsApp Receipt & Live Link (Zero Server Storage)
+  Future<Map<String, dynamic>> getWhatsAppReceipt(String saleCode) async {
+    final url = Uri.parse('${ApiConfig.baseUrl}/payments/whatsapp-receipt/$saleCode/');
+    final res = await http.get(url, headers: _headers).timeout(const Duration(seconds: 10));
+    if (res.statusCode == 200) {
+      return jsonDecode(res.body);
+    }
+    final err = safeDecode(res.body);
+    throw Exception(err['detail'] ?? 'Failed to get WhatsApp receipt data');
+  }
+
+  String getReceiptViewUrl(String saleCode) {
+    return '${ApiConfig.baseUrl}/payments/receipt-view/$saleCode/';
+  }
+
   void clearCatalogCache() {
     _cachedCMSSections = null;
     _cachedCategories = null;

@@ -133,7 +133,7 @@ class BusinessSettingSerializer(serializers.ModelSerializer):
     class Meta:
         model = BusinessSetting
         fields = [
-            'id', 'company_name', 'business_logo', 'customer_helpline', 'agent_helpline',
+            'id', 'company_name', 'business_logo', 'gst_number', 'customer_helpline', 'agent_helpline',
             'whatsapp_number', 'support_email', 'office_address', 'google_maps_url',
             'website_url', 'privacy_policy_url', 'terms_url',
             'working_hours', 'instagram_url', 'facebook_url', 'youtube_url',

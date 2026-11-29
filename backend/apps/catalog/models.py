@@ -119,9 +119,10 @@ class CMSHomeSection(models.Model):
         return f"[{self.section_type}] {self.title}"
 
 class BusinessSetting(models.Model):
-    company_name = models.CharField(max_length=150, default='Dolly Buyback Services Pvt Ltd')
+    company_name = models.CharField(max_length=150, default='ZUNO BuyBack Technologies Pvt Ltd')
     business_logo = models.TextField(blank=True, default='', help_text="Base64 encoded logo")
-    customer_helpline = models.CharField(max_length=30, default='+91 99885 52211')
+    gst_number = models.CharField(max_length=30, blank=True, default='', help_text="GSTIN / Tax ID (Optional - if blank, GST rows are omitted)")
+    customer_helpline = models.CharField(max_length=30, default='+91 90252 32453')
     agent_helpline = models.CharField(max_length=30, default='+91 99885 52211')
     whatsapp_number = models.CharField(max_length=30, default='+91 99885 52211')
     support_email = models.EmailField(default='support@dollyresell.com')

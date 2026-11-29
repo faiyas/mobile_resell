@@ -211,6 +211,43 @@ export default function NotificationCenterModal({ isOpen, onClose, onSelectOrder
                     <p className="text-[11px] text-slate-500 mt-0.5 line-clamp-2 leading-relaxed">
                       {item.message}
                     </p>
+
+                    {/* Quick 1-Click WhatsApp Receipt Dispatch for Admins */}
+                    {orderCode && (item.action_type === 'SEND_WHATSAPP' || item.category === 'PAYOUTS') && (
+                      <div className="mt-2 flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={async (e) => {
+                            e.stopPropagation();
+                            try {
+                              const res = await api.getWhatsAppReceipt(orderCode);
+                              if (res?.whatsapp_url) {
+                                window.open(res.whatsapp_url, '_blank');
+                              } else {
+                                window.open(api.getReceiptViewUrl(orderCode), '_blank');
+                              }
+                            } catch (_) {
+                              window.open(api.getReceiptViewUrl(orderCode), '_blank');
+                            }
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#25D366] hover:bg-[#1ebd59] text-white text-[10px] font-black shadow-xs transition"
+                        >
+                          <span>💬 Send WhatsApp Receipt</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            window.open(api.getReceiptViewUrl(orderCode), '_blank');
+                          }}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold transition"
+                        >
+                          <span>📄 View Invoice</span>
+                        </button>
+                      </div>
+                    )}
+
                     <div className="flex items-center justify-between mt-2 pt-1.5 border-t border-slate-100/60 text-[10px]">
                       <span className="text-slate-400">
                         {new Date(item.created_at).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
