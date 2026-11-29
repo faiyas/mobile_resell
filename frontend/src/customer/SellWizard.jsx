@@ -110,6 +110,17 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
     setVisibleModelCount(12);
   }, [modelSearch, selectedSeriesId]);
 
+  // Safeguard: auto-fetch questionnaire steps if empty when entering questionnaire
+  useEffect(() => {
+    if (currentScreen === 4 && questionSteps.length === 0) {
+      api.getConditionCategories(false, selectedBrand?.id || '').then((qSteps) => {
+        if (Array.isArray(qSteps) && qSteps.length > 0) {
+          setQuestionSteps(deduplicateSteps(qSteps));
+        }
+      }).catch(console.error);
+    }
+  }, [currentScreen, questionSteps.length, selectedBrand]);
+
   // Valuation Quote
   const [valuationResult, setValuationResult] = useState(null);
   const [valuing, setValuing] = useState(false);
@@ -1002,13 +1013,13 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                   <button
                     onClick={async () => {
                       if (selectedModel?.has_warranty === false) {
-                        setQuestionSteps(prev => prev
-                          .filter(cat => !cat.name.toLowerCase().includes('warranty'))
+                        setQuestionSteps(prev => (Array.isArray(prev) ? prev : [])
+                          .filter(cat => !String(cat?.name || '').toLowerCase().includes('warranty') && !String(cat?.name || '').toLowerCase().includes('age of'))
                           .map(cat => ({
                             ...cat,
-                            options: (cat.options || []).filter(opt => !opt.is_warranty)
+                            options: (cat?.options || []).filter(opt => !opt?.is_warranty)
                           }))
-                          .filter(cat => cat.options.length > 0)
+                          .filter(cat => (cat?.options || []).length > 0)
                         );
                       }
                       setTriageLoading(true);
@@ -1137,20 +1148,21 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                 onClick={() => {
                   const isWarrantyCat = (cat) => {
                     const n = String(cat?.name || '').toLowerCase();
-                    return n.includes('warranty') || n.includes('age of') || (cat?.options || []).some(o => o.is_warranty);
+                    return n.includes('warranty') || n.includes('age of') || (cat?.options || []).some(o => o?.is_warranty);
                   };
-                  const hasWarrantyQ = triageQuestions.some(q => String(q.code || '').toUpperCase().includes('WARRANTY'));
+                  const hasWarrantyQ = triageQuestions.some(q => String(q?.code || '').toUpperCase().includes('WARRANTY'));
                   const allowWarranty = selectedModel?.has_warranty !== false && (!hasWarrantyQ || triageAnswers['VALID_WARRANTY'] === 'YES');
 
                   setQuestionSteps(prev => {
+                    const safePrev = Array.isArray(prev) ? prev : [];
                     if (!allowWarranty) {
-                      return prev
+                      return safePrev
                         .filter(cat => !isWarrantyCat(cat))
-                        .map(cat => ({ ...cat, options: (cat.options || []).filter(o => !o.is_warranty) }))
-                        .filter(cat => cat.options.length > 0);
+                        .map(cat => ({ ...cat, options: (cat?.options || []).filter(o => !o?.is_warranty) }))
+                        .filter(cat => (cat?.options || []).length > 0);
                     }
-                    const nonWarranty = prev.filter(cat => !isWarrantyCat(cat));
-                    const warranty = prev.filter(cat => isWarrantyCat(cat));
+                    const nonWarranty = safePrev.filter(cat => !isWarrantyCat(cat));
+                    const warranty = safePrev.filter(cat => isWarrantyCat(cat));
                     return [...nonWarranty, ...warranty];
                   });
                   // Proceed to cosmetic defect questionnaire
@@ -1167,14 +1179,34 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
       )}
 
       {/* ================= SCREEN 4: DYNAMIC QUESTIONNAIRE (STEPS 2-10) ================= */}
-      {currentScreen === 4 && questionSteps.length > 0 && (
-        <div className="space-y-5 animate-fade-in max-w-3xl mx-auto">
-          {(() => {
-            const currentCat = questionSteps[questionStepIndex];
-            if (!currentCat) return null;
+      {currentScreen === 4 && (
+        questionSteps.length === 0 ? (
+          <div className="glass-panel rounded-3xl p-8 max-w-xl mx-auto text-center space-y-4">
+            <div className="w-12 h-12 rounded-full bg-[#F2FCE2] text-[#65A30D] flex items-center justify-center mx-auto border border-[#65A30D]/20 animate-spin">
+              <Clock className="w-6 h-6" />
+            </div>
+            <h4 className="font-black text-sm text-[#111315]">Loading Evaluation Questions...</h4>
+            <p className="text-xs text-[#64748B]">Preparing the condition checklist for your device.</p>
+            <button
+              onClick={async () => {
+                try {
+                  const qSteps = await api.getConditionCategories();
+                  setQuestionSteps(deduplicateSteps(qSteps));
+                } catch (_) {}
+              }}
+              className="text-xs font-bold text-[#65A30D] underline hover:text-[#111315]"
+            >
+              Tap here if it does not load automatically
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-5 animate-fade-in max-w-3xl mx-auto">
+            {(() => {
+              const currentCat = questionSteps[questionStepIndex] || questionSteps[0];
+              if (!currentCat) return null;
 
-            return (
-              <div className="glass-panel rounded-3xl p-5 sm:p-7 shadow-sm space-y-5">
+              return (
+                <div className="glass-panel rounded-3xl p-5 sm:p-7 shadow-sm space-y-5">
 
                 {/* Step indicator header */}
                 <div className="flex items-center justify-between border-b border-white/80 pb-3">
@@ -1268,23 +1300,25 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                 <div className="glass-card p-4 rounded-2xl border border-white mt-4">
                   <div className="flex items-center gap-2 mb-2">
                     <FileText className="w-4 h-4 text-[#65A30D]" />
-                    <span className="text-xs font-black text-[#111315]">Other {currentCat.name} Issue or Detail (Optional):</span>
+                    <span className="text-xs font-black text-[#111315]">Other {currentCat?.name || 'Condition'} Issue or Detail (Optional):</span>
                   </div>
                   <textarea
                     rows={2}
-                    value={stepCustomNotes[currentCat.name] || ''}
+                    value={stepCustomNotes[currentCat?.name || ''] || ''}
                     onChange={(e) => {
                       const val = e.target.value;
-                      setStepCustomNotes(prev => ({ ...prev, [currentCat.name]: val }));
+                      if (currentCat?.name) {
+                        setStepCustomNotes(prev => ({ ...prev, [currentCat.name]: val }));
+                      }
                     }}
-                    placeholder={`Describe any other minor defect or remark for ${currentCat.name.toLowerCase()}...`}
+                    placeholder={`Describe any other minor defect or remark for ${String(currentCat?.name || 'this step').toLowerCase()}...`}
                     className="w-full text-xs p-3 rounded-xl border border-slate-200 bg-white/90 focus:outline-none focus:ring-2 focus:ring-[#65A30D]/40 placeholder:text-slate-400"
                   />
                 </div>
 
                 {/* Smart Warning Banner if Invoice Bill not selected in accessories step */}
-                {currentCat.options?.some(o => o.code.toLowerCase().includes('bill')) &&
-                  !selectedOptionCodes.some(c => c.toLowerCase().includes('bill')) && (
+                {currentCat?.options?.some(o => String(o?.code || '').toLowerCase().includes('bill')) &&
+                  !selectedOptionCodes.some(c => String(c || '').toLowerCase().includes('bill')) && (
                     <div className="bg-[#FFFBEB] border border-[#F59E0B]/40 rounded-2xl p-3 flex items-center gap-2 text-xs text-[#92400E]">
                       <AlertTriangle className="w-4 h-4 text-[#F59E0B] shrink-0" />
                       <span>Invoice Bill not selected. Warranty is set to &quot;No Warranty / Expired&quot;.</span>

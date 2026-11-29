@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
+import ErrorBoundary from './components/ErrorBoundary.jsx'
 
 // Production-only DevTools & source inspection deterrent (keeps localhost dev unrestricted)
 const isLocalHost = ['localhost', '127.0.0.1'].includes(window.location.hostname)
@@ -28,6 +29,8 @@ if (import.meta.env.PROD && !isLocalHost) {
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 )
