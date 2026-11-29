@@ -182,7 +182,8 @@ def send_ninzasms_otp(phone: str, otp_code: str = None, sender_id: str = None) -
         except Exception:
             data = {'raw': r.text}
 
-        if r.status_code in (200, 201):
+        is_success = (r.status_code in (200, 201, 202)) or (isinstance(data, dict) and data.get('success') is True)
+        if is_success:
             if isinstance(data, dict) and (data.get('status') == 'error' or data.get('success') is False):
                 err = data.get('message') or data.get('detail') or 'NizoraSMS dispatch failed'
                 return {'success': False, 'detail': f'NizoraSMS error: {err}'}
@@ -193,7 +194,7 @@ def send_ninzasms_otp(phone: str, otp_code: str = None, sender_id: str = None) -
                 'phone': clean_phone,
                 'otp_code': otp_code,
                 'gateway_response': data,
-                'message': f'Test OTP {otp_code} dispatched to +91 {clean_phone} via NizoraSMS.'
+                'message': f'Test OTP {otp_code} sent successfully to +91 {clean_phone}!'
             }
         else:
             err_msg = ''

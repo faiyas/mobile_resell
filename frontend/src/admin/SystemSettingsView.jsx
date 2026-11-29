@@ -147,7 +147,7 @@ export default function SystemSettingsView({ mode = 'settings' }) {
       });
       setDevMsg({
         type: 'success',
-        text: `✅ ${res.message || 'Test OTP dispatched successfully!'} (Generated Code: ${res.otp_code})`,
+        text: `✓ ${res.message || 'Test OTP sent successfully!'}`,
       });
     } catch (err) {
       setDevMsg({ type: 'error', text: err.message || 'Failed to send Test OTP SMS.' });
