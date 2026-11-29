@@ -13,8 +13,7 @@ import {
   ArrowRight, CheckCircle2, Lock, Search, UserCheck, User, ShieldAlert, LogOut, Clock 
 } from 'lucide-react';
 
-const ADMIN_IDLE_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes for Admin / Super Admin
-const USER_IDLE_TIMEOUT_MS = 30 * 60 * 1000;  // 30 minutes for Agents & Customers
+const ADMIN_IDLE_TIMEOUT_MS = 20 * 60 * 1000; // 20 minutes for Admin / Super Admin (Web only)
 const IDLE_WARNING_WINDOW_MS = 60 * 1000;     // Show 60-second countdown before auto-logout
 const LAST_ACTIVITY_KEY = 'recell_last_activity';
 
@@ -89,7 +88,15 @@ export default function App() {
 
     const role = (currentUser.role || '').toUpperCase();
     const isAdminUser = role === 'ADMIN' || role === 'SUPER_ADMIN';
-    const timeoutMs = isAdminUser ? ADMIN_IDLE_TIMEOUT_MS : USER_IDLE_TIMEOUT_MS;
+
+    // Requirement: Inactivity logout is ONLY for Web Admin (20 minutes).
+    // Customers and Agents stay logged in forever without auto-logout.
+    if (!isAdminUser) {
+      setIdleSecondsLeft(null);
+      return;
+    }
+
+    const timeoutMs = ADMIN_IDLE_TIMEOUT_MS;
 
     // Initialize activity timestamp on login / mount if missing
     if (!localStorage.getItem(LAST_ACTIVITY_KEY)) {
@@ -419,7 +426,7 @@ export default function App() {
       {sessionExpiredNotice && !currentUser && (
         <div className="fixed top-20 right-4 z-[9998] bg-amber-50 border border-amber-300 text-amber-900 px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold flex items-center gap-2">
           <Clock className="w-4 h-4 text-amber-600 shrink-0" />
-          <span>You were logged out due to inactivity.</span>
+          <span>Admin session timed out after 20 minutes of inactivity.</span>
           <button
             type="button"
             onClick={() => setSessionExpiredNotice(false)}

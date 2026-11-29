@@ -1214,8 +1214,130 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _buildZunoCatalogueSkeleton() {
+    return Column(
+      children: [
+        const Text(
+          'EXCLUSIVELY',
+          style: TextStyle(
+            color: AppTheme.primaryGreen,
+            fontWeight: FontWeight.w900,
+            fontSize: 12,
+            letterSpacing: 2.0,
+          ),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'From Phones to Consoles, Sell It All on ZUNO!',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w900,
+            color: AppTheme.carbonDark,
+            letterSpacing: -0.3,
+          ),
+        ),
+        const SizedBox(height: 16),
+        // Pulsing ZUNO Brand Loader Banner
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: AppTheme.primaryGreen.withValues(alpha: 0.25), width: 1.5),
+            boxShadow: [
+              BoxShadow(
+                color: AppTheme.primaryGreen.withValues(alpha: 0.08),
+                blurRadius: 18,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Column(
+            children: [
+              const RecellBrandLoader(
+                size: 56,
+                message: 'Loading Device Catalogue...',
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Fetching verified categories & live valuation rates',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        // 2x2 Shimmer Skeleton Cards Placeholder
+        GridView.builder(
+          padding: EdgeInsets.zero,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: 0.98,
+          ),
+          itemCount: 4,
+          itemBuilder: (context, idx) {
+            return Container(
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.8),
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: AppTheme.border.withValues(alpha: 0.6)),
+              ),
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: AppTheme.lightGreen.withValues(alpha: 0.7),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 80,
+                        height: 14,
+                        decoration: BoxDecoration(
+                          color: AppTheme.canvas,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Container(
+                        width: 50,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: AppTheme.canvas,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
   Widget _buildBigCategoryGrid() {
-    if (_categories.isEmpty) return const SizedBox.shrink();
+    if (_categories.isEmpty) return _buildZunoCatalogueSkeleton();
 
     return Column(
       children: [

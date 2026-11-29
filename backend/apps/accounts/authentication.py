@@ -9,7 +9,8 @@ def generate_jwt_token(user):
         'user_id': user.id,
         'email': user.email,
         'role': user.role,
-        'exp': datetime.datetime.utcnow() + datetime.timedelta(days=7),
+        # Long-lived token (10 years) for permanent login on mobile & customer/agent web sessions
+        'exp': datetime.datetime.utcnow() + datetime.timedelta(days=3650),
         'iat': datetime.datetime.utcnow(),
     }
     return jwt.encode(payload, settings.SECRET_KEY, algorithm='HS256')

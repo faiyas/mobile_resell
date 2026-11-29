@@ -48,6 +48,7 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
 
   // Dynamic DB Lists
   const [categories, setCategories] = useState([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [brands, setBrands] = useState([]);
   const [brandsLoading, setBrandsLoading] = useState(true);
   const [seriesList, setSeriesList] = useState([]);
@@ -296,6 +297,7 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
 
   const loadInitialData = async () => {
     try {
+      setCategoriesLoading(true);
       setBrandsLoading(true);
       // 1. Fetch Categories, Initial Brands, and Hero CMS simultaneously (0ms when cached)
       const [cats, initialBrands, cmsData] = await Promise.all([
@@ -304,6 +306,7 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
         api.getCMSSections().catch(() => []),
       ]);
       setCategories(cats);
+      setCategoriesLoading(false);
       if (Array.isArray(initialBrands) && initialBrands.length > 0) {
         setBrands(initialBrands);
       }
@@ -328,6 +331,7 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
       }).catch(() => {});
     } catch (err) {
       console.error("Initial load failed:", err);
+      setCategoriesLoading(false);
       setBrandsLoading(false);
     }
   };
@@ -645,27 +649,35 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
       })()}
 
       {/* ================= 2. CATEGORY PILLS BAR ================= */}
-      <div className="glass-panel rounded-2xl p-2 flex items-center gap-2 overflow-x-auto scrollbar-none shadow-sm">
-        {categories.map((cat) => {
-          const isSelected = selectedCategory?.id === cat.id;
-          return (
-            <button
-              key={cat.id}
-              onClick={() => {
-                handleSelectCategory(cat);
-                setCurrentScreen(2);
-              }}
-              className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition shrink-0 flex items-center gap-2 ${isSelected
-                  ? 'bg-[#65A30D] text-white shadow-md shadow-[#65A30D]/25'
-                  : 'text-[#111315] hover:bg-white/60 hover:text-[#65A30D]'
-                }`}
-            >
-              <span>{cat.name === 'Mobile' ? '📱' : cat.name === 'Tablet' ? '📟' : cat.name === 'Laptop' ? '💻' : cat.name === 'Smartwatch' ? '⌚' : '🔌'}</span>
-              <span>Sell {cat.name}</span>
-            </button>
-          );
-        })}
-      </div>
+      {categoriesLoading || categories.length === 0 ? (
+        <div className="glass-panel rounded-2xl p-2 flex items-center gap-2 overflow-x-auto scrollbar-none shadow-sm animate-pulse">
+          {[1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="h-9 w-28 bg-slate-200/70 rounded-xl shrink-0" />
+          ))}
+        </div>
+      ) : (
+        <div className="glass-panel rounded-2xl p-2 flex items-center gap-2 overflow-x-auto scrollbar-none shadow-sm">
+          {categories.map((cat) => {
+            const isSelected = selectedCategory?.id === cat.id;
+            return (
+              <button
+                key={cat.id}
+                onClick={() => {
+                  handleSelectCategory(cat);
+                  setCurrentScreen(2);
+                }}
+                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-black transition shrink-0 flex items-center gap-2 ${isSelected
+                    ? 'bg-[#65A30D] text-white shadow-md shadow-[#65A30D]/25'
+                    : 'text-[#111315] hover:bg-white/60 hover:text-[#65A30D]'
+                  }`}
+              >
+                <span>{cat.name === 'Mobile' ? '📱' : cat.name === 'Tablet' ? '📟' : cat.name === 'Laptop' ? '💻' : cat.name === 'Smartwatch' ? '⌚' : '🔌'}</span>
+                <span>Sell {cat.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* ================= SCREEN 1: CATEGORY SELECTION ================= */}
       {currentScreen === 1 && (
@@ -679,33 +691,79 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
             <p className="text-xs text-[#64748B]">Choose a device category to get started with instant doorstep valuation</p>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 pt-2">
-            {categories.map((cat) => (
-              <div
-                key={cat.id}
-                onClick={() => {
-                  handleSelectCategory(cat);
-                  setCurrentScreen(2);
-                }}
-                className="cursor-pointer glass-card glass-card-hover rounded-3xl p-5 text-center transition flex flex-col items-center justify-between min-h-[170px] group"
-              >
-                <div className="w-14 h-14 rounded-2xl bg-[#F2FCE2] text-[#65A30D] flex items-center justify-center text-2xl group-hover:scale-110 transition-transform border border-[#65A30D]/20 overflow-hidden p-1.5">
-                  {cat.image_base64 ? (
-                    <img src={formatImageSrc(cat.image_base64)} alt={cat.name} className="w-full h-full object-contain" />
-                  ) : (
-                    <span>{cat.name === 'Mobile' ? '📱' : cat.name === 'Tablet' ? '📟' : cat.name === 'Laptop' ? '💻' : cat.name === 'Smartwatch' ? '⌚' : cat.name === 'Dead Phone' ? '⚠️' : '🔌'}</span>
-                  )}
+          {categoriesLoading || categories.length === 0 ? (
+            <div className="py-8 flex flex-col items-center justify-center space-y-6">
+              {/* Pulsing ZUNO Logo Loader */}
+              <div className="relative flex items-center justify-center">
+                <div className="absolute w-24 h-24 rounded-3xl bg-lime-400/20 animate-ping opacity-40 pointer-events-none" />
+                <div className="w-20 h-20 rounded-3xl bg-white shadow-xl shadow-lime-500/10 border-2 border-[#65A30D]/30 flex items-center justify-center p-3 relative z-10">
+                  <img
+                    src="/zuno_logo.png"
+                    alt="ZUNO"
+                    className="w-full h-full object-contain animate-pulse"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                      if (e.currentTarget.nextSibling) e.currentTarget.nextSibling.style.display = 'block';
+                    }}
+                  />
+                  <span className="hidden font-black text-lime-600 text-lg">ZUNO</span>
                 </div>
-                <div>
-                  <h4 className="font-black text-[#111315] text-base group-hover:text-[#65A30D] transition">{cat.name}</h4>
-                  <p className="text-[11px] text-[#64748B] mt-0.5">{cat.subtitle || `Sell your ${cat.name.toLowerCase()}`}</p>
-                </div>
-                <span className="text-[11px] font-bold text-[#65A30D] flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-                  Select <ChevronRight className="w-3.5 h-3.5" />
-                </span>
               </div>
-            ))}
-          </div>
+
+              <div className="text-center space-y-1">
+                <p className="text-sm font-black text-slate-800 tracking-wide flex items-center justify-center gap-2">
+                  <span className="inline-block w-2 h-2 rounded-full bg-[#65A30D] animate-ping" />
+                  Loading Device Catalogue...
+                </p>
+                <p className="text-xs text-slate-400">Fetching verified categories and live valuation rates</p>
+              </div>
+
+              {/* Shimmer Placeholder Skeleton Grid */}
+              <div className="w-full grid grid-cols-2 sm:grid-cols-3 gap-3.5 pt-2">
+                {[1, 2, 3, 4, 5, 6].map((idx) => (
+                  <div
+                    key={idx}
+                    className="glass-card rounded-3xl p-5 flex flex-col items-center justify-between min-h-[170px] border border-slate-100 bg-white/60 animate-pulse"
+                  >
+                    <div className="w-14 h-14 rounded-2xl bg-slate-200/70" />
+                    <div className="w-full space-y-2 flex flex-col items-center my-3">
+                      <div className="h-4 bg-slate-200/80 rounded-md w-24" />
+                      <div className="h-2.5 bg-slate-100 rounded-md w-32" />
+                    </div>
+                    <div className="h-3 bg-slate-200/60 rounded-md w-14" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 pt-2">
+              {categories.map((cat) => (
+                <div
+                  key={cat.id}
+                  onClick={() => {
+                    handleSelectCategory(cat);
+                    setCurrentScreen(2);
+                  }}
+                  className="cursor-pointer glass-card glass-card-hover rounded-3xl p-5 text-center transition flex flex-col items-center justify-between min-h-[170px] group"
+                >
+                  <div className="w-14 h-14 rounded-2xl bg-[#F2FCE2] text-[#65A30D] flex items-center justify-center text-2xl group-hover:scale-110 transition-transform border border-[#65A30D]/20 overflow-hidden p-1.5">
+                    {cat.image_base64 ? (
+                      <img src={formatImageSrc(cat.image_base64)} alt={cat.name} className="w-full h-full object-contain" />
+                    ) : (
+                      <span>{cat.name === 'Mobile' ? '📱' : cat.name === 'Tablet' ? '📟' : cat.name === 'Laptop' ? '💻' : cat.name === 'Smartwatch' ? '⌚' : cat.name === 'Dead Phone' ? '⚠️' : '🔌'}</span>
+                    )}
+                  </div>
+                  <div>
+                    <h4 className="font-black text-[#111315] text-base group-hover:text-[#65A30D] transition">{cat.name}</h4>
+                    <p className="text-[11px] text-[#64748B] mt-0.5">{cat.subtitle || `Sell your ${cat.name.toLowerCase()}`}</p>
+                  </div>
+                  <span className="text-[11px] font-bold text-[#65A30D] flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                    Select <ChevronRight className="w-3.5 h-3.5" />
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
