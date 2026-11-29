@@ -156,17 +156,23 @@ def send_ninzasms_otp(phone: str, otp_code: str = None, sender_id: str = None) -
 
     template_id = str(sender_id if (sender_id is not None and str(sender_id).strip() != '') else creds.get('sender_id') or 'default').strip() or 'default'
 
+    import time
+    import uuid
+    idempotency_key = f"zuno_{clean_phone}_{int(time.time())}_{uuid.uuid4().hex[:8]}"
+
     url = 'https://nizorasms.com/api/v1/otp/send'
     headers = {
         'Authorization': f'Bearer {api_key}',
         'x-api-key': api_key,
         'Content-Type': 'application/json',
+        'Idempotency-Key': idempotency_key,
         'User-Agent': 'ZUNO-BuyBack-Server/1.0',
     }
     payload = {
         'mobile': clean_phone,
         'otp': otp_code,
         'template_id': template_id,
+        'reference_id': idempotency_key,
     }
 
     try:
