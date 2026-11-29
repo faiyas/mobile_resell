@@ -1,4 +1,5 @@
 import io
+import html
 import datetime
 from django.shortcuts import get_object_or_404
 from django.http import HttpResponse
@@ -107,15 +108,15 @@ def get_invoice_context(sale_code):
         'invoice_date': date_str,
         'company_name': getattr(biz, 'company_name', 'ZUNO BuyBack') or 'ZUNO BuyBack',
         'helpline': getattr(biz, 'customer_helpline', '+91 90252 32453') or '+91 90252 32453',
-        'gst_number': gst_num,
+        'gst_number': html.escape(gst_num),
         'has_gst': has_gst,
-        'customer_name': sale.customer_name or 'Valued Customer',
-        'customer_phone': sale.customer_phone or '-',
-        'customer_email': sale.customer_email or '',
-        'payment_mode': pay_mode,
-        'utr_number': utr_no,
-        'device_desc': dev_desc,
-        'imei_number': imei_str,
+        'customer_name': html.escape(sale.customer_name or 'Valued Customer'),
+        'customer_phone': html.escape(sale.customer_phone or '-'),
+        'customer_email': html.escape(sale.customer_email or ''),
+        'payment_mode': html.escape(pay_mode),
+        'utr_number': html.escape(utr_no),
+        'device_desc': html.escape(dev_desc),
+        'imei_number': html.escape(imei_str),
         'rate': f"{amount:,.2f}",
         'amount': f"{amount:,.2f}",
         'total': f"{amount:,.2f}",
@@ -131,18 +132,24 @@ def get_invoice_context(sale_code):
 
 def render_invoice_html(ctx):
     """Renders the pixel-perfect invoice layout matching the user's uploaded sample."""
-    gst_header_html = f'<div style="font-size: 13px; font-weight: bold; color: #1e293b; margin-top: 3px;">GSTIN: {ctx["gst_number"]}</div>' if ctx['has_gst'] else ''
+    # Sanitize inputs to prevent XSS injection attacks
+    s_ctx = {
+        k: (html.escape(str(v)) if isinstance(v, str) and k not in ('amount_words',) else v)
+        for k, v in ctx.items()
+    }
+
+    gst_header_html = f'<div style="font-size: 13px; font-weight: bold; color: #1e293b; margin-top: 3px;">GSTIN: {s_ctx["gst_number"]}</div>' if s_ctx['has_gst'] else ''
 
     gst_rows_html = ""
-    if ctx['has_gst']:
+    if s_ctx['has_gst']:
         gst_rows_html = f"""
         <tr>
-          <td colspan="2" style="border: 1px solid #111; padding: 6px 12px; font-weight: bold; font-size: 12px;">ADD : CGST @ {ctx['cgst_rate']}%</td>
-          <td colspan="2" style="border: 1px solid #111; padding: 6px 12px; text-align: right; font-weight: bold; font-size: 12px;">{ctx['cgst_amount']}</td>
+          <td colspan="2" style="border: 1px solid #111; padding: 6px 12px; font-weight: bold; font-size: 12px;">ADD : CGST @ {s_ctx['cgst_rate']}%</td>
+          <td colspan="2" style="border: 1px solid #111; padding: 6px 12px; text-align: right; font-weight: bold; font-size: 12px;">{s_ctx['cgst_amount']}</td>
         </tr>
         <tr>
-          <td colspan="2" style="border: 1px solid #111; padding: 6px 12px; font-weight: bold; font-size: 12px;">ADD : SGST @ {ctx['sgst_rate']}%</td>
-          <td colspan="2" style="border: 1px solid #111; padding: 6px 12px; text-align: right; font-weight: bold; font-size: 12px;">{ctx['sgst_amount']}</td>
+          <td colspan="2" style="border: 1px solid #111; padding: 6px 12px; font-weight: bold; font-size: 12px;">ADD : SGST @ {s_ctx['sgst_rate']}%</td>
+          <td colspan="2" style="border: 1px solid #111; padding: 6px 12px; text-align: right; font-weight: bold; font-size: 12px;">{s_ctx['sgst_amount']}</td>
         </tr>
         """
 

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../config/theme.dart';
 import '../../models/models.dart';
+import '../../services/api_service.dart';
 import '../../utils/image_helper.dart';
 import '../../widgets/glass_container.dart';
 
@@ -212,22 +214,84 @@ class _AdminPayoutHistoryViewState extends State<AdminPayoutHistoryView> {
 
                       const SizedBox(height: 10),
 
-                      // Action - View Receipt Modal Button
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(120, 34),
-                            side: BorderSide(color: AppTheme.primaryGreen.withValues(alpha: 0.4)),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      const SizedBox(height: 12),
+
+                      // Actions Row: Voucher, View Bill, Share Bill
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(80, 32),
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              side: BorderSide(color: Colors.grey.shade300),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            ),
+                            icon: const Icon(Icons.receipt_outlined, size: 12, color: AppTheme.textSecondary),
+                            label: const Text(
+                              'Voucher',
+                              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.textSecondary),
+                            ),
+                            onPressed: () => _showDigitalReceipt(context, order),
                           ),
-                          icon: const Icon(Icons.receipt_outlined, size: 14, color: AppTheme.primaryGreen),
-                          label: const Text(
-                            'View Digital Receipt',
-                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.primaryGreen),
+                          const SizedBox(width: 6),
+                          ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              minimumSize: const Size(85, 32),
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              backgroundColor: const Color(0xFF0E3255),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              elevation: 0,
+                            ),
+                            icon: const Icon(Icons.description_outlined, size: 12, color: Colors.white),
+                            label: const Text(
+                              'View Bill',
+                              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.white),
+                            ),
+                            onPressed: () async {
+                              final billUrl = ApiService().getReceiptViewUrl(order.saleCode);
+                              final uri = Uri.parse(billUrl);
+                              if (await canLaunchUrl(uri)) {
+                                await launchUrl(uri, mode: LaunchMode.externalApplication);
+                              }
+                            },
                           ),
-                          onPressed: () => _showDigitalReceipt(context, order),
-                        ),
+                          const SizedBox(width: 6),
+                          ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              minimumSize: const Size(90, 32),
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              backgroundColor: const Color(0xFF25D366),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              elevation: 0,
+                            ),
+                            icon: const Icon(Icons.chat_bubble_outline_rounded, size: 12, color: Colors.white),
+                            label: const Text(
+                              'Share Bill',
+                              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.white),
+                            ),
+                            onPressed: () async {
+                              try {
+                                final data = await ApiService().getWhatsAppReceipt(order.saleCode);
+                                final waUrl = data['whatsapp_url']?.toString();
+                                if (waUrl != null && waUrl.isNotEmpty) {
+                                  final uri = Uri.parse(waUrl);
+                                  if (await canLaunchUrl(uri)) {
+                                    await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                    return;
+                                  }
+                                }
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open WhatsApp')));
+                                }
+                              } catch (e) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Share error: $e')));
+                                }
+                              }
+                            },
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -272,7 +336,7 @@ class _AdminPayoutHistoryViewState extends State<AdminPayoutHistoryView> {
               ),
               const SizedBox(height: 2),
               const Text(
-                'Dolly Buyback India Pvt Ltd',
+                'ZUNO BuyBack Services',
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: AppTheme.textPrimary),
               ),
               const SizedBox(height: 14),
@@ -345,15 +409,67 @@ class _AdminPayoutHistoryViewState extends State<AdminPayoutHistoryView> {
               ),
               const SizedBox(height: 18),
 
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF0E3255),
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        elevation: 0,
+                      ),
+                      icon: const Icon(Icons.description_outlined, size: 14),
+                      label: const Text('View Bill', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                      onPressed: () async {
+                        final billUrl = ApiService().getReceiptViewUrl(order.saleCode);
+                        final uri = Uri.parse(billUrl);
+                        if (await canLaunchUrl(uri)) {
+                          await launchUrl(uri, mode: LaunchMode.externalApplication);
+                        }
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF25D366),
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        elevation: 0,
+                      ),
+                      icon: const Icon(Icons.chat_bubble_outline_rounded, size: 14),
+                      label: const Text('Share Bill', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                      onPressed: () async {
+                        try {
+                          final data = await ApiService().getWhatsAppReceipt(order.saleCode);
+                          final waUrl = data['whatsapp_url']?.toString();
+                          if (waUrl != null && waUrl.isNotEmpty) {
+                            final uri = Uri.parse(waUrl);
+                            if (await canLaunchUrl(uri)) {
+                              await launchUrl(uri, mode: LaunchMode.externalApplication);
+                            }
+                          }
+                        } catch (_) {}
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+
               SizedBox(
                 width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.primaryGreen,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    side: BorderSide(color: Colors.grey.shade300),
                   ),
                   onPressed: () => Navigator.pop(ctx),
-                  child: const Text('Close Receipt', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  child: const Text('Close Voucher', style: TextStyle(color: AppTheme.textSecondary, fontWeight: FontWeight.bold, fontSize: 11)),
                 ),
               ),
             ],

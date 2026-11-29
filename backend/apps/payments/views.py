@@ -9,6 +9,7 @@ from django.shortcuts import get_object_or_404
 from .models import Payment
 from .serializers import PaymentRecordSerializer, PaymentDetailSerializer, PaymentListSerializer
 from apps.sales.models import PhoneSale
+from apps.catalog.models import BusinessSetting
 
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
@@ -256,6 +257,10 @@ def payment_receipt_view(request, sale_code):
     ist = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
     paid_at_ist = payment.paid_at.astimezone(ist) if payment.paid_at else None
 
+    # Retrieve GST number if configured (strictly omit if not set)
+    biz_settings = BusinessSetting.get_settings()
+    configured_gst = (getattr(biz_settings, 'gst_number', '') or '').strip()
+
     return Response({
         'receipt_number': f"REC-{payment.id:06d}",
         'sale_code': sale.sale_code,
@@ -268,6 +273,7 @@ def payment_receipt_view(request, sale_code):
         'payout_amount': float(payment.amount),
         'payment_method': payment.get_payment_method_display(),
         'utr_number': payment.utr_number,
+        'gst_number': configured_gst,
         'beneficiary': {
             'name': payment.beneficiary_name,
             'upi_id': payment.beneficiary_upi_id,
@@ -283,11 +289,28 @@ def payment_receipt_view(request, sale_code):
 @permission_classes([AllowAny])
 def receipt_html_view(request, sale_code):
     """Dynamic, on-the-fly generated tax invoice (0 MB server disk storage)"""
-    from django.http import HttpResponse
+    import re
+    from django.http import HttpResponse, Http404
+
+    # Strict input validation for alphanumeric sale_code to prevent injection/traversal
+    cleaned_code = str(sale_code).strip()
+    if not re.match(r'^[A-Za-z0-9\-]+$', cleaned_code):
+        return HttpResponse("Invalid receipt reference", status=400)
+
     from .invoice_generator import get_invoice_context, render_invoice_html
-    ctx = get_invoice_context(sale_code)
+    try:
+        ctx = get_invoice_context(cleaned_code)
+    except Exception:
+        raise Http404("Tax Invoice not found or payment pending.")
+
     html = render_invoice_html(ctx)
-    return HttpResponse(html, content_type='text/html; charset=utf-8')
+    response = HttpResponse(html, content_type='text/html; charset=utf-8')
+    # Production security headers
+    response['X-Content-Type-Options'] = 'nosniff'
+    response['X-Frame-Options'] = 'SAMEORIGIN'
+    response['Referrer-Policy'] = 'strict-origin-when-cross-origin'
+    response['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+    return response
 
 
 @api_view(['GET'])

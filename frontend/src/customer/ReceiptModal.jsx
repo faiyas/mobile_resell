@@ -1,14 +1,40 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Printer, ShieldCheck, CheckCircle2, Smartphone, Download, ExternalLink } from 'lucide-react';
+import { X, Printer, ShieldCheck, CheckCircle2, Smartphone, Download, ExternalLink, MessageSquare, FileText } from 'lucide-react';
 import ImageZoomModal from '../components/ImageZoomModal';
+import api from '../services/api';
 
 export default function ReceiptModal({ receiptData, onClose }) {
   const [zoomOpen, setZoomOpen] = useState(false);
+  const [sharingWa, setSharingWa] = useState(false);
+
   if (!receiptData) return null;
 
   const handlePrint = () => {
     window.print();
+  };
+
+  const handleViewBill = () => {
+    if (!receiptData.sale_code) return;
+    const url = api.getReceiptViewUrl(receiptData.sale_code);
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
+  const handleShareWhatsApp = async () => {
+    if (!receiptData.sale_code) return;
+    try {
+      setSharingWa(true);
+      const res = await api.getWhatsAppReceipt(receiptData.sale_code);
+      if (res && res.whatsapp_url) {
+        window.open(res.whatsapp_url, '_blank', 'noopener,noreferrer');
+      } else {
+        alert('Could not generate WhatsApp receipt link.');
+      }
+    } catch (err) {
+      alert(err.message || 'Failed to share receipt via WhatsApp.');
+    } finally {
+      setSharingWa(false);
+    }
   };
 
   return createPortal(
@@ -16,21 +42,36 @@ export default function ReceiptModal({ receiptData, onClose }) {
       <div className="bg-white rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden border border-slate-200 max-h-[92vh] flex flex-col">
         
         {/* Modal Top Bar */}
-        <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between print:hidden">
+        <div className="bg-slate-900 text-white px-4 sm:px-6 py-3.5 flex items-center justify-between print:hidden">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="w-5 h-5 text-emerald-400" />
-            <h3 className="font-bold text-sm">Official Handover & Payment Voucher</h3>
+            <h3 className="font-bold text-xs sm:text-sm">Official Handover & Payment Voucher</h3>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <button
+              onClick={handleViewBill}
+              className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 transition shadow-sm active:scale-95"
+              title="View Official Dynamic Tax Invoice"
+            >
+              <FileText className="w-3.5 h-3.5" /> <span className="hidden sm:inline">View</span> Bill
+            </button>
+            <button
+              onClick={handleShareWhatsApp}
+              disabled={sharingWa}
+              className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition shadow-sm disabled:opacity-50 active:scale-95"
+              title="Share Bill via WhatsApp"
+            >
+              <MessageSquare className="w-3.5 h-3.5" /> <span className="hidden sm:inline">{sharingWa ? 'Sharing...' : 'Share'}</span> Bill
+            </button>
             <button
               onClick={handlePrint}
-              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition"
+              className="px-2 sm:px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1 transition"
             >
-              <Printer className="w-4 h-4" /> Print / Save PDF
+              <Printer className="w-3.5 h-3.5" /> <span className="hidden sm:inline">Print</span>
             </button>
             <button
               onClick={onClose}
-              className="p-1 rounded-lg text-slate-400 hover:text-white transition"
+              className="p-1 rounded-lg text-slate-400 hover:text-white transition ml-1"
             >
               <X className="w-5 h-5" />
             </button>
@@ -47,8 +88,10 @@ export default function ReceiptModal({ receiptData, onClose }) {
                 <img src="/zuno_logo.png" alt="ZUNO BuyBack" className="h-7 sm:h-8 object-contain" onError={(e) => { e.currentTarget.src = '/dolly_logo.png'; }} />
                 <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded">VERIFIED BUYBACK</span>
               </div>
-              <p className="text-[11px] sm:text-xs text-slate-500 mt-1">ZUNO BuyBack Services · 1103 TechStudios</p>
-              <p className="text-[11px] sm:text-xs text-slate-500">GSTIN: 29AAAAA0000A1Z5 · Bengaluru, KA</p>
+              <p className="text-[11px] sm:text-xs text-slate-600 font-semibold mt-1">ZUNO BuyBack Services</p>
+              {receiptData.gst_number && receiptData.gst_number.trim().length > 0 ? (
+                <p className="text-[11px] sm:text-xs text-slate-500 font-mono mt-0.5">GSTIN: {receiptData.gst_number.trim()}</p>
+              ) : null}
             </div>
             <div className="text-left sm:text-right bg-slate-50 sm:bg-transparent p-2.5 sm:p-0 rounded-lg">
               <span className="text-[10px] sm:text-xs font-bold text-slate-400 uppercase">Receipt No.</span>
@@ -145,10 +188,32 @@ export default function ReceiptModal({ receiptData, onClose }) {
           <div className="text-[11px] text-slate-500 border-t border-slate-200 pt-3 space-y-1">
             <p className="font-semibold text-slate-700">Legal Ownership Transfer Declaration:</p>
             <p>
-              The seller hereby confirms full legal ownership of the device described above, confirms that the device is free from financial liens, lost/stolen reports, and iCloud/Google locks, and transfers ownership to ReCell Buyback Services upon receipt of payment. Authorized data wipe procedure commenced.
+              The seller hereby confirms full legal ownership of the device described above, confirms that the device is free from financial liens, lost/stolen reports, and iCloud/Google locks, and transfers ownership to ZUNO BuyBack Services upon receipt of payment. Authorized data wipe procedure commenced.
             </p>
           </div>
 
+        </div>
+
+        {/* Modal Bottom Actions Bar */}
+        <div className="bg-slate-50 border-t border-slate-200 px-4 sm:px-6 py-3 flex flex-col sm:flex-row items-center justify-between gap-2 print:hidden">
+          <div className="text-[11px] text-slate-500 font-medium">
+            <span>Official verified handover voucher #{receiptData.receipt_number}</span>
+          </div>
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <button
+              onClick={handleViewBill}
+              className="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl bg-[#0E3255] hover:bg-[#16426d] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-sm active:scale-98"
+            >
+              <FileText className="w-3.5 h-3.5" /> View Official Invoice
+            </button>
+            <button
+              onClick={handleShareWhatsApp}
+              disabled={sharingWa}
+              className="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-sm active:scale-98 disabled:opacity-50"
+            >
+              <MessageSquare className="w-3.5 h-3.5" /> {sharingWa ? 'Opening...' : 'Share on WhatsApp'}
+            </button>
+          </div>
         </div>
 
       </div>
