@@ -84,6 +84,204 @@ def get_dev_smtp_public_status() -> dict:
         'smtp_port': smtp_port,
         'is_configured': bool(sender_email and dec_pw),
         'masked_password': _mask_secret(dec_pw),
+        'sms': get_dev_sms_public_status(),
+    }
+
+
+def get_dev_sms_public_status() -> dict:
+    sec = CMSHomeSection.objects.filter(section_type=DEV_SMTP_SECTION_TYPE).first()
+    data = sec.data_json if (sec and isinstance(sec.data_json, dict)) else {}
+    enc_key = str(data.get('sms_api_key_enc') or '').strip()
+    dec_key = _decrypt_secret(enc_key) if enc_key else str(os.environ.get('NINZASMS_API_KEY', '')).strip()
+    sender_id = str(data.get('sms_sender_id') or os.environ.get('NINZASMS_SENDER_ID', '')).strip()
+    return {
+        'provider': 'NinzaSMS',
+        'is_configured': bool(dec_key),
+        'masked_api_key': _mask_secret(dec_key),
+        'sender_id': sender_id,
+        'default_test_phone': '9025232453',
+    }
+
+
+def save_dev_sms_config(api_key: str = '', sender_id: str = '') -> dict:
+    sec, _ = CMSHomeSection.objects.get_or_create(
+        section_type=DEV_SMTP_SECTION_TYPE,
+        defaults={'title': 'Developer SMTP Settings', 'is_active': False, 'data_json': {}},
+    )
+    data = dict(sec.data_json) if isinstance(sec.data_json, dict) else {}
+    clean_key = str(api_key or '').strip()
+    if clean_key:
+        data['sms_api_key_enc'] = _encrypt_secret(clean_key)
+    if sender_id is not None:
+        data['sms_sender_id'] = str(sender_id or '').strip()
+    sec.is_active = False
+    sec.data_json = data
+    sec.save()
+    return get_dev_sms_public_status()
+
+
+def get_decrypted_sms_credentials() -> dict:
+    sec = CMSHomeSection.objects.filter(section_type=DEV_SMTP_SECTION_TYPE).first()
+    data = sec.data_json if (sec and isinstance(sec.data_json, dict)) else {}
+    enc_key = str(data.get('sms_api_key_enc') or '').strip()
+    api_key = _decrypt_secret(enc_key) if enc_key else str(os.environ.get('NINZASMS_API_KEY', '')).strip()
+    sender_id = str(data.get('sms_sender_id') or os.environ.get('NINZASMS_SENDER_ID', '')).strip()
+    return {
+        'api_key': api_key,
+        'sender_id': sender_id,
+    }
+
+
+def send_ninzasms_otp(phone: str, otp_code: str = None, sender_id: str = None) -> dict:
+    import json
+    import random
+    import urllib.error
+    import urllib.request
+
+    clean_digits = ''.join(c for c in str(phone or '') if c.isdigit())
+    if len(clean_digits) > 10:
+        clean_phone = clean_digits[-10:]
+    else:
+        clean_phone = clean_digits
+
+    if len(clean_phone) != 10:
+        return {'success': False, 'detail': 'Please enter a valid 10-digit mobile number.'}
+
+    creds = get_decrypted_sms_credentials()
+    api_key = creds['api_key']
+    if not api_key:
+        return {'success': False, 'detail': 'NinzaSMS API Key is not configured. Please enter and save your API key first.'}
+
+    if not otp_code:
+        otp_code = f"{random.randint(100000, 999999)}"
+
+    sid = sender_id if sender_id is not None else creds.get('sender_id', '')
+
+    headers = {
+        'Authorization': f'Bearer {api_key}',
+        'Content-Type': 'application/json',
+        'User-Agent': 'ZUNO-BuyBack-Server/1.0',
+    }
+
+    # NinzaSMS primary endpoint
+    url = 'https://ninzasms.in.net/auth/send_sms.php'
+    payload = {
+        'numbers': clean_phone,
+        'variables_values': otp_code,
+        'rout': 'otp',
+    }
+    if sid:
+        payload['sender_id'] = sid
+
+    req_data = json.dumps(payload).encode('utf-8')
+    req = urllib.request.Request(url, data=req_data, headers=headers, method='POST')
+
+    try:
+        with urllib.request.urlopen(req, timeout=12) as response:
+            status_code = response.status
+            resp_body = response.read().decode('utf-8')
+            try:
+                data = json.loads(resp_body)
+            except Exception:
+                data = {'raw': resp_body}
+
+            return {
+                'success': True,
+                'status_code': status_code,
+                'phone': clean_phone,
+                'otp_code': otp_code,
+                'gateway_response': data,
+                'message': f'Test OTP {otp_code} dispatched to +91 {clean_phone} via NinzaSMS.'
+            }
+    except urllib.error.HTTPError as http_err:
+        err_body = ''
+        try:
+            err_body = http_err.read().decode('utf-8')
+        except Exception:
+            pass
+        # Alternate route attempt
+        alt_url = 'https://ninzasms.in.net/api/otp/send'
+        alt_payload = {
+            'mobile': clean_phone,
+            'otp': otp_code,
+            'purpose': 'login'
+        }
+        try:
+            alt_req = urllib.request.Request(alt_url, data=json.dumps(alt_payload).encode('utf-8'), headers=headers, method='POST')
+            with urllib.request.urlopen(alt_req, timeout=12) as alt_resp:
+                alt_body = alt_resp.read().decode('utf-8')
+                try:
+                    alt_data = json.loads(alt_body)
+                except Exception:
+                    alt_data = {'raw': alt_body}
+                return {
+                    'success': True,
+                    'status_code': alt_resp.status,
+                    'phone': clean_phone,
+                    'otp_code': otp_code,
+                    'gateway_response': alt_data,
+                    'message': f'Test OTP {otp_code} dispatched to +91 {clean_phone} via NinzaSMS.'
+                }
+        except Exception:
+            pass
+        return {
+            'success': False,
+            'detail': f'NinzaSMS Gateway error (HTTP {http_err.code}): {err_body or str(http_err)}'
+        }
+    except Exception as exc:
+        return {
+            'success': False,
+            'detail': f'Failed to connect to NinzaSMS gateway: {exc}'
+        }
+
+
+def send_test_otp_email(target_email: str, otp_code: str = None) -> dict:
+    import random
+    from django.core.mail import EmailMultiAlternatives
+
+    if not otp_code:
+        otp_code = f"{random.randint(100000, 999999)}"
+
+    conn, sender_email = build_smtp_connection()
+    target = str(target_email or '').strip()
+    if not target:
+        raise ValueError('Recipient email is required.')
+
+    subject = f'ZUNO BuyBack — Verification OTP: {otp_code}'
+    text_content = f'Your ZUNO BuyBack verification code is: {otp_code}. This code is valid for 10 minutes. Do not share it with anyone.'
+    html_content = f"""
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; border: 1px solid #E5E7EB; border-radius: 16px; background: #FFFFFF;">
+        <div style="margin-bottom: 20px;">
+            <div style="background: #111315; color: #FFFFFF; font-weight: 900; font-size: 16px; padding: 6px 12px; border-radius: 8px; display: inline-block;">
+                ZUNO <span style="color: #65A30D;">BUYBACK</span>
+            </div>
+        </div>
+        <h2 style="color: #111827; font-size: 20px; font-weight: 800; margin: 0 0 8px 0;">Developer OTP Verification Test</h2>
+        <p style="color: #4B5563; font-size: 14px; margin: 0 0 20px 0;">
+            Use the 6-digit verification code below to test your OTP authentication setup:
+        </p>
+        <div style="background: #F3F4F6; border: 2px dashed #D1D5DB; border-radius: 12px; padding: 18px; text-align: center; margin-bottom: 20px;">
+            <span style="font-size: 32px; font-weight: 900; letter-spacing: 8px; color: #111827; font-family: monospace;">{otp_code}</span>
+        </div>
+        <p style="color: #6B7280; font-size: 12px; margin: 0;">
+            This is a test notification generated from the ZUNO BuyBack Developer Option panel.
+        </p>
+    </div>
+    """
+    msg = EmailMultiAlternatives(
+        subject=subject,
+        body=text_content,
+        from_email=f'ZUNO BuyBack <{sender_email}>',
+        to=[target],
+        connection=conn,
+    )
+    msg.attach_alternative(html_content, 'text/html')
+    msg.send(fail_silently=False)
+    return {
+        'success': True,
+        'email': target,
+        'otp_code': otp_code,
+        'message': f'Test OTP {otp_code} emailed successfully to {target}.'
     }
 
 

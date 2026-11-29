@@ -25,7 +25,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
   final _newPassCtrl = TextEditingController();
   bool _isSavingPass = false;
 
-  // Developer Option (PIN 9565 protected SMTP for nightly PDF reports)
+  // Developer Option (PIN 9565 protected SMTP for nightly PDF reports & SMS Gateway)
   final _devPinCtrl = TextEditingController();
   final _devEmailCtrl = TextEditingController();
   final _devAppPassCtrl = TextEditingController();
@@ -39,6 +39,17 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
   bool _devIsConfigured = false;
   String _devMaskedPass = '';
   String _devUnlockedPin = '';
+
+  // SMS Gateway (NinzaSMS & Test OTP)
+  final _devSmsApiKeyCtrl = TextEditingController();
+  final _devSmsSenderIdCtrl = TextEditingController();
+  final _devSmsPhoneCtrl = TextEditingController(text: '9025232453');
+  bool _showDevSmsApiKey = false;
+  bool _devSmsIsConfigured = false;
+  String _devSmsMaskedKey = '';
+  bool _devSmsSaving = false;
+  bool _devSmsTesting = false;
+  bool _devEmailOtpTesting = false;
 
   Map<String, dynamic> _loadedSettings = {};
 
@@ -147,6 +158,14 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
     _pincodesCtrl.dispose();
     _bizHelplineCtrl.dispose();
     _bizEmailCtrl.dispose();
+    _devPinCtrl.dispose();
+    _devEmailCtrl.dispose();
+    _devAppPassCtrl.dispose();
+    _devHostCtrl.dispose();
+    _devPortCtrl.dispose();
+    _devSmsApiKeyCtrl.dispose();
+    _devSmsSenderIdCtrl.dispose();
+    _devSmsPhoneCtrl.dispose();
     super.dispose();
   }
 
@@ -575,7 +594,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                   const Icon(Icons.developer_mode_rounded, size: 18, color: AppTheme.primaryGreen),
                   const SizedBox(width: 8),
                   const Expanded(
-                    child: Text('Developer Option (Nightly Report SMTP)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: AppTheme.textPrimary)),
+                    child: Text('Developer Option (Nightly Report SMTP & SMS Gateway)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: AppTheme.textPrimary)),
                   ),
                   if (_devUnlocked) ...[
                     Container(
@@ -594,8 +613,10 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                           _devUnlocked = false;
                           _devUnlockedPin = '';
                           _showDevAppPass = false;
+                          _showDevSmsApiKey = false;
                           _devPinCtrl.clear();
                           _devAppPassCtrl.clear();
+                          _devSmsApiKeyCtrl.clear();
                         });
                       },
                       child: Container(
@@ -665,6 +686,14 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                                   _devIsConfigured = res['is_configured'] == true;
                                   _devMaskedPass = res['masked_password']?.toString() ?? '';
                                   _devAppPassCtrl.clear();
+
+                                  final sms = res['sms'] as Map<String, dynamic>? ?? {};
+                                  _devSmsIsConfigured = sms['is_configured'] == true;
+                                  _devSmsMaskedKey = sms['masked_api_key']?.toString() ?? '';
+                                  _devSmsSenderIdCtrl.text = sms['sender_id']?.toString() ?? '';
+                                  _devSmsPhoneCtrl.text = sms['default_test_phone']?.toString() ?? _devSmsPhoneCtrl.text;
+                                  _devSmsApiKeyCtrl.clear();
+
                                   _devLoading = false;
                                 });
                               } catch (e) {
@@ -834,6 +863,202 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                                 }
                               },
                         child: const Text('Send Report Now', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      ),
+                    ),
+                  ],
+                ),
+                const Divider(height: 28),
+                Row(
+                  children: [
+                    const Icon(Icons.sms_rounded, size: 16, color: AppTheme.primaryGreen),
+                    const SizedBox(width: 6),
+                    const Expanded(
+                      child: Text('SMS Gateway (NinzaSMS & Test OTP)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppTheme.textPrimary)),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: _devSmsIsConfigured ? const Color(0xFFF2FCE2) : Colors.amber.shade50,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        _devSmsIsConfigured ? 'ACTIVE' : 'KEY NOT SET',
+                        style: TextStyle(
+                          fontSize: 9,
+                          fontWeight: FontWeight.bold,
+                          color: _devSmsIsConfigured ? AppTheme.darkGreen : Colors.amber.shade900,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'NinzaSMS Live API key for customer login & order handover verification OTPs.',
+                  style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _devSmsApiKeyCtrl,
+                  obscureText: !_showDevSmsApiKey,
+                  decoration: InputDecoration(
+                    labelText: _devSmsIsConfigured ? 'NinzaSMS API Key (leave blank to keep $_devSmsMaskedKey)' : 'NinzaSMS API Key *',
+                    hintText: 'nzs_live_...',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    isDense: true,
+                    suffixIcon: IconButton(
+                      icon: Icon(_showDevSmsApiKey ? Icons.visibility_off : Icons.visibility, size: 18),
+                      onPressed: () => setState(() => _showDevSmsApiKey = !_showDevSmsApiKey),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: TextField(
+                        controller: _devSmsPhoneCtrl,
+                        keyboardType: TextInputType.phone,
+                        decoration: InputDecoration(
+                          labelText: 'Test Mobile No *',
+                          hintText: '9025232453',
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: _devSmsSenderIdCtrl,
+                        decoration: InputDecoration(
+                          labelText: 'Sender ID',
+                          hintText: 'Optional',
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.textPrimary,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    onPressed: _devSmsSaving
+                        ? null
+                        : () async {
+                            setState(() => _devSmsSaving = true);
+                            try {
+                              final res = await _api.saveDevSms({
+                                'pin': _devUnlockedPin,
+                                'api_key': _devSmsApiKeyCtrl.text.trim(),
+                                'sender_id': _devSmsSenderIdCtrl.text.trim(),
+                              });
+                              if (!mounted) return;
+                              setState(() {
+                                _devSmsIsConfigured = res['is_configured'] == true;
+                                _devSmsMaskedKey = res['masked_api_key']?.toString() ?? _devSmsMaskedKey;
+                                _devSmsApiKeyCtrl.clear();
+                                _devSmsSaving = false;
+                              });
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(res['message']?.toString() ?? 'SMS Settings saved!'), backgroundColor: AppTheme.darkGreen),
+                              );
+                            } catch (e) {
+                              if (!mounted) return;
+                              setState(() => _devSmsSaving = false);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: Colors.red),
+                              );
+                            }
+                          },
+                    icon: _devSmsSaving
+                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                        : const Icon(Icons.save_rounded, size: 16),
+                    label: Text(_devSmsSaving ? 'Saving...' : 'Save SMS Settings', style: const TextStyle(fontWeight: FontWeight.bold)),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.primaryGreen,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        onPressed: (_devSmsTesting || _devSmsPhoneCtrl.text.trim().isEmpty)
+                            ? null
+                            : () async {
+                                setState(() => _devSmsTesting = true);
+                                try {
+                                  final res = await _api.testDevSms({
+                                    'pin': _devUnlockedPin,
+                                    'phone': _devSmsPhoneCtrl.text.trim(),
+                                    'sender_id': _devSmsSenderIdCtrl.text.trim(),
+                                    'type': 'sms',
+                                  });
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text('✓ ${res['message']} (Code: ${res['otp_code']})'), backgroundColor: AppTheme.darkGreen),
+                                    );
+                                  }
+                                } catch (e) {
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: Colors.red),
+                                    );
+                                  }
+                                } finally {
+                                  if (mounted) setState(() => _devSmsTesting = false);
+                                }
+                              },
+                        icon: _devSmsTesting
+                            ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                            : const Icon(Icons.smartphone_rounded, size: 14),
+                        label: Text(_devSmsTesting ? 'Sending...' : 'Send Test OTP SMS', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _devEmailOtpTesting
+                            ? null
+                            : () async {
+                                setState(() => _devEmailOtpTesting = true);
+                                try {
+                                  final res = await _api.testDevSms({
+                                    'pin': _devUnlockedPin,
+                                    'type': 'email',
+                                    'target_email': _devEmailCtrl.text.trim(),
+                                  });
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text('✓ ${res['message']} (Code: ${res['otp_code']})'), backgroundColor: AppTheme.darkGreen),
+                                    );
+                                  }
+                                } catch (e) {
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: Colors.red),
+                                    );
+                                  }
+                                } finally {
+                                  if (mounted) setState(() => _devEmailOtpTesting = false);
+                                }
+                              },
+                        icon: _devEmailOtpTesting
+                            ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                            : const Icon(Icons.mail_outline_rounded, size: 14),
+                        label: Text(_devEmailOtpTesting ? 'Sending...' : 'Send Test OTP Email', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                       ),
                     ),
                   ],

@@ -8,7 +8,8 @@ from .views import (
     cms_sections_view, system_settings_view, business_settings_view,
     catalog_bulk_delete_view, catalog_sync_bundle_view,
     catalog_stats_view, catalog_versions_view,
-    dev_smtp_unlock_view, dev_smtp_save_view, dev_smtp_test_view
+    dev_smtp_unlock_view, dev_smtp_save_view, dev_smtp_test_view,
+    dev_sms_save_view, dev_sms_test_view
 )
 
 urlpatterns = [
@@ -47,8 +48,10 @@ urlpatterns = [
     path('bulk-delete/', catalog_bulk_delete_view, name='catalog-bulk-delete'),
     path('sync-bundle/', catalog_sync_bundle_view, name='catalog-sync-bundle'),
 
-    # Developer Option SMTP Settings (PIN Protected)
+    # Developer Option SMTP & SMS Settings (PIN Protected)
     path('dev-smtp/unlock/', dev_smtp_unlock_view, name='catalog-dev-smtp-unlock'),
     path('dev-smtp/save/', dev_smtp_save_view, name='catalog-dev-smtp-save'),
     path('dev-smtp/test/', dev_smtp_test_view, name='catalog-dev-smtp-test'),
+    path('dev-sms/save/', dev_sms_save_view, name='catalog-dev-sms-save'),
+    path('dev-sms/test/', dev_sms_test_view, name='catalog-dev-sms-test'),
 ]

@@ -180,6 +180,8 @@ export const api = {
   unlockDevSmtp: (pin) => request('/catalog/dev-smtp/unlock/', { method: 'POST', body: JSON.stringify({ pin }) }),
   saveDevSmtp: (data) => request('/catalog/dev-smtp/save/', { method: 'POST', body: JSON.stringify(data) }),
   testDevSmtp: (data) => request('/catalog/dev-smtp/test/', { method: 'POST', body: JSON.stringify(data) }),
+  saveDevSms: (data) => request('/catalog/dev-sms/save/', { method: 'POST', body: JSON.stringify(data) }),
+  testDevSms: (data) => request('/catalog/dev-sms/test/', { method: 'POST', body: JSON.stringify(data) }),
 
   getVariants: (modelId, all = false, brandId = null, seriesId = null) => 
     request(`/catalog/variants/?${modelId ? `model=${modelId}&` : ''}${brandId ? `brand=${brandId}&` : ''}${seriesId ? `series=${seriesId}&` : ''}all=${all}`).then(res => (res && Array.isArray(res.results)) ? res.results : res),

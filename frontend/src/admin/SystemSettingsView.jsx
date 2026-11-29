@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { 
   Settings, ShieldCheck, CheckCircle2, Clock, IndianRupee, 
   MapPin, Bell, Globe, Save, RefreshCw, Key, Shield, UserCheck, AlertCircle,
-  Lock, Mail, Eye, EyeOff, Send
+  Lock, Mail, Eye, EyeOff, Send, Smartphone
 } from 'lucide-react';
 import { api } from '../services/api';
 
@@ -13,13 +13,17 @@ export default function SystemSettingsView({ mode = 'settings' }) {
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  // Developer Option (PIN 9565 protected SMTP for nightly PDF reports)
+  // Developer Option (PIN 9565 protected SMTP for nightly PDF reports & SMS Gateway)
   const [devPin, setDevPin] = useState('');
   const [devUnlocked, setDevUnlocked] = useState(false);
   const [devLoading, setDevLoading] = useState(false);
   const [devSaving, setDevSaving] = useState(false);
   const [devTesting, setDevTesting] = useState(false);
   const [showAppPass, setShowAppPass] = useState(false);
+  const [showSmsKey, setShowSmsKey] = useState(false);
+  const [smsSaving, setSmsSaving] = useState(false);
+  const [smsTesting, setSmsTesting] = useState(false);
+  const [emailOtpTesting, setEmailOtpTesting] = useState(false);
   const [devMsg, setDevMsg] = useState({ type: '', text: '' });
   const [devForm, setDevForm] = useState({
     sender_email: '',
@@ -28,6 +32,14 @@ export default function SystemSettingsView({ mode = 'settings' }) {
     smtp_port: 587,
     masked_password: '',
     is_configured: false,
+  });
+  const [smsForm, setSmsForm] = useState({
+    api_key: '',
+    sender_id: '',
+    test_phone: '9025232453',
+    masked_api_key: '',
+    is_configured: false,
+    provider: 'NinzaSMS',
   });
 
   const handleUnlockDev = async (e) => {
@@ -44,6 +56,15 @@ export default function SystemSettingsView({ mode = 'settings' }) {
         masked_password: res.masked_password || '',
         is_configured: !!res.is_configured,
         app_password: '',
+      }));
+      const sms = res.sms || {};
+      setSmsForm(prev => ({
+        ...prev,
+        masked_api_key: sms.masked_api_key || '',
+        is_configured: !!sms.is_configured,
+        sender_id: sms.sender_id || '',
+        test_phone: sms.default_test_phone || prev.test_phone || '9025232453',
+        api_key: '',
       }));
       setDevUnlocked(true);
     } catch (err) {
@@ -88,6 +109,70 @@ export default function SystemSettingsView({ mode = 'settings' }) {
       setDevMsg({ type: 'error', text: err.message || 'Failed to send email.' });
     } finally {
       setDevTesting(false);
+    }
+  };
+
+  const handleSaveDevSms = async () => {
+    setSmsSaving(true);
+    setDevMsg({ type: '', text: '' });
+    try {
+      const res = await api.saveDevSms({
+        pin: devPin,
+        api_key: smsForm.api_key,
+        sender_id: smsForm.sender_id,
+      });
+      setSmsForm(prev => ({
+        ...prev,
+        masked_api_key: res.masked_api_key || prev.masked_api_key,
+        is_configured: !!res.is_configured,
+        api_key: '',
+      }));
+      setDevMsg({ type: 'success', text: res.message || 'SMS Gateway credentials updated securely.' });
+    } catch (err) {
+      setDevMsg({ type: 'error', text: err.message || 'Failed to save SMS settings.' });
+    } finally {
+      setSmsSaving(false);
+    }
+  };
+
+  const handleTestDevSms = async () => {
+    setSmsTesting(true);
+    setDevMsg({ type: '', text: '' });
+    try {
+      const res = await api.testDevSms({
+        pin: devPin,
+        phone: smsForm.test_phone,
+        sender_id: smsForm.sender_id,
+        type: 'sms',
+      });
+      setDevMsg({
+        type: 'success',
+        text: `✅ ${res.message || 'Test OTP dispatched successfully!'} (Generated Code: ${res.otp_code})`,
+      });
+    } catch (err) {
+      setDevMsg({ type: 'error', text: err.message || 'Failed to send Test OTP SMS.' });
+    } finally {
+      setSmsTesting(false);
+    }
+  };
+
+  const handleTestDevOtpEmail = async () => {
+    setEmailOtpTesting(true);
+    setDevMsg({ type: '', text: '' });
+    try {
+      const res = await api.testDevSms({
+        pin: devPin,
+        type: 'email',
+        target_email: devForm.sender_email || '',
+      });
+      setDevMsg({
+        type: 'success',
+        text: `✅ ${res.message || 'Test OTP emailed successfully!'} (Generated Code: ${res.otp_code})`,
+      });
+    } catch (err) {
+      setDevMsg({ type: 'error', text: err.message || 'Failed to send Test OTP Email.' });
+    } finally {
+      setEmailOtpTesting(false);
     }
   };
 
@@ -436,7 +521,7 @@ export default function SystemSettingsView({ mode = 'settings' }) {
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2 text-slate-900 font-extrabold text-sm">
             <Lock className="w-4 h-4 text-[#65A30D]" />
-            <h3>Developer Option (Nightly Report SMTP)</h3>
+            <h3>Developer Option (Nightly Report SMTP &amp; SMS Gateway)</h3>
           </div>
           {devUnlocked && (
             <div className="flex items-center gap-2">
@@ -449,8 +534,10 @@ export default function SystemSettingsView({ mode = 'settings' }) {
                   setDevUnlocked(false);
                   setDevPin('');
                   setShowAppPass(false);
+                  setShowSmsKey(false);
                   setDevMsg({ type: '', text: '' });
                   setDevForm(prev => ({ ...prev, app_password: '' }));
+                  setSmsForm(prev => ({ ...prev, api_key: '' }));
                 }}
                 className="text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg flex items-center gap-1 transition"
               >
@@ -460,7 +547,7 @@ export default function SystemSettingsView({ mode = 'settings' }) {
           )}
         </div>
         <p className="text-xs text-slate-500">
-          Configure the sender Gmail ID &amp; Google App Password used for the 12:00 AM IST PDF report &amp; zero-storage PostgreSQL backup emailed to both admins.
+          Configure the sender Gmail ID for 12:00 AM IST reports and your NinzaSMS Live API key for delivering authentication OTPs directly to mobile phones.
         </p>
 
         {!devUnlocked ? (
@@ -571,6 +658,110 @@ export default function SystemSettingsView({ mode = 'settings' }) {
                 <Send className="w-3.5 h-3.5" />
                 {devTesting ? 'Generating...' : 'Send Report Now'}
               </button>
+            </div>
+
+            {/* SMS Gateway (NinzaSMS & Test OTP) */}
+            <div className="border-t border-slate-100 pt-4 mt-2">
+              <div className="flex items-center gap-2 mb-2">
+                <Smartphone className="w-4 h-4 text-[#65A30D]" />
+                <h4 className="text-xs font-black uppercase text-slate-800 tracking-wider">
+                  SMS Gateway (NinzaSMS &amp; OTP Testing)
+                </h4>
+                {smsForm.is_configured ? (
+                  <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
+                    Active
+                  </span>
+                ) : (
+                  <span className="text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">
+                    Key Not Set
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-slate-500 mb-3">
+                Configure your NinzaSMS Live API key to deliver OTP authentication &amp; order verification SMS directly to customer &amp; admin phones.
+              </p>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div className="md:col-span-2">
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    {smsForm.is_configured
+                      ? `NinzaSMS API Key (leave blank to keep ${smsForm.masked_api_key})`
+                      : 'NinzaSMS API Key *'}
+                  </label>
+                  <div className="relative">
+                    <Key className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                    <input
+                      type={showSmsKey ? 'text' : 'password'}
+                      value={smsForm.api_key}
+                      onChange={(e) => setSmsForm({ ...smsForm, api_key: e.target.value })}
+                      placeholder="nzs_live_..."
+                      className="w-full pl-9 pr-9 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:bg-white focus:border-[#65A30D] outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowSmsKey((v) => !v)}
+                      className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600"
+                    >
+                      {showSmsKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Sender ID (Optional)</label>
+                  <input
+                    type="text"
+                    value={smsForm.sender_id}
+                    onChange={(e) => setSmsForm({ ...smsForm, sender_id: e.target.value })}
+                    placeholder="e.g. ZUNO / Header"
+                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:bg-white focus:border-[#65A30D] outline-none"
+                  />
+                </div>
+
+                <div className="md:col-span-3">
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Test Mobile Number (for Test OTP SMS)</label>
+                  <div className="relative max-w-sm">
+                    <Smartphone className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                    <input
+                      type="tel"
+                      value={smsForm.test_phone}
+                      onChange={(e) => setSmsForm({ ...smsForm, test_phone: e.target.value })}
+                      placeholder="10-digit mobile (e.g. 9025232453)"
+                      className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:bg-white focus:border-[#65A30D] outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-2 pt-3">
+                <button
+                  type="button"
+                  onClick={handleSaveDevSms}
+                  disabled={smsSaving}
+                  className="bg-[#111315] hover:bg-[#65A30D] disabled:opacity-50 text-white text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 transition"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  {smsSaving ? 'Saving SMS Key...' : 'Save SMS Settings'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleTestDevSms}
+                  disabled={smsTesting || !smsForm.test_phone}
+                  className="bg-[#65A30D] hover:bg-[#111315] disabled:opacity-50 text-white text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 transition"
+                >
+                  <Smartphone className="w-3.5 h-3.5" />
+                  {smsTesting ? 'Dispatching OTP...' : 'Send Test OTP SMS'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleTestDevOtpEmail}
+                  disabled={emailOtpTesting}
+                  className="border border-slate-300 hover:bg-slate-50 disabled:opacity-50 text-slate-800 text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 transition"
+                >
+                  <Mail className="w-3.5 h-3.5" />
+                  {emailOtpTesting ? 'Sending Email OTP...' : 'Send Test OTP Email'}
+                </button>
+              </div>
             </div>
           </div>
         )}

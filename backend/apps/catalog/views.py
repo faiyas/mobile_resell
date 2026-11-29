@@ -810,3 +810,46 @@ def dev_smtp_test_view(request):
     except Exception as exc:
         return Response({'detail': f'SMTP test failed: {exc}'}, status=status.HTTP_400_BAD_REQUEST)
 
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def dev_sms_save_view(request):
+    if not is_admin_user(request.user):
+        return Response({'detail': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+    from .dev_smtp import verify_dev_pin, save_dev_sms_config
+    data = request.data if isinstance(request.data, dict) else {}
+    if not verify_dev_pin(data.get('pin', '')):
+        return Response({'detail': 'Invalid Developer PIN.'}, status=status.HTTP_403_FORBIDDEN)
+    api_key = str(data.get('api_key') or '').strip()
+    sender_id = data.get('sender_id')
+    updated = save_dev_sms_config(api_key=api_key, sender_id=sender_id)
+    return Response({'message': 'SMS Gateway credentials updated securely.', **updated})
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def dev_sms_test_view(request):
+    if not is_admin_user(request.user):
+        return Response({'detail': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+    from .dev_smtp import verify_dev_pin, send_ninzasms_otp, send_test_otp_email
+    data = request.data if isinstance(request.data, dict) else {}
+    if not verify_dev_pin(data.get('pin', '')):
+        return Response({'detail': 'Invalid Developer PIN.'}, status=status.HTTP_403_FORBIDDEN)
+
+    action_type = str(data.get('type') or 'sms').lower().strip()
+    if action_type == 'email':
+        target_email = str(data.get('target_email') or request.user.email or '').strip()
+        try:
+            res = send_test_otp_email(target_email=target_email)
+            return Response(res)
+        except Exception as exc:
+            return Response({'detail': f'Email OTP test failed: {exc}'}, status=status.HTTP_400_BAD_REQUEST)
+    else:
+        phone = str(data.get('phone') or getattr(request.user, 'phone', '') or '9025232453').strip()
+        sender_id = data.get('sender_id')
+        res = send_ninzasms_otp(phone=phone, sender_id=sender_id)
+        if not res.get('success'):
+            return Response({'detail': res.get('detail', 'Failed to dispatch SMS')}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(res)
+
+
