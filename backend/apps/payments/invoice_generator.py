@@ -1,4 +1,5 @@
 import io
+import os
 import html
 import datetime
 from django.shortcuts import get_object_or_404
@@ -152,6 +153,18 @@ def get_invoice_context(sale_code):
     }
 
 
+def _get_logo_base64():
+    try:
+        logo_path = os.path.join(os.path.dirname(__file__), 'zuno_logo.png')
+        if os.path.exists(logo_path):
+            import base64
+            with open(logo_path, 'rb') as f:
+                return base64.b64encode(f.read()).decode('ascii')
+    except Exception:
+        pass
+    return ''
+
+
 def render_invoice_html(ctx):
     """Renders the pixel-perfect invoice HTML matching the uploaded sample."""
     # Sanitize inputs to prevent XSS injection attacks
@@ -160,6 +173,7 @@ def render_invoice_html(ctx):
         for k, v in ctx.items()
     }
 
+    logo_b64 = _get_logo_base64()
     gst_header_html = f'<div style="font-size: 13px; font-weight: bold; color: #1e293b; margin-top: 3px;">GSTIN: {s_ctx["gst_number"]}</div>' if s_ctx['has_gst'] else ''
 
     gst_rows_html = ""
@@ -179,7 +193,7 @@ def render_invoice_html(ctx):
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Tax Invoice - {ctx['invoice_no']}</title>
+  <title>Bill - {ctx['invoice_no']}</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <style>
     * {{ box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }}
@@ -188,7 +202,8 @@ def render_invoice_html(ctx):
     .top-navy-bar {{ background: #0E3255; color: #ffffff; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #000; }}
     .top-navy-bar h1 {{ font-size: 18px; font-weight: 900; letter-spacing: 1px; margin: 0; }}
     .top-meta {{ text-align: right; font-size: 11px; font-weight: 800; line-height: 1.4; }}
-    .logo-section {{ padding: 20px 15px 12px 15px; text-align: center; border-bottom: 2px solid #000; }}
+    .logo-section {{ padding: 18px 15px 12px 15px; text-align: center; border-bottom: 2px solid #000; }}
+    .brand-logo-img {{ max-height: 52px; width: auto; object-fit: contain; margin-bottom: 4px; }}
     .brand-logo-text {{ font-size: 32px; font-weight: 900; letter-spacing: 2px; color: #111315; display: flex; align-items: center; justify-content: center; gap: 4px; }}
     .brand-logo-badge {{ background: #65A30D; color: #ffffff; padding: 2px 8px; border-radius: 6px; font-size: 26px; }}
     .info-grid {{ display: grid; grid-template-columns: 1fr 1fr; border-bottom: 2px solid #000; background: #f0f7ff; }}
@@ -228,20 +243,21 @@ def render_invoice_html(ctx):
   <div class="invoice-card">
     <!-- Top Navy Header -->
     <div class="top-navy-bar">
-      <h1>TAX INVOICE</h1>
+      <h1>BILL</h1>
       <div class="top-meta">
-        <div>INVOICE NO : {ctx['invoice_no']}</div>
+        <div>BILL NO : {ctx['invoice_no']}</div>
         <div>DATE : {ctx['invoice_date']}</div>
       </div>
     </div>
 
     <!-- Center Logo & Contacts -->
     <div class="logo-section">
-      <div class="brand-logo-text">
-        <span>ZUNO</span><span class="brand-logo-badge">BuyBack</span>
-      </div>
+      {f'<img src="data:image/png;base64,{logo_b64}" class="brand-logo-img" alt="ZUNO BuyBack" />' if logo_b64 else '<div class="brand-logo-text"><span>ZUNO</span><span class="brand-logo-badge">BuyBack</span></div>'}
       <div style="font-size: 13px; font-weight: 900; color: #111315; margin-top: 6px;">
         MOBILE: {ctx['helpline']}
+      </div>
+      {gst_header_html}
+    </div>
       </div>
       {gst_header_html}
     </div>
@@ -439,6 +455,9 @@ class PurePDFInvoiceCanvas:
     def drawCentredString(self, x, y, text):
         self._show(x - self.stringWidth(text, self._font, self._size) / 2.0, y, text)
 
+    def drawImage(self, image_path, x, y, width=None, height=None, **kwargs):
+        pass
+
     # -- output --------------------------------------------------------
     def save_bytes(self):
         content = b'\n'.join(self.ops)
@@ -562,27 +581,41 @@ def _draw_invoice(c, ctx):
     # ================= 1. TITLE BAR =================
     h = 50
     box(x0, y - h, w, h, NAVY, lw=1.5)
-    put(x0 + 14, middle(y - h, h, 18), 'TAX INVOICE', BOLD, 18, WHITE)
-    put(x1 - 14, y - 21, f'INVOICE NO : {ctx["invoice_no"]}', BOLD, 9, WHITE, 'r', max_w=300)
+    put(x0 + 14, middle(y - h, h, 20), 'BILL', BOLD, 20, WHITE)
+    put(x1 - 14, y - 21, f'BILL NO : {ctx["invoice_no"]}', BOLD, 9, WHITE, 'r', max_w=300)
     put(x1 - 14, y - 36, f'DATE : {ctx["invoice_date"]}', BOLD, 9, WHITE, 'r')
     y -= h
 
-    # ================= 2. BRAND BLOCK =================
-    h = 86 if ctx['has_gst'] else 72
+    # ================= 2. BRAND BLOCK (LOGO) =================
+    h = 92 if ctx['has_gst'] else 78
     box(x0, y - h, w, h, WHITE, lw=1.5)
-    name_font, badge_font = 30, 24
-    zuno_w = c.stringWidth('ZUNO', BOLD, name_font)
-    badge_txt_w = c.stringWidth('BuyBack', BOLD, badge_font)
-    badge_w = badge_txt_w + 18
-    gap = 6
-    start = x0 + (w - (zuno_w + gap + badge_w)) / 2.0
-    base = y - 38
-    put(start, base, 'ZUNO', BOLD, name_font, INK)
-    box(start + zuno_w + gap, base - 7, badge_w, 32, LIME, stroke_rgb=LIME, lw=0.5)
-    put(start + zuno_w + gap + badge_w / 2.0, base, 'BuyBack', BOLD, badge_font, WHITE, 'c')
-    put(x0 + w / 2.0, y - 58, f'MOBILE: {ctx["helpline"]}', BOLD, 11, INK, 'c')
+    logo_path = os.path.join(os.path.dirname(__file__), 'zuno_logo.png')
+    logo_drawn = False
+    logo_size = 46
+    if hasattr(c, 'drawImage') and os.path.exists(logo_path):
+        try:
+            logo_x = x0 + (w - logo_size) / 2.0
+            logo_y = y - 52
+            c.drawImage(logo_path, logo_x, logo_y, width=logo_size, height=logo_size, mask='auto', preserveAspectRatio=True)
+            logo_drawn = True
+        except Exception:
+            logo_drawn = False
+
+    if not logo_drawn:
+        name_font, badge_font = 30, 24
+        zuno_w = c.stringWidth('ZUNO', BOLD, name_font)
+        badge_txt_w = c.stringWidth('BuyBack', BOLD, badge_font)
+        badge_w = badge_txt_w + 18
+        gap = 6
+        start = x0 + (w - (zuno_w + gap + badge_w)) / 2.0
+        base = y - 38
+        put(start, base, 'ZUNO', BOLD, name_font, INK)
+        box(start + zuno_w + gap, base - 7, badge_w, 32, LIME, stroke_rgb=LIME, lw=0.5)
+        put(start + zuno_w + gap + badge_w / 2.0, base, 'BuyBack', BOLD, badge_font, WHITE, 'c')
+
+    put(x0 + w / 2.0, y - 66, f'MOBILE: {ctx["helpline"]}', BOLD, 10, INK, 'c')
     if ctx['has_gst']:
-        put(x0 + w / 2.0, y - 74, f'GSTIN: {ctx["gst_number"]}', BOLD, 10, SLATE, 'c')
+        put(x0 + w / 2.0, y - 80, f'GSTIN: {ctx["gst_number"]}', BOLD, 9.5, SLATE, 'c')
     y -= h
 
     # ================= 3. BILL TO / PAYMENT =================
@@ -778,7 +811,7 @@ Thank you for choosing ZUNO BuyBack!
 Customer Helpline: {ctx['helpline']}
 """
         msg = EmailMultiAlternatives(
-            subject=f"Tax Invoice & Payment Receipt: #{ctx['sale_code']} | ZUNO BuyBack",
+            subject=f"Bill & Payment Receipt: #{ctx['sale_code']} | ZUNO BuyBack",
             body=text_body,
             from_email=f"ZUNO BuyBack <{sender_email}>",
             to=[target],
@@ -788,7 +821,7 @@ Customer Helpline: {ctx['helpline']}
         # Attach the PDF document directly
         try:
             pdf_bytes = generate_invoice_pdf_bytes(sale_code)
-            msg.attach(f"ZUNO_Tax_Invoice_{ctx['sale_code']}.pdf", pdf_bytes, 'application/pdf')
+            msg.attach(f"ZUNO_Bill_{ctx['sale_code']}.pdf", pdf_bytes, 'application/pdf')
         except Exception:
             pass
 
@@ -812,10 +845,10 @@ def generate_whatsapp_receipt_data(sale_code):
 
 Thank you for choosing ZUNO BuyBack! 🟩
 
-Your device buyback transaction has been completed successfully. Here is your official transaction summary & Tax Invoice:
+Your device buyback transaction has been completed successfully. Here is your official transaction summary & Bill:
 
 ━━━━━━━━━━━━━━━━━━━━
-📄 Invoice No: {ctx['invoice_no']}
+📄 Bill No: {ctx['invoice_no']}
 📦 Order Ref: #{ctx['sale_code']}
 📱 Device: {ctx['device_desc']}
 🔢 IMEI: {ctx['imei_number']}
@@ -824,7 +857,7 @@ Your device buyback transaction has been completed successfully. Here is your of
 📅 Date: {ctx['invoice_date']}
 ━━━━━━━━━━━━━━━━━━━━
 
-📎 Your Official Digital Tax Invoice (PDF) is attached with this message.
+📎 Your Official Digital Bill (PDF) is attached with this message.
 
 🛡️ 100% Certified Data Sanitized (ISO/IEC 27001). 
 All ownership rights have been securely transferred under Indian IT & Electronic Waste Guidelines.

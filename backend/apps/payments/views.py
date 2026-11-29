@@ -377,7 +377,7 @@ def download_invoice_pdf_view(request, sale_code):
     except Exception as e:
         raise Http404(f"Invoice PDF not found or payment pending: {str(e)}")
 
-    filename = f"ZUNO_Tax_Invoice_{cleaned_code}.pdf"
+    filename = f"ZUNO_Bill_{cleaned_code}.pdf"
     disposition = 'attachment' if request.GET.get('download') == '1' else 'inline'
 
     response = HttpResponse(pdf_bytes, content_type='application/pdf')

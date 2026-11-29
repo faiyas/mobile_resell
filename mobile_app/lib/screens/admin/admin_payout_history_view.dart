@@ -508,15 +508,15 @@ class _AdminPayoutHistoryViewState extends State<AdminPayoutHistoryView> {
     });
     try {
       final data = await ApiService().getWhatsAppReceipt(order.saleCode);
-      final msg = data['message_text']?.toString() ?? 'Please find attached your official Tax Invoice from ZUNO BuyBack.';
+      final msg = data['message_text']?.toString() ?? 'Please find attached your official Bill from ZUNO BuyBack.';
       final pdfBytes = await ApiService().getInvoicePdfBytes(order.saleCode);
 
       final tempDir = await getTemporaryDirectory();
-      final file = File('${tempDir.path}/ZUNO_Tax_Invoice_${order.saleCode}.pdf');
+      final file = File('${tempDir.path}/ZUNO_Bill_${order.saleCode}.pdf');
       await file.writeAsBytes(pdfBytes, flush: true);
 
       await Share.shareXFiles(
-        [XFile(file.path, mimeType: 'application/pdf', name: 'ZUNO_Tax_Invoice_${order.saleCode}.pdf')],
+        [XFile(file.path, mimeType: 'application/pdf', name: 'ZUNO_Bill_${order.saleCode}.pdf')],
         text: msg,
       );
     } catch (e) {
@@ -576,11 +576,11 @@ class _AdminPayoutHistoryViewState extends State<AdminPayoutHistoryView> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('TAX INVOICE', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15, letterSpacing: 0.5)),
+                    const Text('BILL', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16, letterSpacing: 0.5)),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Text('NO: $invNo', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 8.5)),
+                        Text('BILL NO: $invNo', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 8.5)),
                         Text('DATE: $dateStr', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 8.5)),
                       ],
                     ),
@@ -595,23 +595,28 @@ class _AdminPayoutHistoryViewState extends State<AdminPayoutHistoryView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Brand Header
+                      // Brand Header (Logo)
                       Center(
                         child: Column(
                           children: [
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Text('ZUNO', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF111315))),
-                                const SizedBox(width: 4),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(color: const Color(0xFF65A30D), borderRadius: BorderRadius.circular(4)),
-                                  child: const Text('BuyBack', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white)),
-                                ),
-                              ],
+                            Image.asset(
+                              'assets/images/zuno_logo.png',
+                              height: 48,
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, __, ___) => Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Text('ZUNO', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF111315))),
+                                  const SizedBox(width: 4),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    decoration: BoxDecoration(color: const Color(0xFF65A30D), borderRadius: BorderRadius.circular(4)),
+                                    child: const Text('BuyBack', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white)),
+                                  ),
+                                ],
+                              ),
                             ),
-                            const SizedBox(height: 3),
+                            const SizedBox(height: 4),
                             const Text('MOBILE: +91 90252 32453', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF111315))),
                           ],
                         ),

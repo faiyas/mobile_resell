@@ -312,7 +312,7 @@ export const api = {
     const blobUrl = window.URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
     const link = document.createElement('a');
     link.href = blobUrl;
-    link.download = `ZUNO_Tax_Invoice_${saleCode}.pdf`;
+    link.download = `ZUNO_Bill_${saleCode}.pdf`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
