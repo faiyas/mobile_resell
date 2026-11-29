@@ -89,16 +89,16 @@ def generate_daily_report_pdf(target_date_ist: datetime.date) -> tuple[bytes, di
     ).distinct().order_by('-created_at')
 
     price_changes = PriceHistory.objects.filter(
-        changed_at__range=(start_ist, end_ist)
-    ).select_related('variant__model__brand', 'changed_by').order_by('-changed_at')
+        created_at__range=(start_ist, end_ist)
+    ).select_related('variant__model__brand', 'changed_by').order_by('-created_at')
 
     edited_models = PhoneModel.objects.filter(
-        updated_at__range=(start_ist, end_ist)
-    ).select_related('brand').order_by('-updated_at')
+        created_at__range=(start_ist, end_ist)
+    ).select_related('brand').order_by('-created_at')
 
     edited_variants = StorageVariant.objects.filter(
-        updated_at__range=(start_ist, end_ist)
-    ).select_related('model__brand').order_by('-updated_at')
+        created_at__range=(start_ist, end_ist)
+    ).select_related('model__brand').order_by('-created_at')
 
     total_disbursed = sum(float(p.amount or 0) for p in paid_today)
 
@@ -215,25 +215,25 @@ def generate_daily_report_pdf(target_date_ist: datetime.date) -> tuple[bytes, di
         rate_rows.append([
             'Rate Change',
             f"{v.model.brand.name} {v.model.name} ({v.storage})",
-            f"{_fmt_inr(ph.old_price)} -> {_fmt_inr(ph.new_price)}",
+            f"{_fmt_inr(ph.old_base_price)} -> {_fmt_inr(ph.new_base_price)}",
             ph.changed_by.full_name if ph.changed_by else 'Admin',
-            _fmt_dt(ph.changed_at),
+            _fmt_dt(ph.created_at),
         ])
     for m in edited_models:
         rate_rows.append([
-            'Model Edited',
+            'Model Added',
             f"{m.brand.name} {m.name}",
             f"Warranty: {'Yes' if m.has_warranty else 'No'} · Active: {m.is_active}",
             'Admin',
-            _fmt_dt(m.updated_at),
+            _fmt_dt(m.created_at),
         ])
     for v in edited_variants:
         rate_rows.append([
-            'Variant Edited',
+            'Variant Added',
             f"{v.model.brand.name} {v.model.name} ({v.storage})",
             f"Base: {_fmt_inr(v.base_price)} · Min: {_fmt_inr(v.min_price)}",
             'Admin',
-            _fmt_dt(v.updated_at),
+            _fmt_dt(v.created_at),
         ])
     if len(rate_rows) == 1:
         rate_rows.append(['No rate or model changes recorded in this window', '-', '-', '-', '-'])
