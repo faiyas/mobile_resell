@@ -160,88 +160,111 @@ def send_ninzasms_otp(phone: str, otp_code: str = None, sender_id: str = None) -
     if not clean_sid:
         return {
             'success': False,
-            'detail': 'Sender ID is required by NinzaSMS. Please check your NinzaSMS dashboard under "Sender ID" or "API Documentation" (e.g. 123, 1, or your header name) and enter it in the Sender ID field.'
+            'detail': 'Sender ID is required by NinzaSMS (e.g. 121). Please enter it in the Sender ID field.'
         }
+
+    sid_val = int(clean_sid) if clean_sid.isdigit() else clean_sid
 
     headers = {
         'Authorization': f'Bearer {api_key}',
         'Content-Type': 'application/json',
-        'User-Agent': 'ZUNO-BuyBack-Server/1.0',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+        'Accept': 'application/json',
     }
 
-    # NinzaSMS primary endpoint
-    url = 'https://ninzasms.in.net/auth/send_sms.php'
-    payload = {
-        'sender_id': int(clean_sid) if clean_sid.isdigit() else clean_sid,
-        'numbers': clean_phone,
-        'variables_values': otp_code,
-        'rout': 'otp',
-    }
-
-    req_data = json.dumps(payload).encode('utf-8')
-    req = urllib.request.Request(url, data=req_data, headers=headers, method='POST')
-
+    # Try requests library if available
     try:
-        with urllib.request.urlopen(req, timeout=12) as response:
-            status_code = response.status
-            resp_body = response.read().decode('utf-8')
+        import requests
+        has_requests = True
+    except ImportError:
+        has_requests = False
+
+    endpoints_to_try = [
+        ('https://ninzasms.in.net/auth/send_sms.php', 'sms'),
+        ('https://ninzasms.in.net/auth/send_sms.php', 'otp'),
+        ('https://ninzasms.in.net/api/send_sms.php', 'sms'),
+        ('https://ninzasms.in.net/send_sms.php', 'sms'),
+    ]
+
+    last_error = ''
+    for url, route in endpoints_to_try:
+        payload = {
+            'sender_id': sid_val,
+            'numbers': clean_phone,
+            'variables_values': otp_code,
+            'rout': route,
+        }
+
+        if has_requests:
             try:
-                data = json.loads(resp_body)
-            except Exception:
-                data = {'raw': resp_body}
-
-            if isinstance(data, dict) and (data.get('status') == 0 or data.get('return') is False):
-                err_msg = data.get('msg') or data.get('message') or 'NinzaSMS rejected request'
-                return {'success': False, 'detail': f'NinzaSMS: {err_msg}'}
-
-            return {
-                'success': True,
-                'status_code': status_code,
-                'phone': clean_phone,
-                'otp_code': otp_code,
-                'gateway_response': data,
-                'message': f'Test OTP {otp_code} dispatched to +91 {clean_phone} via NinzaSMS.'
-            }
-    except urllib.error.HTTPError as http_err:
-        err_body = ''
-        try:
-            err_body = http_err.read().decode('utf-8')
-        except Exception:
-            pass
-        # Alternate route attempt
-        alt_url = 'https://ninzasms.in.net/api/otp/send'
-        alt_payload = {
-            'mobile': clean_phone,
-            'otp': otp_code,
-            'purpose': 'login'
-        }
-        try:
-            alt_req = urllib.request.Request(alt_url, data=json.dumps(alt_payload).encode('utf-8'), headers=headers, method='POST')
-            with urllib.request.urlopen(alt_req, timeout=12) as alt_resp:
-                alt_body = alt_resp.read().decode('utf-8')
+                r = requests.post(url, json=payload, headers=headers, timeout=12)
                 try:
-                    alt_data = json.loads(alt_body)
+                    data = r.json()
                 except Exception:
-                    alt_data = {'raw': alt_body}
-                return {
-                    'success': True,
-                    'status_code': alt_resp.status,
-                    'phone': clean_phone,
-                    'otp_code': otp_code,
-                    'gateway_response': alt_data,
-                    'message': f'Test OTP {otp_code} dispatched to +91 {clean_phone} via NinzaSMS.'
-                }
-        except Exception:
-            pass
-        return {
-            'success': False,
-            'detail': f'NinzaSMS Gateway error (HTTP {http_err.code}): {err_body or str(http_err)}'
-        }
-    except Exception as exc:
-        return {
-            'success': False,
-            'detail': f'Failed to connect to NinzaSMS gateway: {exc}'
-        }
+                    data = {'raw': r.text}
+
+                if r.status_code == 404:
+                    last_error = f'404 on {url} (route: {route})'
+                    continue
+
+                if r.status_code == 200:
+                    if isinstance(data, dict) and (data.get('status') == 0 or data.get('return') is False):
+                        err_msg = data.get('msg') or data.get('message') or 'NinzaSMS dispatch failed'
+                        return {'success': False, 'detail': f'NinzaSMS: {err_msg}'}
+
+                    return {
+                        'success': True,
+                        'status_code': r.status_code,
+                        'phone': clean_phone,
+                        'otp_code': otp_code,
+                        'gateway_response': data,
+                        'message': f'Test OTP {otp_code} dispatched to +91 {clean_phone} via NinzaSMS.'
+                    }
+                else:
+                    last_error = f'HTTP {r.status_code}: {r.text[:200]}'
+            except Exception as e:
+                last_error = str(e)
+        else:
+            req_data = json.dumps(payload).encode('utf-8')
+            req = urllib.request.Request(url, data=req_data, headers=headers, method='POST')
+            try:
+                with urllib.request.urlopen(req, timeout=12) as response:
+                    status_code = response.status
+                    resp_body = response.read().decode('utf-8')
+                    try:
+                        data = json.loads(resp_body)
+                    except Exception:
+                        data = {'raw': resp_body}
+
+                    if isinstance(data, dict) and (data.get('status') == 0 or data.get('return') is False):
+                        err_msg = data.get('msg') or data.get('message') or 'NinzaSMS dispatch failed'
+                        return {'success': False, 'detail': f'NinzaSMS: {err_msg}'}
+
+                    return {
+                        'success': True,
+                        'status_code': status_code,
+                        'phone': clean_phone,
+                        'otp_code': otp_code,
+                        'gateway_response': data,
+                        'message': f'Test OTP {otp_code} dispatched to +91 {clean_phone} via NinzaSMS.'
+                    }
+            except urllib.error.HTTPError as http_err:
+                if http_err.code == 404:
+                    last_error = f'404 on {url} (route: {route})'
+                    continue
+                err_body = ''
+                try:
+                    err_body = http_err.read().decode('utf-8')
+                except Exception:
+                    pass
+                last_error = f'HTTP {http_err.code}: {err_body or str(http_err)}'
+            except Exception as exc:
+                last_error = str(exc)
+
+    return {
+        'success': False,
+        'detail': f'NinzaSMS Gateway error: {last_error}'
+    }
 
 
 def send_test_otp_email(target_email: str, otp_code: str = None) -> dict:
