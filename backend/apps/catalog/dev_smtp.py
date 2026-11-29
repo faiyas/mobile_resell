@@ -155,7 +155,13 @@ def send_ninzasms_otp(phone: str, otp_code: str = None, sender_id: str = None) -
     if not otp_code:
         otp_code = f"{random.randint(100000, 999999)}"
 
-    sid = sender_id if sender_id is not None else creds.get('sender_id', '')
+    sid = sender_id if (sender_id is not None and str(sender_id).strip() != '') else creds.get('sender_id', '')
+    clean_sid = str(sid or '').strip()
+    if not clean_sid:
+        return {
+            'success': False,
+            'detail': 'Sender ID is required by NinzaSMS. Please check your NinzaSMS dashboard under "Sender ID" or "API Documentation" (e.g. 123, 1, or your header name) and enter it in the Sender ID field.'
+        }
 
     headers = {
         'Authorization': f'Bearer {api_key}',
@@ -166,12 +172,11 @@ def send_ninzasms_otp(phone: str, otp_code: str = None, sender_id: str = None) -
     # NinzaSMS primary endpoint
     url = 'https://ninzasms.in.net/auth/send_sms.php'
     payload = {
+        'sender_id': int(clean_sid) if clean_sid.isdigit() else clean_sid,
         'numbers': clean_phone,
         'variables_values': otp_code,
         'rout': 'otp',
     }
-    if sid:
-        payload['sender_id'] = sid
 
     req_data = json.dumps(payload).encode('utf-8')
     req = urllib.request.Request(url, data=req_data, headers=headers, method='POST')
@@ -184,6 +189,10 @@ def send_ninzasms_otp(phone: str, otp_code: str = None, sender_id: str = None) -
                 data = json.loads(resp_body)
             except Exception:
                 data = {'raw': resp_body}
+
+            if isinstance(data, dict) and (data.get('status') == 0 or data.get('return') is False):
+                err_msg = data.get('msg') or data.get('message') or 'NinzaSMS rejected request'
+                return {'success': False, 'detail': f'NinzaSMS: {err_msg}'}
 
             return {
                 'success': True,

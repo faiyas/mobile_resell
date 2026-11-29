@@ -933,8 +933,8 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                       child: TextField(
                         controller: _devSmsSenderIdCtrl,
                         decoration: InputDecoration(
-                          labelText: 'Sender ID',
-                          hintText: 'Optional',
+                          labelText: 'Sender ID *',
+                          hintText: 'e.g. 123',
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                           isDense: true,
                         ),

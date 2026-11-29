@@ -708,12 +708,12 @@ export default function SystemSettingsView({ mode = 'settings' }) {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Sender ID (Optional)</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Sender ID *</label>
                   <input
                     type="text"
                     value={smsForm.sender_id}
                     onChange={(e) => setSmsForm({ ...smsForm, sender_id: e.target.value })}
-                    placeholder="e.g. ZUNO / Header"
+                    placeholder="e.g. 123 / Header ID"
                     className="w-full p-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:bg-white focus:border-[#65A30D] outline-none"
                   />
                 </div>
