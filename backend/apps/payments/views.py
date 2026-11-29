@@ -258,7 +258,7 @@ def payment_receipt_view(request, sale_code):
     paid_at_ist = payment.paid_at.astimezone(ist) if payment.paid_at else None
 
     # Retrieve GST number if configured (strictly omit if not set)
-    biz_settings = BusinessSetting.get_settings()
+    biz_settings = BusinessSetting.get_settings() if hasattr(BusinessSetting, 'get_settings') else (BusinessSetting.objects.first() or BusinessSetting.objects.create())
     configured_gst = (getattr(biz_settings, 'gst_number', '') or '').strip()
 
     return Response({

@@ -1083,12 +1083,13 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                       setState(() => _loadingBill = true);
                       try {
                         final url = Uri.parse(ApiService().getReceiptViewUrl(order.saleCode));
-                        if (await canLaunchUrl(url)) {
-                          await launchUrl(url, mode: LaunchMode.externalApplication);
-                        } else {
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open browser for invoice view')));
-                          }
+                        final launched = await launchUrl(url, mode: LaunchMode.externalApplication);
+                        if (!launched) {
+                          await launchUrl(url, mode: LaunchMode.platformDefault);
+                        }
+                      } catch (e) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not open browser: $e')));
                         }
                       } finally {
                         if (mounted) setState(() => _loadingBill = false);

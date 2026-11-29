@@ -143,5 +143,12 @@ class BusinessSetting(models.Model):
         verbose_name = "Business Setting"
         verbose_name_plural = "Business Settings"
 
+    @classmethod
+    def get_settings(cls):
+        setting = cls.objects.first()
+        if not setting:
+            setting = cls.objects.create()
+        return setting
+
     def __str__(self):
         return f"{self.company_name} Settings"

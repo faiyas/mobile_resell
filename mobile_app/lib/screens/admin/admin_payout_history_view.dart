@@ -262,16 +262,13 @@ class _AdminPayoutHistoryViewState extends State<AdminPayoutHistoryView> {
                                     try {
                                       final billUrl = ApiService().getReceiptViewUrl(order.saleCode);
                                       final uri = Uri.parse(billUrl);
-                                      if (await canLaunchUrl(uri)) {
-                                        await launchUrl(uri, mode: LaunchMode.externalApplication);
-                                      } else {
-                                        if (context.mounted) {
-                                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open browser for invoice view')));
-                                        }
+                                      final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                      if (!launched) {
+                                        await launchUrl(uri, mode: LaunchMode.platformDefault);
                                       }
                                     } catch (e) {
                                       if (context.mounted) {
-                                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not open browser: $e')));
                                       }
                                     } finally {
                                       if (mounted) {
@@ -311,10 +308,11 @@ class _AdminPayoutHistoryViewState extends State<AdminPayoutHistoryView> {
                                       final waUrl = data['whatsapp_url']?.toString();
                                       if (waUrl != null && waUrl.isNotEmpty) {
                                         final uri = Uri.parse(waUrl);
-                                        if (await canLaunchUrl(uri)) {
-                                          await launchUrl(uri, mode: LaunchMode.externalApplication);
-                                          return;
+                                        final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                        if (!launched) {
+                                          await launchUrl(uri, mode: LaunchMode.platformDefault);
                                         }
+                                        return;
                                       }
                                       if (context.mounted) {
                                         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Customer phone number not available for WhatsApp sharing')));
@@ -480,9 +478,11 @@ class _AdminPayoutHistoryViewState extends State<AdminPayoutHistoryView> {
                               try {
                                 final billUrl = ApiService().getReceiptViewUrl(order.saleCode);
                                 final uri = Uri.parse(billUrl);
-                                if (await canLaunchUrl(uri)) {
-                                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                if (!launched) {
+                                  await launchUrl(uri, mode: LaunchMode.platformDefault);
                                 }
+                              } catch (_) {
                               } finally {
                                 setModalState(() => isOpeningBill = false);
                               }
@@ -515,10 +515,11 @@ class _AdminPayoutHistoryViewState extends State<AdminPayoutHistoryView> {
                                 final waUrl = data['whatsapp_url']?.toString();
                                 if (waUrl != null && waUrl.isNotEmpty) {
                                   final uri = Uri.parse(waUrl);
-                                  if (await canLaunchUrl(uri)) {
-                                    await launchUrl(uri, mode: LaunchMode.externalApplication);
-                                    return;
+                                  final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                  if (!launched) {
+                                    await launchUrl(uri, mode: LaunchMode.platformDefault);
                                   }
+                                  return;
                                 }
                                 if (context.mounted) {
                                   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Customer phone number not available for WhatsApp sharing')));

@@ -55,7 +55,7 @@ def _number_to_words(amount):
 def get_invoice_context(sale_code):
     """Compiles the dynamic invoice context from the database without persisting files."""
     sale = get_object_or_404(PhoneSale, sale_code=sale_code)
-    biz = BusinessSetting.get_settings()
+    biz = BusinessSetting.get_settings() if hasattr(BusinessSetting, 'get_settings') else (BusinessSetting.objects.first() or BusinessSetting.objects.create())
 
     # Determine Payout & Payment details safely
     payment = sale.payment if hasattr(sale, 'payment') else None
