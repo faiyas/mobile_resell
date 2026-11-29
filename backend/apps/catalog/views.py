@@ -411,9 +411,9 @@ def cms_sections_view(request):
     if request.method == 'GET':
         show_all = request.GET.get('all', 'false').lower() == 'true'
         if show_all and is_admin_user(request.user):
-            sections = CMSHomeSection.objects.all().order_by('display_order')
+            sections = CMSHomeSection.objects.exclude(section_type='DEV_SMTP_SETTINGS').order_by('display_order')
         else:
-            sections = CMSHomeSection.objects.filter(is_active=True).order_by('display_order')
+            sections = CMSHomeSection.objects.filter(is_active=True).exclude(section_type='DEV_SMTP_SETTINGS').order_by('display_order')
         return Response(CMSHomeSectionSerializer(sections, many=True).data)
 
     if not is_admin_user(request.user):
@@ -731,4 +731,82 @@ def catalog_versions_view(request):
     _, data = _get_versions_dict()
     cache.set('dolly_catalog_versions', data, 300)
     return Response(data)
+
+
+# ================= 10. DEVELOPER OPTION SMTP SETTINGS (PIN PROTECTED) =================
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def dev_smtp_unlock_view(request):
+    if not is_admin_user(request.user):
+        return Response({'detail': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+    from .dev_smtp import verify_dev_pin, get_dev_smtp_public_status
+    pin = (request.data.get('pin') or '').strip() if isinstance(request.data, dict) else ''
+    if not verify_dev_pin(pin):
+        return Response({'detail': 'Invalid Developer PIN.'}, status=status.HTTP_403_FORBIDDEN)
+    return Response(get_dev_smtp_public_status())
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def dev_smtp_save_view(request):
+    if not is_admin_user(request.user):
+        return Response({'detail': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+    from .dev_smtp import verify_dev_pin, save_dev_smtp_config
+    data = request.data if isinstance(request.data, dict) else {}
+    if not verify_dev_pin(data.get('pin', '')):
+        return Response({'detail': 'Invalid Developer PIN.'}, status=status.HTTP_403_FORBIDDEN)
+    sender_email = str(data.get('sender_email') or '').strip()
+    app_password = str(data.get('app_password') or '').strip()
+    smtp_host = str(data.get('smtp_host') or 'smtp.gmail.com').strip()
+    try:
+        smtp_port = int(data.get('smtp_port') or 587)
+    except Exception:
+        smtp_port = 587
+    if not sender_email:
+        return Response({'detail': 'Sender Email ID is required.'}, status=status.HTTP_400_BAD_REQUEST)
+    updated = save_dev_smtp_config(
+        sender_email=sender_email,
+        app_password=app_password,
+        smtp_host=smtp_host,
+        smtp_port=smtp_port,
+    )
+    return Response({'message': 'Developer SMTP settings saved securely.', **updated})
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def dev_smtp_test_view(request):
+    if not is_admin_user(request.user):
+        return Response({'detail': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+    from django.core.mail import EmailMessage as DjangoEmailMessage
+    from .dev_smtp import verify_dev_pin, build_smtp_connection
+    data = request.data if isinstance(request.data, dict) else {}
+    if not verify_dev_pin(data.get('pin', '')):
+        return Response({'detail': 'Invalid Developer PIN.'}, status=status.HTTP_403_FORBIDDEN)
+    run_report = bool(data.get('run_report', False))
+    if run_report:
+        try:
+            from apps.sales.management.commands.send_daily_admin_report import send_nightly_report_email
+            res = send_nightly_report_email(use_today=True)
+            return Response({
+                'message': f"Daily PDF report sent to {', '.join(res['recipients'])}. {res['backup_note']}",
+                **res,
+            })
+        except Exception as exc:
+            return Response({'detail': f'Report send failed: {exc}'}, status=status.HTTP_400_BAD_REQUEST)
+
+    try:
+        conn, sender_email = build_smtp_connection()
+        target = str(data.get('test_email') or request.user.email or sender_email).strip()
+        msg = DjangoEmailMessage(
+            subject='ZUNO BuyBack — Developer SMTP Test Successful',
+            body='Your ZUNO BuyBack SMTP Developer configuration is working properly for nightly PDF reports & PostgreSQL backups.',
+            from_email=f'ZUNO BuyBack Reports <{sender_email}>',
+            to=[target],
+            connection=conn,
+        )
+        msg.send(fail_silently=False)
+        return Response({'message': f'Test email sent successfully to {target}.'})
+    except Exception as exc:
+        return Response({'detail': f'SMTP test failed: {exc}'}, status=status.HTTP_400_BAD_REQUEST)
 

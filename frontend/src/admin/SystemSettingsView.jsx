@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Settings, ShieldCheck, CheckCircle2, Clock, IndianRupee, 
-  MapPin, Bell, Globe, Save, RefreshCw, Key, Shield, UserCheck, AlertCircle
+  MapPin, Bell, Globe, Save, RefreshCw, Key, Shield, UserCheck, AlertCircle,
+  Lock, Mail, Eye, EyeOff, Send
 } from 'lucide-react';
 import { api } from '../services/api';
 
@@ -11,6 +12,84 @@ export default function SystemSettingsView({ mode = 'settings' }) {
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  // Developer Option (PIN 9565 protected SMTP for nightly PDF reports)
+  const [devPin, setDevPin] = useState('');
+  const [devUnlocked, setDevUnlocked] = useState(false);
+  const [devLoading, setDevLoading] = useState(false);
+  const [devSaving, setDevSaving] = useState(false);
+  const [devTesting, setDevTesting] = useState(false);
+  const [showAppPass, setShowAppPass] = useState(false);
+  const [devMsg, setDevMsg] = useState({ type: '', text: '' });
+  const [devForm, setDevForm] = useState({
+    sender_email: '',
+    app_password: '',
+    smtp_host: 'smtp.gmail.com',
+    smtp_port: 587,
+    masked_password: '',
+    is_configured: false,
+  });
+
+  const handleUnlockDev = async (e) => {
+    e.preventDefault();
+    setDevLoading(true);
+    setDevMsg({ type: '', text: '' });
+    try {
+      const res = await api.unlockDevSmtp(devPin);
+      setDevForm(prev => ({
+        ...prev,
+        sender_email: res.sender_email || '',
+        smtp_host: res.smtp_host || 'smtp.gmail.com',
+        smtp_port: res.smtp_port || 587,
+        masked_password: res.masked_password || '',
+        is_configured: !!res.is_configured,
+        app_password: '',
+      }));
+      setDevUnlocked(true);
+    } catch (err) {
+      setDevMsg({ type: 'error', text: err.message || 'Invalid Developer PIN' });
+    } finally {
+      setDevLoading(false);
+    }
+  };
+
+  const handleSaveDevSmtp = async () => {
+    setDevSaving(true);
+    setDevMsg({ type: '', text: '' });
+    try {
+      const res = await api.saveDevSmtp({
+        pin: devPin,
+        sender_email: devForm.sender_email,
+        app_password: devForm.app_password,
+        smtp_host: devForm.smtp_host,
+        smtp_port: Number(devForm.smtp_port) || 587,
+      });
+      setDevForm(prev => ({
+        ...prev,
+        masked_password: res.masked_password || prev.masked_password,
+        is_configured: !!res.is_configured,
+        app_password: '',
+      }));
+      setDevMsg({ type: 'success', text: res.message || 'SMTP credentials saved securely.' });
+    } catch (err) {
+      setDevMsg({ type: 'error', text: err.message || 'Failed to save SMTP settings.' });
+    } finally {
+      setDevSaving(false);
+    }
+  };
+
+  const handleTestDevSmtp = async (runReport = false) => {
+    setDevTesting(true);
+    setDevMsg({ type: '', text: '' });
+    try {
+      const res = await api.testDevSmtp({ pin: devPin, run_report: runReport });
+      setDevMsg({ type: 'success', text: res.message || 'Sent successfully!' });
+    } catch (err) {
+      setDevMsg({ type: 'error', text: err.message || 'Failed to send email.' });
+    } finally {
+      setDevTesting(false);
+    }
+  };
 
   // Settings form state
   const [form, setForm] = useState({
@@ -351,6 +430,148 @@ export default function SystemSettingsView({ mode = 'settings' }) {
           </div>
         </div>
       )}
+
+      {/* Developer Option (PIN 9565 Protected SMTP for Nightly PDF Reports & DB Backup) */}
+      <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div className="flex items-center gap-2 text-slate-900 font-extrabold text-sm">
+            <Lock className="w-4 h-4 text-[#65A30D]" />
+            <h3>Developer Option (Nightly Report SMTP)</h3>
+          </div>
+          {devUnlocked && (
+            <span className="text-[10px] font-black uppercase bg-lime-100 text-lime-800 px-2.5 py-0.5 rounded-full">
+              Unlocked
+            </span>
+          )}
+        </div>
+        <p className="text-xs text-slate-500">
+          Configure the sender Gmail ID &amp; Google App Password used for the 12:00 AM IST PDF report &amp; zero-storage PostgreSQL backup emailed to both admins.
+        </p>
+
+        {!devUnlocked ? (
+          <form onSubmit={handleUnlockDev} className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-end">
+            <div className="flex-1 max-w-xs">
+              <label className="block text-xs font-bold text-slate-700 mb-1">Developer PIN *</label>
+              <input
+                type="password"
+                value={devPin}
+                onChange={(e) => setDevPin(e.target.value)}
+                placeholder="Enter Developer PIN"
+                className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:bg-white focus:border-[#65A30D] outline-none"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={devLoading || !devPin.trim()}
+              className="bg-[#111315] hover:bg-[#65A30D] disabled:opacity-50 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition"
+            >
+              {devLoading ? 'Verifying...' : 'Unlock Developer Option'}
+            </button>
+          </form>
+        ) : (
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Sender Email ID *</label>
+                <div className="relative">
+                  <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                  <input
+                    type="email"
+                    value={devForm.sender_email}
+                    onChange={(e) => setDevForm({ ...devForm, sender_email: e.target.value })}
+                    placeholder="yourgmail@gmail.com"
+                    className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs focus:bg-white focus:border-[#65A30D] outline-none"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  {devForm.is_configured
+                    ? `SMTP App Password (leave blank to keep ${devForm.masked_password})`
+                    : 'SMTP App Password *'}
+                </label>
+                <div className="relative">
+                  <Key className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                  <input
+                    type={showAppPass ? 'text' : 'password'}
+                    value={devForm.app_password}
+                    onChange={(e) => setDevForm({ ...devForm, app_password: e.target.value })}
+                    placeholder="16-char Google App Password"
+                    className="w-full pl-9 pr-9 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:bg-white focus:border-[#65A30D] outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowAppPass((v) => !v)}
+                    className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600"
+                  >
+                    {showAppPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">SMTP Host</label>
+                <input
+                  type="text"
+                  value={devForm.smtp_host}
+                  onChange={(e) => setDevForm({ ...devForm, smtp_host: e.target.value })}
+                  className="w-full p-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:bg-white focus:border-[#65A30D] outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">SMTP Port</label>
+                <input
+                  type="number"
+                  value={devForm.smtp_port}
+                  onChange={(e) => setDevForm({ ...devForm, smtp_port: e.target.value })}
+                  className="w-full p-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:bg-white focus:border-[#65A30D] outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2 pt-1">
+              <button
+                type="button"
+                onClick={handleSaveDevSmtp}
+                disabled={devSaving}
+                className="bg-[#65A30D] hover:bg-[#111315] disabled:opacity-50 text-white text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 transition"
+              >
+                <Save className="w-3.5 h-3.5" />
+                {devSaving ? 'Saving...' : 'Save SMTP Settings'}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleTestDevSmtp(false)}
+                disabled={devTesting}
+                className="border border-slate-300 hover:bg-slate-50 disabled:opacity-50 text-slate-800 text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 transition"
+              >
+                <Send className="w-3.5 h-3.5" />
+                {devTesting ? 'Sending...' : 'Send Test Email'}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleTestDevSmtp(true)}
+                disabled={devTesting}
+                className="border border-[#65A30D] text-[#3F6212] hover:bg-lime-50 disabled:opacity-50 text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 transition"
+              >
+                <Send className="w-3.5 h-3.5" />
+                {devTesting ? 'Generating...' : 'Send Report Now'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {devMsg.text && (
+          <div
+            className={`p-2.5 rounded-xl text-xs font-bold border ${
+              devMsg.type === 'error'
+                ? 'bg-rose-50 border-rose-200 text-rose-800'
+                : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+            }`}
+          >
+            {devMsg.text}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

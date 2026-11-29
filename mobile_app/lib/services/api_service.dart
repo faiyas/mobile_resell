@@ -492,6 +492,42 @@ class ApiService {
     throw Exception(err['detail'] ?? 'Failed to update settings');
   }
 
+  Future<Map<String, dynamic>> unlockDevSmtp(String pin) async {
+    final url = Uri.parse('${ApiConfig.baseUrl}/catalog/dev-smtp/unlock/');
+    final res = await http.post(
+      url,
+      headers: _headers,
+      body: jsonEncode({'pin': pin}),
+    );
+    final decoded = jsonDecode(res.body);
+    if (res.statusCode == 200) return Map<String, dynamic>.from(decoded);
+    throw Exception(decoded['detail'] ?? 'Invalid Developer PIN');
+  }
+
+  Future<Map<String, dynamic>> saveDevSmtp(Map<String, dynamic> data) async {
+    final url = Uri.parse('${ApiConfig.baseUrl}/catalog/dev-smtp/save/');
+    final res = await http.post(
+      url,
+      headers: _headers,
+      body: jsonEncode(data),
+    );
+    final decoded = jsonDecode(res.body);
+    if (res.statusCode == 200) return Map<String, dynamic>.from(decoded);
+    throw Exception(decoded['detail'] ?? 'Failed to save SMTP settings');
+  }
+
+  Future<Map<String, dynamic>> testDevSmtp(Map<String, dynamic> data) async {
+    final url = Uri.parse('${ApiConfig.baseUrl}/catalog/dev-smtp/test/');
+    final res = await http.post(
+      url,
+      headers: _headers,
+      body: jsonEncode(data),
+    );
+    final decoded = jsonDecode(res.body);
+    if (res.statusCode == 200) return Map<String, dynamic>.from(decoded);
+    throw Exception(decoded['detail'] ?? 'Failed to send email');
+  }
+
   // ================= 3. CATALOG & DEVICES =================
   Future<List<DeviceCategoryModel>> getDeviceCategories({bool forceRefresh = false}) async {
     if (!forceRefresh && _cachedCategories != null && _cachedCategories!.isNotEmpty) {

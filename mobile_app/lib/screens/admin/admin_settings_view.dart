@@ -25,6 +25,21 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
   final _newPassCtrl = TextEditingController();
   bool _isSavingPass = false;
 
+  // Developer Option (PIN 9565 protected SMTP for nightly PDF reports)
+  final _devPinCtrl = TextEditingController();
+  final _devEmailCtrl = TextEditingController();
+  final _devAppPassCtrl = TextEditingController();
+  final _devHostCtrl = TextEditingController(text: 'smtp.gmail.com');
+  final _devPortCtrl = TextEditingController(text: '587');
+  bool _devUnlocked = false;
+  bool _devLoading = false;
+  bool _devSaving = false;
+  bool _devTesting = false;
+  bool _showDevAppPass = false;
+  bool _devIsConfigured = false;
+  String _devMaskedPass = '';
+  String _devUnlockedPin = '';
+
   Map<String, dynamic> _loadedSettings = {};
 
   // Operational Pricing & Serviceable Pincodes
@@ -542,6 +557,259 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                       : const Text('Save New Password', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                 ),
               ),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 14),
+
+        // Developer Option (PIN Protected SMTP for Nightly PDF Reports & DB Backup)
+        GlassContainer(
+          borderRadius: BorderRadius.circular(18),
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.developer_mode_rounded, size: 18, color: AppTheme.primaryGreen),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text('Developer Option (Nightly Report SMTP)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: AppTheme.textPrimary)),
+                  ),
+                  if (_devUnlocked)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF2FCE2),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Text('UNLOCKED', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: AppTheme.darkGreen)),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Configure sender email & Google App Password for automated 12:00 AM PDF reports & PostgreSQL backups.',
+                style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+              ),
+              const SizedBox(height: 12),
+              if (!_devUnlocked) ...[
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _devPinCtrl,
+                        keyboardType: TextInputType.number,
+                        obscureText: true,
+                        decoration: InputDecoration(
+                          labelText: 'Developer PIN',
+                          hintText: 'Enter PIN',
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF111315),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      onPressed: _devLoading
+                          ? null
+                          : () async {
+                              final pin = _devPinCtrl.text.trim();
+                              if (pin.isEmpty) return;
+                              setState(() => _devLoading = true);
+                              try {
+                                final res = await _api.unlockDevSmtp(pin);
+                                if (!mounted) return;
+                                setState(() {
+                                  _devUnlocked = true;
+                                  _devUnlockedPin = pin;
+                                  _devEmailCtrl.text = res['sender_email']?.toString() ?? '';
+                                  _devHostCtrl.text = res['smtp_host']?.toString() ?? 'smtp.gmail.com';
+                                  _devPortCtrl.text = (res['smtp_port'] ?? 587).toString();
+                                  _devIsConfigured = res['is_configured'] == true;
+                                  _devMaskedPass = res['masked_password']?.toString() ?? '';
+                                  _devAppPassCtrl.clear();
+                                  _devLoading = false;
+                                });
+                              } catch (e) {
+                                if (!mounted) return;
+                                setState(() => _devLoading = false);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: Colors.red),
+                                );
+                              }
+                            },
+                      child: _devLoading
+                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                          : const Text('Unlock', style: TextStyle(fontWeight: FontWeight.bold)),
+                    ),
+                  ],
+                ),
+              ] else ...[
+                TextField(
+                  controller: _devEmailCtrl,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: InputDecoration(
+                    labelText: 'Sender Email ID *',
+                    hintText: 'yourgmail@gmail.com',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    isDense: true,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _devAppPassCtrl,
+                  obscureText: !_showDevAppPass,
+                  decoration: InputDecoration(
+                    labelText: _devIsConfigured ? 'SMTP App Password (leave blank to keep $_devMaskedPass)' : 'SMTP App Password *',
+                    hintText: '16-char Google App Password',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    isDense: true,
+                    suffixIcon: IconButton(
+                      icon: Icon(_showDevAppPass ? Icons.visibility_off : Icons.visibility, size: 18),
+                      onPressed: () => setState(() => _showDevAppPass = !_showDevAppPass),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: TextField(
+                        controller: _devHostCtrl,
+                        decoration: InputDecoration(
+                          labelText: 'SMTP Host',
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextField(
+                        controller: _devPortCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: InputDecoration(
+                          labelText: 'Port',
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.primaryGreen,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    onPressed: _devSaving
+                        ? null
+                        : () async {
+                            setState(() => _devSaving = true);
+                            try {
+                              final res = await _api.saveDevSmtp({
+                                'pin': _devUnlockedPin,
+                                'sender_email': _devEmailCtrl.text.trim(),
+                                'app_password': _devAppPassCtrl.text.trim(),
+                                'smtp_host': _devHostCtrl.text.trim(),
+                                'smtp_port': int.tryParse(_devPortCtrl.text.trim()) ?? 587,
+                              });
+                              if (!mounted) return;
+                              setState(() {
+                                _devIsConfigured = res['is_configured'] == true;
+                                _devMaskedPass = res['masked_password']?.toString() ?? _devMaskedPass;
+                                _devAppPassCtrl.clear();
+                                _devSaving = false;
+                              });
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(res['message']?.toString() ?? 'SMTP settings saved!'), backgroundColor: AppTheme.darkGreen),
+                              );
+                            } catch (e) {
+                              if (!mounted) return;
+                              setState(() => _devSaving = false);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: Colors.red),
+                              );
+                            }
+                          },
+                    icon: _devSaving
+                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                        : const Icon(Icons.save_rounded, size: 16),
+                    label: Text(_devSaving ? 'Saving...' : 'Save SMTP Settings', style: const TextStyle(fontWeight: FontWeight.bold)),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: _devTesting
+                            ? null
+                            : () async {
+                                setState(() => _devTesting = true);
+                                try {
+                                  final res = await _api.testDevSmtp({'pin': _devUnlockedPin, 'run_report': false});
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text(res['message']?.toString() ?? 'Test email sent!'), backgroundColor: AppTheme.darkGreen),
+                                    );
+                                  }
+                                } catch (e) {
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: Colors.red),
+                                    );
+                                  }
+                                } finally {
+                                  if (mounted) setState(() => _devTesting = false);
+                                }
+                              },
+                        child: const Text('Send Test Email', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: _devTesting
+                            ? null
+                            : () async {
+                                setState(() => _devTesting = true);
+                                try {
+                                  final res = await _api.testDevSmtp({'pin': _devUnlockedPin, 'run_report': true});
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text(res['message']?.toString() ?? 'Daily report sent!'), backgroundColor: AppTheme.darkGreen),
+                                    );
+                                  }
+                                } catch (e) {
+                                  if (mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: Colors.red),
+                                    );
+                                  }
+                                } finally {
+                                  if (mounted) setState(() => _devTesting = false);
+                                }
+                              },
+                        child: const Text('Send Report Now', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
