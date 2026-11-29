@@ -873,7 +873,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                     const Icon(Icons.sms_rounded, size: 16, color: AppTheme.primaryGreen),
                     const SizedBox(width: 6),
                     const Expanded(
-                      child: Text('SMS Gateway (NinzaSMS & Test OTP)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppTheme.textPrimary)),
+                      child: Text('SMS Gateway (NizoraSMS & Test OTP)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppTheme.textPrimary)),
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -894,7 +894,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'NinzaSMS Live API key for customer login & order handover verification OTPs.',
+                  'NizoraSMS Live API key for customer login & order handover verification OTPs.',
                   style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
                 ),
                 const SizedBox(height: 10),
@@ -902,7 +902,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                   controller: _devSmsApiKeyCtrl,
                   obscureText: !_showDevSmsApiKey,
                   decoration: InputDecoration(
-                    labelText: _devSmsIsConfigured ? 'NinzaSMS API Key (leave blank to keep $_devSmsMaskedKey)' : 'NinzaSMS API Key *',
+                    labelText: _devSmsIsConfigured ? 'NizoraSMS API Key (leave blank to keep $_devSmsMaskedKey)' : 'NizoraSMS API Key *',
                     hintText: 'nzs_live_...',
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                     isDense: true,
@@ -933,8 +933,8 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                       child: TextField(
                         controller: _devSmsSenderIdCtrl,
                         decoration: InputDecoration(
-                          labelText: 'Sender ID *',
-                          hintText: 'e.g. 123',
+                          labelText: 'Template ID',
+                          hintText: 'default',
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                           isDense: true,
                         ),

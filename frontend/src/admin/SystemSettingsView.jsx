@@ -660,12 +660,12 @@ export default function SystemSettingsView({ mode = 'settings' }) {
               </button>
             </div>
 
-            {/* SMS Gateway (NinzaSMS & Test OTP) */}
+            {/* SMS Gateway (NizoraSMS & Test OTP) */}
             <div className="border-t border-slate-100 pt-4 mt-2">
               <div className="flex items-center gap-2 mb-2">
                 <Smartphone className="w-4 h-4 text-[#65A30D]" />
                 <h4 className="text-xs font-black uppercase text-slate-800 tracking-wider">
-                  SMS Gateway (NinzaSMS &amp; OTP Testing)
+                  SMS Gateway (NizoraSMS &amp; OTP Testing)
                 </h4>
                 {smsForm.is_configured ? (
                   <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
@@ -678,15 +678,15 @@ export default function SystemSettingsView({ mode = 'settings' }) {
                 )}
               </div>
               <p className="text-xs text-slate-500 mb-3">
-                Configure your NinzaSMS Live API key to deliver OTP authentication &amp; order verification SMS directly to customer &amp; admin phones.
+                Configure your NizoraSMS Live API key to deliver OTP authentication &amp; order verification SMS directly to customer &amp; admin phones.
               </p>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div className="md:col-span-2">
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     {smsForm.is_configured
-                      ? `NinzaSMS API Key (leave blank to keep ${smsForm.masked_api_key})`
-                      : 'NinzaSMS API Key *'}
+                      ? `NizoraSMS API Key (leave blank to keep ${smsForm.masked_api_key})`
+                      : 'NizoraSMS API Key *'}
                   </label>
                   <div className="relative">
                     <Key className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
@@ -708,12 +708,12 @@ export default function SystemSettingsView({ mode = 'settings' }) {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Sender ID *</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Template ID</label>
                   <input
                     type="text"
-                    value={smsForm.sender_id}
+                    value={smsForm.sender_id || 'default'}
                     onChange={(e) => setSmsForm({ ...smsForm, sender_id: e.target.value })}
-                    placeholder="e.g. 123 / Header ID"
+                    placeholder="default"
                     className="w-full p-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:bg-white focus:border-[#65A30D] outline-none"
                   />
                 </div>
