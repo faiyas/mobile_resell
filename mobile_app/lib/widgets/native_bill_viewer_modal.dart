@@ -11,7 +11,7 @@ class NativeBillViewerModal {
     final price = order.finalPrice ?? order.estimatedPrice;
     final rawUtr = order.payment?.utrNumber ?? '';
     final isCash = order.beneficiaryType == 'CASH' ||
-        (order.payment?.paymentMethod?.toUpperCase().contains('CASH') == true) ||
+        (order.payment?.paymentMethod.toUpperCase().contains('CASH') == true) ||
         rawUtr.toUpperCase().startsWith('CASH');
     final utr = isCash ? '' : rawUtr;
     final payMethod = order.payment?.paymentMethod ??

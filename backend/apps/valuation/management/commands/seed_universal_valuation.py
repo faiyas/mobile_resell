@@ -56,7 +56,7 @@ class Command(BaseCommand):
                 'subtitle': "You'll get a better price if your device has a valid manufacturer warranty",
                 'is_power_on_gate': False,
                 'deduction_type': 'PERCENTAGE',
-                'deduction_value_on_no': Decimal('3.00'),
+                'deduction_value_on_no': Decimal('0.00'),
                 'disables_question_codes': [],
                 'display_order': 4,
             },
@@ -159,6 +159,52 @@ class Command(BaseCommand):
                     ('ACC_BILL', 'Bill with same IMEI', Decimal('1.00'), False, True, ''),
                 ],
             },
+            {
+                'step_number': 7,
+                'name': 'Age of the mobile',
+                'subtitle': 'Select the age and warranty status of your device',
+                'selection_type': 'SINGLE',
+                'is_mandatory': True,
+                'icon_name': 'Clock',
+                'options': [
+                    {
+                        'code': 'WARRANTY_BELOW_3M',
+                        'title': 'Purchase date below 3 months',
+                        'description': 'Valid bill mandatory',
+                        'default_deduction_value': Decimal('0.00'),
+                        'is_defect': False,
+                        'is_warranty': True,
+                        'exclusive_group': 'device_age_group',
+                    },
+                    {
+                        'code': 'WARRANTY_3_TO_6M',
+                        'title': 'Purchase date between 3 to 6 months',
+                        'description': 'Valid bill mandatory',
+                        'default_deduction_value': Decimal('3.00'),
+                        'is_defect': True,
+                        'is_warranty': True,
+                        'exclusive_group': 'device_age_group',
+                    },
+                    {
+                        'code': 'WARRANTY_6_TO_11M',
+                        'title': 'Purchase date between 6 to 11 months',
+                        'description': 'Valid bill mandatory',
+                        'default_deduction_value': Decimal('6.00'),
+                        'is_defect': True,
+                        'is_warranty': True,
+                        'exclusive_group': 'device_age_group',
+                    },
+                    {
+                        'code': 'WARRANTY_ABOVE_11M',
+                        'title': 'Above 11 months',
+                        'description': 'Out of manufacturer warranty',
+                        'default_deduction_value': Decimal('10.00'),
+                        'is_defect': True,
+                        'is_warranty': True,
+                        'exclusive_group': 'device_age_group',
+                    },
+                ],
+            },
         ]
 
         for step in steps:
@@ -174,19 +220,36 @@ class Command(BaseCommand):
                 display_order=step['step_number'],
                 is_active=True,
             )
-            for idx, (code, title, pct, is_def, is_acc, grp) in enumerate(step['options'], start=1):
-                ConditionOption.objects.create(
-                    category=cat,
-                    code=code,
-                    title=title,
-                    is_defect=is_def,
-                    is_accessory_bonus=is_acc,
-                    deduction_type='PERCENTAGE',
-                    default_deduction_value=pct,
-                    exclusive_group=grp,
-                    display_order=idx,
-                    is_active=True,
-                )
+            for idx, opt_item in enumerate(step['options'], start=1):
+                if isinstance(opt_item, dict):
+                    ConditionOption.objects.create(
+                        category=cat,
+                        code=opt_item['code'],
+                        title=opt_item['title'],
+                        description=opt_item.get('description', ''),
+                        is_defect=opt_item.get('is_defect', True),
+                        is_accessory_bonus=opt_item.get('is_accessory_bonus', False),
+                        is_warranty=opt_item.get('is_warranty', False),
+                        deduction_type=opt_item.get('deduction_type', 'PERCENTAGE'),
+                        default_deduction_value=opt_item.get('default_deduction_value', Decimal('0.00')),
+                        exclusive_group=opt_item.get('exclusive_group', ''),
+                        display_order=idx,
+                        is_active=True,
+                    )
+                else:
+                    code, title, pct, is_def, is_acc, grp = opt_item
+                    ConditionOption.objects.create(
+                        category=cat,
+                        code=code,
+                        title=title,
+                        is_defect=is_def,
+                        is_accessory_bonus=is_acc,
+                        deduction_type='PERCENTAGE',
+                        default_deduction_value=pct,
+                        exclusive_group=grp,
+                        display_order=idx,
+                        is_active=True,
+                    )
 
         self.stdout.write(self.style.SUCCESS(
             f'Seeded {len(triage_data)} triage questions and {len(steps)} universal condition steps.'
