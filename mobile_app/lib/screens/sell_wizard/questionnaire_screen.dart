@@ -83,19 +83,36 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
     _loadQuestionnaire();
   }
 
+  bool _isWarrantyStep(ConditionCategoryModel cat) {
+    final name = cat.name.toLowerCase();
+    return name.contains('warranty') ||
+        name.contains('age of') ||
+        cat.options.any((o) => o.isWarranty);
+  }
+
   Future<void> _loadQuestionnaire() async {
     setState(() => _loading = true);
     try {
       var data = await _api.getConditionCategories(brandId: widget.brand.id);
-      if (!widget.model.hasWarranty) {
-        // Old model without warranty: filter out warranty options and warranty steps
+      final hasWarrantyTriage = widget.triageAnswers == null ||
+          !widget.triageAnswers!.containsKey('VALID_WARRANTY') ||
+          widget.triageAnswers!['VALID_WARRANTY'] == 'YES';
+      final showWarrantyStep = widget.model.hasWarranty && hasWarrantyTriage;
+
+      if (!showWarrantyStep) {
+        // Model has warranty disabled or user answered No to warranty: hide warranty options & steps
         data = data
             .map<ConditionCategoryModel>((cat) {
               final filtered = cat.options.where((o) => !o.isWarranty).toList();
               return cat.copyWith(options: filtered);
             })
-            .where((cat) => cat.options.isNotEmpty && !cat.name.toLowerCase().contains('warranty'))
+            .where((cat) => cat.options.isNotEmpty && !_isWarrantyStep(cat))
             .toList();
+      } else {
+        // Place Warranty / Device Age step as the final step before Finish
+        final nonWarranty = data.where((cat) => !_isWarrantyStep(cat)).toList();
+        final warrantySteps = data.where(_isWarrantyStep).toList();
+        data = [...nonWarranty, ...warrantySteps];
       }
 
       // Deduplicate condition steps by name to prevent repeated questions

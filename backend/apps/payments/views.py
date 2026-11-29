@@ -202,10 +202,22 @@ def payments_list_view(request):
     })
 
 @api_view(['GET'])
-@permission_classes([AllowAny])
+@permission_classes([IsAuthenticated])
 def payment_receipt_view(request, sale_code):
-    """Public/Customer receipt endpoint for viewing and printing payment voucher"""
+    """Authenticated receipt endpoint for viewing and printing payment voucher"""
     sale = get_object_or_404(PhoneSale, sale_code=sale_code)
+    user = request.user
+    is_privileged = getattr(user, 'is_admin_role', False) or getattr(user, 'is_agent_role', False)
+    user_phone = ''.join(filter(str.isdigit, str(getattr(user, 'phone', '') or '')))[-10:]
+    sale_phone = ''.join(filter(str.isdigit, str(sale.customer_phone or '')))[-10:]
+    is_owner = (
+        sale.customer_id == user.id or
+        (user_phone and sale_phone and user_phone == sale_phone) or
+        (user.email and sale.customer_email and sale.customer_email.strip().lower() == user.email.strip().lower())
+    )
+    if not (is_privileged or is_owner):
+        return Response({'detail': 'You do not have permission to view this receipt.'}, status=status.HTTP_403_FORBIDDEN)
+
     if not hasattr(sale, 'payment'):
         return Response({'detail': 'Payment has not been completed yet for this sale'}, status=status.HTTP_400_BAD_REQUEST)
 

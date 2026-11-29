@@ -149,6 +149,7 @@ class _AdminPortalScreenState extends State<AdminPortalScreen> {
           SnackBar(content: Text('Payout error: $e'), backgroundColor: Colors.red),
         );
       }
+      rethrow;
     }
   }
 
@@ -177,7 +178,7 @@ class _AdminPortalScreenState extends State<AdminPortalScreen> {
       case AdminNavSection.notifications:
         return 'Push Notification Desk';
       case AdminNavSection.settings:
-        return 'Settings & App Updates';
+        return 'System Settings';
     }
   }
 

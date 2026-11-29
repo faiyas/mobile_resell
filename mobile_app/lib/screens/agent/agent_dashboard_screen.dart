@@ -6,6 +6,7 @@ import '../../services/api_service.dart';
 import '../../services/app_notification_service.dart';
 import '../../widgets/glass_container.dart';
 import '../../widgets/brand_logo.dart';
+import '../../widgets/notification_center_sheet.dart';
 import '../../utils/contact_launcher.dart';
 import '../../utils/time_helper.dart';
 import '../splash_screen.dart';
@@ -60,7 +61,8 @@ class _AgentDashboardScreenState extends State<AgentDashboardScreen> with Single
           _loading = false;
         });
       }
-      // Proactively sync milestone notifications for this agent
+      // Proactively sync milestone & remote notifications for this agent
+      AppNotificationService().syncRemoteNotifications();
       AppNotificationService().syncOrderNotifications(list, isAgent: true);
     } catch (e) {
       if (mounted) {
@@ -409,8 +411,40 @@ class _AgentDashboardScreenState extends State<AgentDashboardScreen> with Single
             ),
           ),
         ),
-        title: const Text('Dolly · Agent Desk', style: TextStyle(fontWeight: FontWeight.w900)),
+        title: const Text('ZUNO · Agent Desk', style: TextStyle(fontWeight: FontWeight.w900)),
         actions: [
+          ListenableBuilder(
+            listenable: AppNotificationService(),
+            builder: (context, _) {
+              final unread = AppNotificationService().unreadCount;
+              return IconButton(
+                icon: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    const Icon(Icons.notifications_none_rounded, color: AppTheme.primaryGreen),
+                    if (unread > 0)
+                      Positioned(
+                        right: -3,
+                        top: -3,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                          decoration: BoxDecoration(
+                            color: Colors.redAccent,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            unread > 99 ? '99+' : '$unread',
+                            style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                tooltip: 'Notifications',
+                onPressed: () => NotificationCenterSheet.show(context),
+              );
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.headset_mic_rounded, color: AppTheme.primaryGreen),
             tooltip: 'Support Hotline',

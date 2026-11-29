@@ -159,6 +159,9 @@ class _AdminPayoutDeskViewState extends State<AdminPayoutDeskView> {
     final otpController = TextEditingController();
     final isCash = order.beneficiaryType == 'CASH';
     String? proofBase64;
+    bool isPickingImage = false;
+    bool isSubmitting = false;
+    String? modalError;
     final photos = order.inspection?.photos ?? [];
 
     showModalBottomSheet(
@@ -268,59 +271,127 @@ class _AdminPayoutDeskViewState extends State<AdminPayoutDeskView> {
                     ],
                   ),
                   const SizedBox(height: 6),
-                  InkWell(
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: () async {
-                      final source = await ImageHelper.showImageSourceDialog(ctx);
-                      if (source == null) return;
-                      final b64 = await ImageHelper.pickImageAsBase64(
-                        source: source == 'camera' ? ImageSource.camera : ImageSource.gallery,
-                        maxWidth: 1000,
-                        maxHeight: 1000,
-                        imageQuality: 80,
-                      );
-                      if (b64 != null && ctx.mounted) {
-                        setModalState(() => proofBase64 = b64);
-                      }
-                    },
-                    child: Container(
-                      width: double.infinity,
-                      constraints: BoxConstraints(
-                        minHeight: 82,
-                        maxHeight: proofBase64 != null ? 170 : 110,
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      padding: proofBase64 != null
-                          ? EdgeInsets.zero
-                          : const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade100,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: proofBase64 != null ? AppTheme.primaryGreen : Colors.grey.shade300),
-                      ),
-                      child: proofBase64 != null && ImageHelper.decodeBase64(proofBase64) != null
-                          ? ClipRRect(
-                              borderRadius: BorderRadius.circular(13),
-                              child: Image.memory(
-                                ImageHelper.decodeBase64(proofBase64)!,
-                                width: double.infinity,
-                                fit: BoxFit.contain,
-                                gaplessPlayback: true,
-                              ),
-                            )
-                          : const Column(
-                              mainAxisSize: MainAxisSize.min,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.add_photo_alternate_outlined, color: AppTheme.primaryGreen, size: 26),
-                                SizedBox(height: 4),
-                                Text(
-                                  'Tap to Upload Payment Screenshot (Optional)',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.textSecondary),
+                  Container(
+                    width: double.infinity,
+                    constraints: BoxConstraints(
+                      minHeight: 82,
+                      maxHeight: proofBase64 != null ? 170 : 110,
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    padding: proofBase64 != null
+                        ? EdgeInsets.zero
+                        : const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade100,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: proofBase64 != null ? AppTheme.primaryGreen : Colors.grey.shade300),
+                    ),
+                    child: isPickingImage
+                        ? const Center(child: CircularProgressIndicator(color: AppTheme.primaryGreen, strokeWidth: 2.5))
+                        : proofBase64 != null && ImageHelper.decodeBase64(proofBase64) != null
+                            ? ClipRRect(
+                                borderRadius: BorderRadius.circular(13),
+                                child: Image.memory(
+                                  ImageHelper.decodeBase64(proofBase64)!,
+                                  width: double.infinity,
+                                  fit: BoxFit.contain,
+                                  gaplessPlayback: true,
                                 ),
-                              ],
-                            ),
+                              )
+                            : const Column(
+                                mainAxisSize: MainAxisSize.min,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(Icons.add_photo_alternate_outlined, color: AppTheme.primaryGreen, size: 26),
+                                  SizedBox(height: 4),
+                                  Text(
+                                    'Upload Payment Screenshot via Gallery or Camera (Optional)',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.textSecondary),
+                                  ),
+                                ],
+                              ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          icon: const Icon(Icons.photo_library_outlined, size: 16),
+                          label: const Text('Gallery', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                          onPressed: (isPickingImage || isSubmitting)
+                              ? null
+                              : () async {
+                                  setModalState(() {
+                                    isPickingImage = true;
+                                    modalError = null;
+                                  });
+                                  final b64 = await ImageHelper.pickImageAsBase64(
+                                    source: ImageSource.gallery,
+                                    maxWidth: 720,
+                                    maxHeight: 720,
+                                    imageQuality: 65,
+                                  );
+                                  if (ctx.mounted) {
+                                    setModalState(() {
+                                      isPickingImage = false;
+                                      if (b64 != null) {
+                                        proofBase64 = b64;
+                                      } else {
+                                        modalError = 'No image selected from gallery.';
+                                      }
+                                    });
+                                  }
+                                },
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          icon: const Icon(Icons.camera_alt_outlined, size: 16),
+                          label: const Text('Camera', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                          onPressed: (isPickingImage || isSubmitting)
+                              ? null
+                              : () async {
+                                  setModalState(() {
+                                    isPickingImage = true;
+                                    modalError = null;
+                                  });
+                                  final b64 = await ImageHelper.pickImageAsBase64(
+                                    source: ImageSource.camera,
+                                    maxWidth: 720,
+                                    maxHeight: 720,
+                                    imageQuality: 65,
+                                  );
+                                  if (ctx.mounted) {
+                                    setModalState(() {
+                                      isPickingImage = false;
+                                      if (b64 != null) {
+                                        proofBase64 = b64;
+                                      } else {
+                                        modalError = 'Camera capture cancelled or permission denied.';
+                                      }
+                                    });
+                                  }
+                                },
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+                if (modalError != null) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: Colors.red.shade50,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: Colors.red.shade200),
+                    ),
+                    child: Text(
+                      modalError!,
+                      style: TextStyle(color: Colors.red.shade800, fontSize: 12, fontWeight: FontWeight.w700),
                     ),
                   ),
                 ],
@@ -335,13 +406,37 @@ class _AdminPayoutDeskViewState extends State<AdminPayoutDeskView> {
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
-                    onPressed: () {
-                      final code = isCash ? otpController.text.trim() : utrController.text.trim();
-                      if (code.isEmpty) return;
-                      Navigator.pop(ctx);
-                      widget.onConfirmPayout(order, code, proofBase64: proofBase64);
-                    },
-                    child: Text(isCash ? 'Verify OTP & Complete Payout' : 'Confirm Payment & Mark Paid', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+                    onPressed: isSubmitting
+                        ? null
+                        : () async {
+                            final code = isCash ? otpController.text.trim() : utrController.text.trim();
+                            if (code.isEmpty) {
+                              setModalState(() {
+                                modalError = isCash
+                                    ? 'Please enter the customer 4-digit Cash Handover OTP.'
+                                    : 'Please enter the 12-digit UTR / Reference number.';
+                              });
+                              return;
+                            }
+                            setModalState(() {
+                              isSubmitting = true;
+                              modalError = null;
+                            });
+                            try {
+                              await widget.onConfirmPayout(order, code, proofBase64: proofBase64);
+                              if (ctx.mounted) Navigator.pop(ctx);
+                            } catch (e) {
+                              if (ctx.mounted) {
+                                setModalState(() {
+                                  isSubmitting = false;
+                                  modalError = e.toString().replaceFirst('Exception: ', '');
+                                });
+                              }
+                            }
+                          },
+                    child: isSubmitting
+                        ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5))
+                        : Text(isCash ? 'Verify OTP & Complete Payout' : 'Confirm Payment & Mark Paid', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
                   ),
                 ),
                 const SizedBox(height: 20),

@@ -236,7 +236,7 @@ class AdminSidebarDrawer extends StatelessWidget {
                   _buildNavItem(
                     section: AdminNavSection.settings,
                     icon: Icons.tune_rounded,
-                    label: 'Settings & App Updates',
+                    label: 'System Settings',
                   ),
                 ],
               ),

@@ -95,7 +95,7 @@ class _PrivacyPolicyModalState extends State<PrivacyPolicyModal> {
                       ),
                       SizedBox(height: 2),
                       Text(
-                        'Updated: November 2026 · Dolly Technologies Pvt Ltd',
+                        'Updated: November 2026 · ZUNO BuyBack Technologies Pvt Ltd',
                         style: TextStyle(fontSize: 10, color: AppTheme.textSecondary),
                       ),
                     ],
@@ -157,7 +157,7 @@ class _PrivacyPolicyModalState extends State<PrivacyPolicyModal> {
                   icon: Icons.cleaning_services_outlined,
                   title: '1. Certified Data Sanitization (Data Wiping)',
                   content:
-                      'Before any device purchased through Dolly is refurbished or resold, it undergoes a mandatory multi-pass data sanitization protocol compliant with DoD 5220.22-M and NIST 800-88 guidelines.\n\n'
+                      'Before any device purchased through ZUNO BuyBack is refurbished or resold, it undergoes a mandatory multi-pass data sanitization protocol compliant with DoD 5220.22-M and NIST 800-88 guidelines.\n\n'
                       'All photos, contacts, credentials, biometric caches, and residual system files are irreversibly erased. Our field agents verify that Google Account, Apple ID / iCloud, and Knox locks are removed in your presence.',
                 ),
                 const SizedBox(height: 16),
@@ -175,7 +175,7 @@ class _PrivacyPolicyModalState extends State<PrivacyPolicyModal> {
                   icon: Icons.payments_outlined,
                   title: '3. Instant Payout Data Security',
                   content:
-                      'Bank accounts and UPI VPA IDs provided for doorstep payouts are tokenized and processed via RBI-authorized NPCI / IMPS banking gateways. Dolly never stores debit/credit card CVVs, netbanking passwords, or UPI MPINs.',
+                      'Bank accounts and UPI VPA IDs provided for doorstep payouts are tokenized and processed via RBI-authorized NPCI / IMPS banking gateways. ZUNO BuyBack never stores debit/credit card CVVs, netbanking passwords, or UPI MPINs.',
                 ),
                 const SizedBox(height: 16),
 

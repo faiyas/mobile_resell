@@ -88,7 +88,7 @@ export default function PrivacyPolicyModal({ isOpen, onClose }) {
               1. Information We Collect
             </h3>
             <p>
-              When you sell a gadget through the Dolly Platform, we collect basic contact information (full name, phone number, and physical doorstep pickup address) to dispatch our certified field evaluation specialists and execute secure instant buyback payouts.
+              When you sell a gadget through the ZUNO BuyBack Platform, we collect basic contact information (full name, phone number, and physical doorstep pickup address) to dispatch our certified field evaluation specialists and execute secure instant buyback payouts.
             </p>
           </section>
 
@@ -98,7 +98,7 @@ export default function PrivacyPolicyModal({ isOpen, onClose }) {
               2. Certified Device Data Wiping
             </h3>
             <p>
-              Before any pre-owned device is processed, Dolly guarantees complete, irreversible data sanitization and factory resetting following ISO/IEC 27001 data protection standards. We never inspect or store private files, photos, or accounts from collected phones.
+              Before any pre-owned device is processed, ZUNO BuyBack guarantees complete, irreversible data sanitization and factory resetting following ISO/IEC 27001 data protection standards. We never inspect or store private files, photos, or accounts from collected phones.
             </p>
           </section>
 
@@ -124,7 +124,7 @@ export default function PrivacyPolicyModal({ isOpen, onClose }) {
 
           <section className="pt-2 border-t border-slate-100 text-xs text-slate-500">
             <p>
-              Dolly is an authorized gadget buyback technology platform operated by {company}. For legal inquiries: {email}.
+              ZUNO BuyBack is an authorized gadget buyback technology platform operated by {company}. For legal inquiries: {email}.
             </p>
           </section>
         </div>

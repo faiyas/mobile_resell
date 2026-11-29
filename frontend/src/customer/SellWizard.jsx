@@ -927,7 +927,10 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                       setTriageLoading(true);
                       try {
                         const tqs = await api.getTriageQuestions(false);
-                        const safeTqs = Array.isArray(tqs) ? tqs : (tqs?.results || []);
+                        let safeTqs = Array.isArray(tqs) ? tqs : (tqs?.results || []);
+                        if (selectedModel?.has_warranty === false) {
+                          safeTqs = safeTqs.filter(q => !String(q.code || '').toUpperCase().includes('WARRANTY'));
+                        }
                         if (safeTqs.length > 0) {
                           setTriageQuestions(safeTqs);
                           setTriageAnswers({});
@@ -1045,6 +1048,24 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
                 type="button"
                 disabled={!canProceedTriage()}
                 onClick={() => {
+                  const isWarrantyCat = (cat) => {
+                    const n = String(cat?.name || '').toLowerCase();
+                    return n.includes('warranty') || n.includes('age of') || (cat?.options || []).some(o => o.is_warranty);
+                  };
+                  const hasWarrantyQ = triageQuestions.some(q => String(q.code || '').toUpperCase().includes('WARRANTY'));
+                  const allowWarranty = selectedModel?.has_warranty !== false && (!hasWarrantyQ || triageAnswers['VALID_WARRANTY'] === 'YES');
+
+                  setQuestionSteps(prev => {
+                    if (!allowWarranty) {
+                      return prev
+                        .filter(cat => !isWarrantyCat(cat))
+                        .map(cat => ({ ...cat, options: (cat.options || []).filter(o => !o.is_warranty) }))
+                        .filter(cat => cat.options.length > 0);
+                    }
+                    const nonWarranty = prev.filter(cat => !isWarrantyCat(cat));
+                    const warranty = prev.filter(cat => isWarrantyCat(cat));
+                    return [...nonWarranty, ...warranty];
+                  });
                   // Proceed to cosmetic defect questionnaire
                   setQuestionStepIndex(0);
                   setCurrentScreen(4);

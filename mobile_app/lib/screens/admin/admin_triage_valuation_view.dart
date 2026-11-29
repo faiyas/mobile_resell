@@ -614,7 +614,7 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
   }
 
   // ================= 4. DEDUCTION OPTION CRUD =================
-  void _showOptionModal(ConditionCategoryModel step, [ConditionOptionModel? existing]) {
+  void _showOptionModal(ConditionCategoryModel step, [ConditionOptionModel? existing, bool defaultWarranty = false]) {
     final titleCtrl = TextEditingController(text: existing?.title ?? '');
     final descCtrl = TextEditingController(text: existing?.description ?? '');
     final valCtrl = TextEditingController(text: (existing?.defaultDeductionValue ?? 10.0).toStringAsFixed(0));
@@ -624,6 +624,7 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
         : 'PERCENTAGE';
     bool isRejection = existing?.isRejection ?? false;
     bool isBonus = existing?.isAccessoryBonus ?? false;
+    bool isWarranty = existing?.isWarranty ?? defaultWarranty;
     String? base64Img = (existing?.imageBase64 != null && existing!.imageBase64!.trim().isNotEmpty)
         ? existing.imageBase64
         : null;
@@ -725,6 +726,13 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
                     activeColor: AppTheme.primaryGreen,
                     onChanged: (val) => setM(() => isBonus = val),
                   ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Warranty / Device Age Tier (Shown if Warranty = Yes)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                    value: isWarranty,
+                    activeColor: AppTheme.primaryGreen,
+                    onChanged: (val) => setM(() => isWarranty = val),
+                  ),
                   const SizedBox(height: 12),
                   const Text('Sample Defect / Accessory Photo', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
                   const SizedBox(height: 6),
@@ -784,6 +792,7 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
                                   'exclusive_group': groupCtrl.text.trim(),
                                   'is_rejection': isRejection,
                                   'is_accessory_bonus': isBonus,
+                                  'is_warranty': isWarranty,
                                   if (base64Img != null) 'image_base64': base64Img,
                                   'is_active': true,
                                 };
@@ -1283,6 +1292,141 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
             ),
           ),
 
+        // 1.5 Warranty / Age of Device Tiers (Add / Edit / Delete)
+        Builder(
+          builder: (_) {
+            ConditionCategoryModel? warrantyStep;
+            for (final s in _conditionSteps) {
+              final n = s.name.toLowerCase();
+              if (n.contains('warranty') || n.contains('age of') || s.options.any((o) => o.isWarranty)) {
+                warrantyStep = s;
+                break;
+              }
+            }
+            final warrantyOpts = <MapEntry<ConditionCategoryModel, ConditionOptionModel>>[];
+            for (final s in _conditionSteps) {
+              final isWStep = s.name.toLowerCase().contains('warranty') || s.name.toLowerCase().contains('age of');
+              for (final o in s.options) {
+                if (o.isWarranty || isWStep) {
+                  warrantyOpts.add(MapEntry(s, o));
+                }
+              }
+            }
+            return Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              child: GlassContainer(
+                borderRadius: 18,
+                padding: const EdgeInsets.all(12),
+                child: ExpansionTile(
+                  initiallyExpanded: true,
+                  shape: const Border(),
+                  leading: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(color: const Color(0xFFF2FCE2), borderRadius: BorderRadius.circular(10)),
+                    child: const Icon(Icons.verified_user_rounded, color: AppTheme.primaryGreen, size: 20),
+                  ),
+                  title: const Text('Warranty / Age of Device Tiers', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+                  subtitle: Text('${warrantyOpts.length} warranty options · Shown if Warranty = Yes', style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
+                  children: [
+                    const Divider(),
+                    if (warrantyOpts.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+                        child: Text(
+                          'No warranty age options yet. Tap below to add month tiers (e.g. Below 3 months, 3–6 months, 6–11 months, Above 11 months).',
+                          style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary),
+                        ),
+                      )
+                    else
+                      ...warrantyOpts.map((entry) {
+                        final step = entry.key;
+                        final opt = entry.value;
+                        return ListTile(
+                          dense: true,
+                          title: Row(
+                            children: [
+                              Expanded(child: Text(opt.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13))),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF2FCE2),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  opt.deductionType == 'PERCENTAGE'
+                                      ? '-${opt.defaultDeductionValue.toStringAsFixed(0)}%'
+                                      : '-₹${opt.defaultDeductionValue.toStringAsFixed(0)}',
+                                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 11, color: AppTheme.darkGreen),
+                                ),
+                              ),
+                            ],
+                          ),
+                          subtitle: opt.description.isNotEmpty
+                              ? Text(opt.description, style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary))
+                              : null,
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon: const Icon(Icons.edit, size: 18, color: AppTheme.textSecondary),
+                                onPressed: () => _showOptionModal(step, opt, true),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
+                                onPressed: () => _confirmDeleteOption(opt),
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
+                    Padding(
+                      padding: const EdgeInsets.all(8.0),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          icon: const Icon(Icons.add, size: 16),
+                          label: const Text('Add Warranty Age Option', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                          onPressed: () async {
+                            ConditionCategoryModel? targetStep = warrantyStep;
+                            if (targetStep == null) {
+                              try {
+                                await _api.createConditionCategory({
+                                  'name': 'Age of the mobile',
+                                  'subtitle': 'Select device purchase age (shown when Warranty = Yes)',
+                                  'selection_type': 'SINGLE',
+                                  'step_number': _conditionSteps.length + 1,
+                                  'display_order': 99,
+                                  'is_mandatory': true,
+                                  'is_active': true,
+                                });
+                                await _loadAllValuationData();
+                                for (final s in _conditionSteps) {
+                                  if (s.name.toLowerCase().contains('age of') || s.name.toLowerCase().contains('warranty')) {
+                                    targetStep = s;
+                                    break;
+                                  }
+                                }
+                              } catch (e) {
+                                if (mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error creating warranty step: $e')));
+                                }
+                                return;
+                              }
+                            }
+                            if (targetStep != null && mounted) {
+                              _showOptionModal(targetStep, null, true);
+                            }
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+
         // 2. Physical Condition Steps & Deduction Rules
         if (_conditionSteps.isEmpty)
           const Center(child: Padding(padding: EdgeInsets.all(32), child: Text('No steps configured')))
@@ -1314,6 +1458,19 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
                             title: Row(
                               children: [
                                 Expanded(child: Text(opt.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13))),
+                                if (opt.isWarranty)
+                                  Container(
+                                    margin: const EdgeInsets.only(right: 6),
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: Colors.blue.shade50,
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      'WARRANTY',
+                                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: 9, color: Colors.blue.shade700),
+                                    ),
+                                  ),
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                   decoration: BoxDecoration(

@@ -117,7 +117,9 @@ class CustomerCacheService {
       final bool needCms = (prefs.getString(_keyCms) ?? '').isEmpty ||
           remoteVersions.isEmpty ||
           remoteVersions['banners'] != localVersions['banners'];
-      final bool needCats = (prefs.getString(_keyCategories) ?? '').isEmpty;
+      final bool needCats = (prefs.getString(_keyCategories) ?? '').isEmpty ||
+          remoteVersions.isEmpty ||
+          remoteVersions['categories'] != localVersions['categories'];
       final bool needBrands = (prefs.getString(_keyBrands) ?? '').isEmpty ||
           remoteVersions.isEmpty ||
           remoteVersions['brands'] != localVersions['brands'];
@@ -200,6 +202,7 @@ class CustomerCacheService {
           await prefs.setString(_keySyncBundle, rawBundle);
           hasChanges = true;
         }
+        await hydrateApiFromLocalCache(api);
       }
 
       await prefs.setString(_keyLastSync, DateTime.now().toIso8601String());

@@ -61,24 +61,43 @@ class _CategorySelectionScreenState extends State<CategorySelectionScreen> {
   Future<void> _loadCategories() async {
     setState(() => _loading = true);
     try {
-      final cats = await _api.getDeviceCategories();
-      setState(() {
-        _categories = cats;
-        _loading = false;
-      });
+      var cats = await _api.getDeviceCategories(forceRefresh: true);
+      if (cats.isEmpty) {
+        cats = await CustomerCacheService.getCachedCategories();
+      }
+      if (mounted) {
+        setState(() {
+          _categories = cats;
+          _loading = false;
+        });
+      }
     } catch (_) {
-      setState(() => _loading = false);
+      final cached = await CustomerCacheService.getCachedCategories();
+      if (mounted) {
+        setState(() {
+          _categories = cached;
+          _loading = false;
+        });
+      }
     }
   }
 
   Future<void> _loadBrands() async {
     setState(() => _loading = true);
     try {
-      final brands = await _api.getBrands(categoryId: _category?.id, forceRefresh: true);
-      setState(() {
-        _brands = brands;
-        _loading = false;
-      });
+      var brands = await _api.getBrands(categoryId: _category?.id, forceRefresh: true);
+      if (brands.isEmpty) {
+        final cached = await CustomerCacheService.getCachedBrands();
+        brands = _category == null
+            ? cached
+            : cached.where((b) => b.categoryId == _category!.id).toList();
+      }
+      if (mounted) {
+        setState(() {
+          _brands = brands;
+          _loading = false;
+        });
+      }
 
       if (widget.initialBrandId != null && brands.isNotEmpty) {
         final found = brands.firstWhere(
@@ -88,7 +107,16 @@ class _CategorySelectionScreenState extends State<CategorySelectionScreen> {
         _selectBrand(found);
       }
     } catch (_) {
-      setState(() => _loading = false);
+      final cached = await CustomerCacheService.getCachedBrands();
+      final fallback = _category == null
+          ? cached
+          : cached.where((b) => b.categoryId == _category!.id).toList();
+      if (mounted) {
+        setState(() {
+          _brands = fallback;
+          _loading = false;
+        });
+      }
     }
   }
 
@@ -104,7 +132,7 @@ class _CategorySelectionScreenState extends State<CategorySelectionScreen> {
 
     try {
       final isStale = CustomerCacheService.isBrandStale(brand.id);
-      final s = await _api.getSeries(brandId: brand.id);
+      final s = await _api.getSeries(brandId: brand.id, forceRefresh: isStale);
       final m = await _api.getModels(brandId: brand.id, forceRefresh: isStale);
       if (isStale) CustomerCacheService.markBrandFresh(brand.id);
 

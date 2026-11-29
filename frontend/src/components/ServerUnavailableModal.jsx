@@ -36,7 +36,7 @@ export default function ServerUnavailableModal() {
   const whatsappRaw = (biz?.whatsapp_number || helpline).replace(/\D/g, '');
   const whatsappNum = whatsappRaw.length === 10 ? `91${whatsappRaw}` : whatsappRaw;
   const email = biz?.support_email || 'support@dollyresell.com';
-  const company = biz?.company_name || 'Dolly Support';
+  const company = biz?.company_name || 'ZUNO BuyBack Support';
 
   const isOrder = (contextInfo.endpoint || '').includes('/sales');
   const isAuth = (contextInfo.endpoint || '').includes('/auth');

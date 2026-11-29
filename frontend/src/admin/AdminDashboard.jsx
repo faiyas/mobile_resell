@@ -2004,7 +2004,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                 <input
                   type="email"
                   required
-                  placeholder="e.g. rahul.agent@dolly.com"
+                  placeholder="e.g. rahul.agent@zunobuyback.com"
                   value={newAgentEmail}
                   onChange={(e) => setNewAgentEmail(e.target.value)}
                   className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-xs font-semibold focus:ring-2 focus:ring-[#65A30D] outline-none"
@@ -2506,7 +2506,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
               )}
 
               <div className="bg-amber-50/70 border border-amber-200/60 rounded-xl p-3 text-xs text-amber-800">
-                <p>You are setting a new password for <strong>{selectedAgentForPassword.full_name}</strong>. They will use this password to log into the Dolly Agent Inspection app.</p>
+                <p>You are setting a new password for <strong>{selectedAgentForPassword.full_name}</strong>. They will use this password to log into the ZUNO BuyBack Agent Inspection app.</p>
               </div>
 
               <div>

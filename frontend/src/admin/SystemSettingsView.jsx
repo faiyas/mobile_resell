@@ -23,7 +23,7 @@ export default function SystemSettingsView({ mode = 'settings' }) {
     pincodesServed: '605001, 605002, 605003, 605004, 605005, 605006, 605007, 605008, 605009, 605010, 605014',
     payoutMethods: ['UPI_QR', 'IMPS_BANK', 'INSTANT_CASH'],
     supportPhone: '+91 99885 52211',
-    companyName: 'Dolly Buyback Services Pvt Ltd'
+    companyName: 'ZUNO BuyBack Services Pvt Ltd'
   });
 
   // Business Settings (contacts, website URL, privacy/terms URLs, logo)

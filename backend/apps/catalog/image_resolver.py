@@ -261,7 +261,7 @@ def generate_fallback_phone_render(brand_name, model_name):
     short_brand = (brand_name[:8]).upper()
     try:
         draw.text((120, 110), short_brand, fill=(11, 170, 75), anchor="mm")
-        draw.text((120, 130), "DOLLY", fill=(148, 163, 184), anchor="mm")
+        draw.text((120, 130), "ZUNO", fill=(148, 163, 184), anchor="mm")
     except Exception:
         pass
         

@@ -222,7 +222,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
       type: 'TEXT',
       title: 'Sell Your Old Device',
       subtitle: 'Get the best value for your phone, tablet, laptop & more with instant doorstep payout.',
-      badge: 'Dolly · Buyback Platform',
+      badge: 'ZUNO BuyBack · Platform',
       cta_text: 'Start Selling Now',
       image_base64: '',
       is_active: true
@@ -245,7 +245,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
   const [optionForm, setOptionForm] = useState({
     category: '', code: '', title: '', description: '', image_base64: '',
     deduction_type: 'FLAT', default_deduction_value: '500',
-    exclusive_group: '', is_rejection: false, display_order: 0, is_active: true
+    exclusive_group: '', is_rejection: false, is_warranty: false, display_order: 0, is_active: true
   });
 
   // Simulator state
@@ -1028,7 +1028,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
       type: 'TEXT',
       title: 'Sell Your Old Device',
       subtitle: 'Get top value with instant doorstep evaluation and payout.',
-      badge: 'Dolly · Special',
+      badge: 'ZUNO BuyBack · Special',
       cta_text: 'Start Selling Now',
       image_base64: '',
       is_active: true
@@ -1123,6 +1123,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
         default_deduction_value: opt.default_deduction_value,
         exclusive_group: opt.exclusive_group || '',
         is_rejection: opt.is_rejection || false,
+        is_warranty: opt.is_warranty || false,
         display_order: opt.display_order || 0,
         is_active: opt.is_active
       });
@@ -1138,6 +1139,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
         default_deduction_value: '1000',
         exclusive_group: '',
         is_rejection: false,
+        is_warranty: false,
         display_order: options.length + 1,
         is_active: true
       });
@@ -1770,6 +1772,127 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
               ))}
             </div>
           </div>
+
+          {/* ================= 0.5 WARRANTY / AGE OF DEVICE TIERS ================= */}
+          {(() => {
+            const warrantyCat = categories.find((c) => {
+              const n = String(c.name || '').toLowerCase();
+              return n.includes('warranty') || n.includes('age of');
+            });
+            const warrantyOptions = options.filter(
+              (o) => o.is_warranty || (warrantyCat && o.category === warrantyCat.id)
+            );
+            const handleAddWarrantyTier = async () => {
+              let targetCatId = warrantyCat?.id;
+              if (!targetCatId) {
+                try {
+                  const created = await api.createConditionCategory({
+                    name: 'Age of the mobile',
+                    subtitle: 'Select device purchase age (shown only when Warranty = Yes)',
+                    selection_type: 'SINGLE',
+                    step_number: categories.length + 1,
+                    display_order: 99,
+                    is_mandatory: true,
+                    is_active: true,
+                  });
+                  targetCatId = created?.id;
+                  await loadAllData();
+                } catch (err) {
+                  showFeedback('error', err.message || 'Could not create warranty step');
+                  return;
+                }
+              }
+              setEditingOption(null);
+              setOptionForm({
+                category: targetCatId || categories[0]?.id || '',
+                code: `WARRANTY_${Date.now().toString().slice(-6)}`,
+                title: '',
+                description: 'Valid bill mandatory',
+                image_base64: '',
+                deduction_type: 'PERCENTAGE',
+                default_deduction_value: '0',
+                exclusive_group: 'warranty_age',
+                is_rejection: false,
+                is_warranty: true,
+                display_order: warrantyOptions.length + 1,
+                is_active: true,
+              });
+              setOptionModalOpen(true);
+            };
+
+            return (
+              <div className="bg-gradient-to-r from-lime-50 via-white to-emerald-50/40 rounded-2xl p-5 border border-lime-200 shadow-sm space-y-4">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xl">🛡️</span>
+                      <h4 className="text-sm font-black text-slate-900 tracking-tight">
+                        Warranty / Age of Device Tiers ({warrantyOptions.length} Options)
+                      </h4>
+                      <span className="text-[10px] bg-lime-100 text-lime-800 px-2.5 py-0.5 rounded-full font-bold">
+                        Final Step · Shown only if Warranty = Yes
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500 mt-1">
+                      Add, edit, or delete warranty month ranges (e.g. Below 3 months, 3–6 months, 6–11 months, Above 11 months) and their deduction values. Hidden automatically when model warranty is disabled.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleAddWarrantyTier}
+                    className="bg-[#65A30D] hover:bg-[#111315] text-white font-bold text-xs px-3.5 py-2 rounded-xl shadow transition flex items-center gap-1.5 shrink-0"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Add Warranty Age Option
+                  </button>
+                </div>
+
+                {warrantyOptions.length === 0 ? (
+                  <div className="bg-white/80 rounded-xl p-4 border border-dashed border-lime-300 text-center text-xs text-slate-500">
+                    No warranty age tiers added yet. Click <strong>Add Warranty Age Option</strong> to add options like &quot;Purchase date below 3 months&quot;, &quot;3 to 6 months&quot;, &quot;6 to 11 months&quot;, and &quot;Above 11 months&quot;.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+                    {warrantyOptions.map((opt) => (
+                      <div
+                        key={opt.id}
+                        className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs hover:border-lime-400 transition flex items-center justify-between gap-3"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-xs font-black text-slate-900 truncate">{opt.title}</p>
+                          {opt.description && (
+                            <p className="text-[11px] text-slate-500 truncate mt-0.5">{opt.description}</p>
+                          )}
+                          <span className="inline-block mt-1.5 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-lime-100 text-lime-800">
+                            {opt.deduction_type === 'PERCENTAGE'
+                              ? `Deduct ${opt.default_deduction_value}%`
+                              : `Deduct ₹${opt.default_deduction_value}`}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenOptionModal(opt)}
+                            className="p-1.5 text-slate-400 hover:text-[#65A30D] rounded-lg hover:bg-lime-50 transition"
+                            title="Edit Warranty Option"
+                          >
+                            <Edit className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteOption(opt)}
+                            className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition"
+                            title="Delete Warranty Option"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           {/* Brand-Specific Question Filter Bar */}
           <div className="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm flex items-center gap-2 overflow-x-auto">
@@ -4321,6 +4444,21 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
             </label>
             <p className="text-[10px] text-amber-800 mt-1">
               If selected, sets final price to ₹0 and rejects order (e.g. Swollen battery, iCloud/Google lock).
+            </p>
+          </div>
+
+          <div className="p-3 bg-lime-50 border border-lime-200 rounded-xl">
+            <label className="inline-flex items-center gap-2 cursor-pointer font-bold text-slate-900">
+              <input
+                type="checkbox"
+                checked={!!optionForm.is_warranty}
+                onChange={(e) => setOptionForm({ ...optionForm, is_warranty: e.target.checked })}
+                className="rounded accent-[#65A30D]"
+              />
+              <span>🛡️ Warranty / Device Age Tier (Shown only if Warranty = Yes)</span>
+            </label>
+            <p className="text-[10px] text-slate-600 mt-1">
+              Enable for warranty month options (e.g. Below 3 months, 3–6 months, 6–11 months, Above 11 months). Hidden automatically when model warranty is disabled.
             </p>
           </div>
 

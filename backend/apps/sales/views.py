@@ -50,15 +50,15 @@ def sales_list_create_view(request):
 
         # Role-based filtering
         if not user.is_authenticated:
-            # Guest lookup by phone or sale_code
-            phone = request.GET.get('phone')
-            sale_code = request.GET.get('sale_code')
-            if not phone and not sale_code:
-                return Response({'detail': 'Authentication or phone/sale_code query required'}, status=status.HTTP_401_UNAUTHORIZED)
-            if phone:
-                queryset = queryset.filter(customer_phone=phone)
-            if sale_code:
-                queryset = queryset.filter(sale_code=sale_code)
+            # Guest lookup requires BOTH sale_code and matching customer phone to prevent phone enumeration
+            phone = (request.GET.get('phone') or '').strip()
+            sale_code = (request.GET.get('sale_code') or '').strip()
+            if not sale_code or not phone:
+                return Response({'detail': 'Authentication or both sale_code and phone are required'}, status=status.HTTP_401_UNAUTHORIZED)
+            clean_phone = ''.join(filter(str.isdigit, phone))[-10:]
+            if len(clean_phone) < 10:
+                return Response({'detail': 'Valid 10-digit phone number required'}, status=status.HTTP_400_BAD_REQUEST)
+            queryset = queryset.filter(sale_code=sale_code, customer_phone__endswith=clean_phone)
         elif getattr(user, 'is_admin_role', False):
             pass # Super Admin sees all orders across the business
         elif getattr(user, 'is_agent_role', False):
@@ -470,7 +470,7 @@ def cancel_order_view(request, pk):
         if sale.status == 'CANCELLED':
             return Response({'detail': 'This order has already been cancelled.'}, status=status.HTTP_400_BAD_REQUEST)
         return Response({
-            'detail': f'Order cannot be cancelled in status: {sale.get_status_display()}. Please contact Dolly support.'
+            'detail': f'Order cannot be cancelled in status: {sale.get_status_display()}. Please contact ZUNO BuyBack support.'
         }, status=status.HTTP_400_BAD_REQUEST)
 
     if request.user.is_authenticated and request.user.role == 'CUSTOMER':
@@ -696,10 +696,10 @@ def _get_visible_notifications(user, phone=''):
         else:
             q_filter |= Q(target_audience='CUSTOMERS')
     else:
-        # Guest customers browsing mobile app or web should see customer-facing alerts
+        # Guest customers browsing mobile app or web only see public customer-facing alerts
         q_filter |= Q(target_audience='CUSTOMERS')
 
-    if phone:
+    if phone and user and getattr(user, 'is_admin_role', False):
         q_filter |= Q(related_order__customer_phone=phone)
 
     qs = UserNotification.objects.filter(q_filter, is_dismissed=False).order_by('-created_at')
@@ -771,12 +771,18 @@ def notifications_list_view(request):
         return Response(UserNotificationSerializer(notif, context={'request': request}).data, status=status.HTTP_201_CREATED)
 
 @api_view(['POST'])
-@permission_classes([AllowAny])
+@permission_classes([IsAuthenticated])
 def notification_mark_read_view(request, pk):
     try:
         notif = UserNotification.objects.get(pk=pk)
-        user = request.user if request.user.is_authenticated else None
-        if _is_personal_notification(notif) or not user:
+        user = request.user
+        if _is_personal_notification(notif):
+            is_admin = getattr(user, 'is_admin_role', False)
+            user_phone = ''.join(filter(str.isdigit, str(getattr(user, 'phone', '') or '')))[-10:]
+            order_phone = ''.join(filter(str.isdigit, str(getattr(notif.related_order, 'customer_phone', '') or '')))[-10:] if notif.related_order_id else ''
+            is_owner = (notif.recipient_id == user.id) or (user_phone and order_phone and user_phone == order_phone)
+            if not (is_admin or is_owner):
+                return Response({'detail': 'Not authorized to modify this notification'}, status=status.HTTP_403_FORBIDDEN)
             if not notif.is_read:
                 notif.is_read = True
                 notif.save(update_fields=['is_read'])
@@ -791,13 +797,19 @@ def notification_mark_read_view(request, pk):
         return Response({'detail': 'Notification not found'}, status=status.HTTP_404_NOT_FOUND)
 
 @api_view(['POST'])
-@permission_classes([AllowAny])
+@permission_classes([IsAuthenticated])
 def notification_dismiss_view(request, pk):
     try:
         notif = UserNotification.objects.get(pk=pk)
-        user = request.user if request.user.is_authenticated else None
+        user = request.user
         notif_id = notif.id
-        if _is_personal_notification(notif) or not user:
+        if _is_personal_notification(notif):
+            is_admin = getattr(user, 'is_admin_role', False)
+            user_phone = ''.join(filter(str.isdigit, str(getattr(user, 'phone', '') or '')))[-10:]
+            order_phone = ''.join(filter(str.isdigit, str(getattr(notif.related_order, 'customer_phone', '') or '')))[-10:] if notif.related_order_id else ''
+            is_owner = (notif.recipient_id == user.id) or (user_phone and order_phone and user_phone == order_phone)
+            if not (is_admin or is_owner):
+                return Response({'detail': 'Not authorized to delete this notification'}, status=status.HTTP_403_FORBIDDEN)
             notif.delete()
         else:
             dismissed_ids = list(notif.dismissed_by_user_ids or [])
@@ -810,53 +822,42 @@ def notification_dismiss_view(request, pk):
         return Response({'detail': 'Notification not found'}, status=status.HTTP_404_NOT_FOUND)
 
 @api_view(['POST'])
-@permission_classes([AllowAny])
+@permission_classes([IsAuthenticated])
 def notification_mark_all_read_view(request):
-    user = request.user if request.user.is_authenticated else None
+    user = request.user
     phone = (request.data.get('phone') or request.GET.get('phone') or '').strip() if isinstance(request.data, dict) else ''
 
-    if user:
-        active_notifs = _get_visible_notifications(user, phone)
-        personal_ids = [n.id for n in active_notifs if _is_personal_notification(n) and not n.is_read]
-        if personal_ids:
-            UserNotification.objects.filter(id__in=personal_ids).update(is_read=True)
-        for n in active_notifs:
-            if not _is_personal_notification(n):
-                read_ids = list(n.read_by_user_ids or [])
-                if user.id not in read_ids:
-                    read_ids.append(user.id)
-                    n.read_by_user_ids = read_ids
-                    n.save(update_fields=['read_by_user_ids'])
-    elif phone:
-        UserNotification.objects.filter(
-            related_order__customer_phone=phone,
-            is_read=False
-        ).update(is_read=True)
+    active_notifs = _get_visible_notifications(user, phone)
+    personal_ids = [n.id for n in active_notifs if _is_personal_notification(n) and not n.is_read]
+    if personal_ids:
+        UserNotification.objects.filter(id__in=personal_ids).update(is_read=True)
+    for n in active_notifs:
+        if not _is_personal_notification(n):
+            read_ids = list(n.read_by_user_ids or [])
+            if user.id not in read_ids:
+                read_ids.append(user.id)
+                n.read_by_user_ids = read_ids
+                n.save(update_fields=['read_by_user_ids'])
 
     return Response({'success': True, 'message': 'All notifications marked as read'})
 
 @api_view(['POST'])
-@permission_classes([AllowAny])
+@permission_classes([IsAuthenticated])
 def notification_clear_all_view(request):
-    user = request.user if request.user.is_authenticated else None
+    user = request.user
     phone = (request.data.get('phone') or request.GET.get('phone') or '').strip() if isinstance(request.data, dict) else ''
 
-    if user:
-        active_notifs = _get_visible_notifications(user, phone)
-        personal_ids = [n.id for n in active_notifs if _is_personal_notification(n)]
-        if personal_ids:
-            UserNotification.objects.filter(id__in=personal_ids).delete()
-        for n in active_notifs:
-            if not _is_personal_notification(n):
-                dismissed_ids = list(n.dismissed_by_user_ids or [])
-                if user.id not in dismissed_ids:
-                    dismissed_ids.append(user.id)
-                    n.dismissed_by_user_ids = dismissed_ids
-                    n.save(update_fields=['dismissed_by_user_ids'])
-    elif phone:
-        UserNotification.objects.filter(
-            related_order__customer_phone=phone,
-        ).delete()
+    active_notifs = _get_visible_notifications(user, phone)
+    personal_ids = [n.id for n in active_notifs if _is_personal_notification(n)]
+    if personal_ids:
+        UserNotification.objects.filter(id__in=personal_ids).delete()
+    for n in active_notifs:
+        if not _is_personal_notification(n):
+            dismissed_ids = list(n.dismissed_by_user_ids or [])
+            if user.id not in dismissed_ids:
+                dismissed_ids.append(user.id)
+                n.dismissed_by_user_ids = dismissed_ids
+                n.save(update_fields=['dismissed_by_user_ids'])
 
     return Response({'success': True, 'message': 'Notifications cleared'})
 

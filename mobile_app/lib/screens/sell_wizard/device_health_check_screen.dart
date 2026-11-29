@@ -54,12 +54,18 @@ class _DeviceHealthCheckScreenState extends State<DeviceHealthCheckScreen> {
   }
 
   Future<void> _loadQuestions() async {
+    bool isWarrantyQuestion(EvaluationTriageQuestionModel q) =>
+        q.code.toUpperCase().contains('WARRANTY');
+
     try {
       final remote = await _api.getTriageQuestions();
       if (remote.isNotEmpty) {
+        final filtered = widget.model.hasWarranty
+            ? remote
+            : remote.where((q) => !isWarrantyQuestion(q)).toList();
         if (mounted) {
           setState(() {
-            _questions = remote;
+            _questions = filtered;
             _isLoading = false;
           });
           return;
@@ -69,8 +75,7 @@ class _DeviceHealthCheckScreenState extends State<DeviceHealthCheckScreen> {
 
     // Fallback default 4 questions matching screenshots
     if (mounted) {
-      setState(() {
-        _questions = [
+      final fallback = [
           EvaluationTriageQuestionModel(
             id: 1,
             code: 'WORKING_CONDITION',
@@ -112,6 +117,10 @@ class _DeviceHealthCheckScreenState extends State<DeviceHealthCheckScreen> {
             displayOrder: 4,
           ),
         ];
+      setState(() {
+        _questions = widget.model.hasWarranty
+            ? fallback
+            : fallback.where((q) => !isWarrantyQuestion(q)).toList();
         _isLoading = false;
       });
     }

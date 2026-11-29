@@ -154,7 +154,7 @@ export default function TrackOrder({ initialSaleCode, currentUser }) {
     { key: 'PICKUP_SCHEDULED', label: '2. Pickup Scheduled', desc: 'Doorstep pickup slot confirmed' },
     { key: 'INSPECTION_PENDING', label: '3. Doorstep QC', desc: 'Field specialist verifies hardware & screen' },
     { key: 'FINAL_OFFER_SENT', label: '4. Offer Confirmed', desc: 'Customer accepts final valuation' },
-    { key: 'OWNERSHIP_TRANSFERRED', label: '5. Device Handover', desc: 'Custody transferred to Dolly' },
+    { key: 'OWNERSHIP_TRANSFERRED', label: '5. Device Handover', desc: 'Custody transferred to ZUNO BuyBack' },
     { key: 'PAYMENT_COMPLETED', label: '6. Payout Disbursed', desc: 'Direct UPI / IMPS funds credited' },
   ];
 
@@ -195,7 +195,7 @@ export default function TrackOrder({ initialSaleCode, currentUser }) {
             </h2>
             <p className="text-xs text-[#64748B] mt-0.5">
               {selectedSale 
-                ? `Order #${selectedSale.sale_code} · Dolly Doorstep Service`
+                ? `Order #${selectedSale.sale_code} · ZUNO BuyBack Doorstep Service`
                 : 'Track, manage, and inspect all your device sell orders in one place'}
             </p>
           </div>

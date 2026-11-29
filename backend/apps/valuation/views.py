@@ -90,6 +90,8 @@ def condition_categories_view(request):
             serializer = ConditionCategorySerializer(data=sanitized_data)
             if serializer.is_valid():
                 cat = serializer.save()
+                from apps.catalog.views import bump_catalog_version
+                bump_catalog_version('deductions')
                 return Response(ConditionCategorySerializer(cat).data, status=status.HTTP_201_CREATED)
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
@@ -124,20 +126,25 @@ def condition_category_detail_view(request, pk):
             serializer = ConditionCategorySerializer(category, data=sanitized_data, partial=True)
             if serializer.is_valid():
                 serializer.save()
+                from apps.catalog.views import bump_catalog_version
+                bump_catalog_version('deductions')
                 return Response(serializer.data)
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
         elif request.method == 'DELETE':
+            from apps.catalog.views import bump_catalog_version
             try:
                 category.delete()
             except ProtectedError:
                 # Existing orders reference this category; soft-delete/deactivate to preserve order history
                 category.is_active = False
                 category.save()
+                bump_catalog_version('deductions')
                 return Response(
                     {'detail': 'Category has historical orders referencing it; it has been deactivated from active quizzes.'},
                     status=status.HTTP_200_OK
                 )
+            bump_catalog_version('deductions')
             return Response(status=status.HTTP_204_NO_CONTENT)
     except Exception as e:
         import traceback
@@ -176,6 +183,8 @@ def condition_options_view(request):
         serializer = ConditionOptionSerializer(data=data)
         if serializer.is_valid():
             opt = serializer.save()
+            from apps.catalog.views import bump_catalog_version
+            bump_catalog_version('deductions')
             return Response(ConditionOptionSerializer(opt).data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -197,16 +206,20 @@ def condition_option_detail_view(request, pk):
         serializer = ConditionOptionSerializer(option, data=request.data, partial=True)
         if serializer.is_valid():
             serializer.save()
+            from apps.catalog.views import bump_catalog_version
+            bump_catalog_version('deductions')
             return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     elif request.method == 'DELETE':
+        from apps.catalog.views import bump_catalog_version
         try:
             option.delete()
         except ProtectedError:
             # Existing customer orders reference this option; soft-delete to preserve audit trail
             option.is_active = False
             option.save()
+            bump_catalog_version('deductions')
             return Response(
                 {'detail': 'Option is referenced in historical sales records; it has been deactivated.'},
                 status=status.HTTP_200_OK
@@ -469,6 +482,8 @@ def triage_questions_view(request):
     serializer = EvaluationTriageQuestionSerializer(data=request.data)
     if serializer.is_valid():
         q = serializer.save()
+        from apps.catalog.views import bump_catalog_version
+        bump_catalog_version('triage')
         return Response(EvaluationTriageQuestionSerializer(q).data, status=status.HTTP_201_CREATED)
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -490,6 +505,8 @@ def triage_question_detail_view(request, pk):
         serializer = EvaluationTriageQuestionSerializer(q, data=request.data, partial=True)
         if serializer.is_valid():
             serializer.save()
+            from apps.catalog.views import bump_catalog_version
+            bump_catalog_version('triage')
             return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -500,6 +517,8 @@ def triage_question_detail_view(request, pk):
         else:
             q.is_active = not q.is_active  # Toggle active status or deactivate
             q.save()
+        from apps.catalog.views import bump_catalog_version
+        bump_catalog_version('triage')
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 @api_view(['GET'])

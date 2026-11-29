@@ -1599,6 +1599,8 @@ class ApiService {
     _cachedCMSSections = null;
     _cachedCategories = null;
     _cachedBrands.clear();
+    _cachedSeries = null;
+    _cachedModels = null;
     _cachedConditions = null;
   }
 }

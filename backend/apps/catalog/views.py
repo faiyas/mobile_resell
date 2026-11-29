@@ -36,6 +36,7 @@ def categories_list_view(request):
         serializer = DeviceCategorySerializer(data=request.data)
         if serializer.is_valid():
             cat = serializer.save()
+            bump_catalog_version('categories')
             return Response(DeviceCategorySerializer(cat).data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -57,11 +58,13 @@ def category_detail_view(request, pk):
         serializer = DeviceCategorySerializer(category, data=request.data, partial=True)
         if serializer.is_valid():
             serializer.save()
+            bump_catalog_version('categories')
             return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     elif request.method == 'DELETE':
         category.delete()
+        bump_catalog_version('categories')
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 # ================= 2. BRANDS =================
@@ -98,6 +101,7 @@ def brands_list_view(request):
         serializer = BrandBasicSerializer(data=request.data)
         if serializer.is_valid():
             brand = serializer.save()
+            bump_catalog_version('brands')
             return Response(BrandBasicSerializer(brand).data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -120,11 +124,13 @@ def brand_detail_view(request, pk):
         serializer = BrandBasicSerializer(brand, data=request.data, partial=True)
         if serializer.is_valid():
             serializer.save()
+            bump_catalog_version('brands')
             return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     elif request.method == 'DELETE':
         brand.delete()
+        bump_catalog_version('brands')
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 # ================= 3. SERIES =================
@@ -148,6 +154,7 @@ def series_list_view(request):
         serializer = DeviceSeriesSerializer(data=request.data)
         if serializer.is_valid():
             series = serializer.save()
+            bump_catalog_version('brand_variants', series.brand_id)
             return Response(DeviceSeriesSerializer(series).data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -168,14 +175,17 @@ def series_detail_view(request, pk):
     if request.method == 'PUT':
         serializer = DeviceSeriesSerializer(series, data=request.data, partial=True)
         if serializer.is_valid():
-            serializer.save()
+            updated_series = serializer.save()
+            bump_catalog_version('brand_variants', updated_series.brand_id)
             return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     elif request.method == 'DELETE':
+        brand_id = series.brand_id
         # Cascade delete all models & variants belonging to this series
         PhoneModel.objects.filter(series=series).delete()
         series.delete()
+        bump_catalog_version('brand_variants', brand_id)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 # ================= 4. MODELS =================
@@ -237,6 +247,7 @@ def models_list_view(request):
         serializer = PhoneModelSerializer(data=request.data)
         if serializer.is_valid():
             model_obj = serializer.save()
+            bump_catalog_version('brand_variants', model_obj.brand_id)
             return Response(PhoneModelSerializer(model_obj).data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -258,12 +269,15 @@ def model_detail_view(request, pk):
     if request.method == 'PUT':
         serializer = PhoneModelSerializer(phone_model, data=request.data, partial=True)
         if serializer.is_valid():
-            serializer.save()
+            updated_model = serializer.save()
+            bump_catalog_version('brand_variants', updated_model.brand_id)
             return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     elif request.method == 'DELETE':
+        brand_id = phone_model.brand_id
         phone_model.delete()
+        bump_catalog_version('brand_variants', brand_id)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 # ================= 5. STORAGE VARIANTS & BASE PRICES =================
@@ -473,7 +487,7 @@ def system_settings_view(request):
                     'whatsappAlerts': True,
                     'pincodesServed': '605001, 605002, 605003, 605004, 605005, 605006, 605007, 605008, 605009, 605010, 605014',
                     'supportPhone': '+91 99885 52211',
-                    'companyName': 'Dolly Buyback Services Pvt Ltd'
+                    'companyName': 'ZUNO BuyBack Services Pvt Ltd'
                 }
             }
         )
@@ -668,6 +682,7 @@ def _get_versions_dict():
         defaults={
             'title': 'Selective Cache Version Manifest',
             'data_json': {
+                'categories': 1,
                 'brands': 1,
                 'triage': 1,
                 'deductions': 1,
@@ -678,6 +693,7 @@ def _get_versions_dict():
         }
     )
     data = section.data_json if isinstance(section.data_json, dict) else {}
+    data.setdefault('categories', 1)
     data.setdefault('brands', 1)
     data.setdefault('triage', 1)
     data.setdefault('deductions', 1)

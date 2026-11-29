@@ -31,6 +31,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
   final _minFloorCtrl = TextEditingController();
   final _doorstepFeeCtrl = TextEditingController();
   final _pincodesCtrl = TextEditingController();
+  bool _allowAllPincodes = false;
   bool _isSavingOps = false;
 
   // Support Contact Settings (Mail ID & Phone Number only)
@@ -87,6 +88,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
       _loadedSettings = Map<String, dynamic>.from(s);
       _minFloorCtrl.text = (s['minPayoutFloor'] ?? 500).toString();
       _doorstepFeeCtrl.text = (s['doorstepFee'] ?? 0).toString();
+      _allowAllPincodes = s['allowAllPincodes'] == true;
       _pincodesCtrl.text = s['pincodesServed']?.toString() ?? '';
     });
   }
@@ -97,6 +99,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
       final payload = Map<String, dynamic>.from(_loadedSettings);
       payload['minPayoutFloor'] = int.tryParse(_minFloorCtrl.text.trim()) ?? 500;
       payload['doorstepFee'] = int.tryParse(_doorstepFeeCtrl.text.trim()) ?? 0;
+      payload['allowAllPincodes'] = _allowAllPincodes;
       payload['pincodesServed'] = _pincodesCtrl.text.trim();
 
       final updated = await _api.updateSystemSettings(payload);
@@ -342,12 +345,39 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                 ],
               ),
               const SizedBox(height: 10),
+              Container(
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF2FCE2),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFF65A30D).withValues(alpha: 0.3)),
+                ),
+                child: SwitchListTile(
+                  dense: true,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                  title: const Text(
+                    'Allow All Pincodes (No Pincode Restriction)',
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5),
+                  ),
+                  subtitle: const Text(
+                    'Accept all valid 6-digit Indian pincodes for doorstep pickup',
+                    style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+                  ),
+                  value: _allowAllPincodes,
+                  activeColor: AppTheme.primaryGreen,
+                  onChanged: (val) => setState(() => _allowAllPincodes = val),
+                ),
+              ),
+              const SizedBox(height: 10),
               TextField(
                 controller: _pincodesCtrl,
+                enabled: !_allowAllPincodes,
                 maxLines: 3,
                 decoration: InputDecoration(
                   labelText: 'Active Operational Pincodes (Comma-separated)',
                   hintText: '605001, 605002, 605003...',
+                  helperText: _allowAllPincodes
+                      ? 'All valid 6-digit Indian pincodes are currently accepted (saved list preserved).'
+                      : null,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   isDense: true,
                 ),
