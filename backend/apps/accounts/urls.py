@@ -2,10 +2,15 @@ from django.urls import path
 from .views import (
     register_view, login_view, me_view, collection_agents_view,
     agent_detail_view, customers_view, customer_detail_view, delete_account_view,
-    change_password_view, admin_reset_customer_password_view
+    change_password_view, admin_reset_customer_password_view,
+    otp_send_view, otp_verify_view
 )
 
 urlpatterns = [
+    # Omni-Channel OTP Authentication (Mobile OR Email with Fallback)
+    path('otp/send/', otp_send_view, name='auth-otp-send'),
+    path('otp/verify/', otp_verify_view, name='auth-otp-verify'),
+
     path('register/', register_view, name='auth-register'),
     path('login/', login_view, name='auth-login'),
     path('me/', me_view, name='auth-me'),

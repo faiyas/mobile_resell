@@ -118,6 +118,8 @@ export const clearCatalogCache = () => {
 
 export const api = {
   // Auth
+  sendAuthOtp: (data) => request('/auth/otp/send/', { method: 'POST', body: JSON.stringify(data) }),
+  verifyAuthOtp: (data) => request('/auth/otp/verify/', { method: 'POST', body: JSON.stringify(data) }),
   login: (credentials) => request('/auth/login/', { method: 'POST', body: JSON.stringify(credentials) }),
   register: (payload) => request('/auth/register/', { method: 'POST', body: JSON.stringify(payload) }),
   getMe: () => request('/auth/me/'),

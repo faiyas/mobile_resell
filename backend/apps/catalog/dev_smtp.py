@@ -211,7 +211,7 @@ def send_ninzasms_otp(phone: str, otp_code: str = None, sender_id: str = None) -
         }
 
 
-def send_test_otp_email(target_email: str, otp_code: str = None) -> dict:
+def send_test_otp_email(target_email: str, otp_code: str = None, subject: str = None, heading: str = None) -> dict:
     import random
     from django.core.mail import EmailMultiAlternatives
 
@@ -223,7 +223,8 @@ def send_test_otp_email(target_email: str, otp_code: str = None) -> dict:
     if not target:
         raise ValueError('Recipient email is required.')
 
-    subject = f'ZUNO BuyBack — Verification OTP: {otp_code}'
+    sub = subject or f'ZUNO BuyBack — Verification Code: {otp_code}'
+    head = heading or 'Your Verification Code'
     text_content = f'Your ZUNO BuyBack verification code is: {otp_code}. This code is valid for 10 minutes. Do not share it with anyone.'
     html_content = f"""
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; border: 1px solid #E5E7EB; border-radius: 16px; background: #FFFFFF;">
@@ -232,20 +233,20 @@ def send_test_otp_email(target_email: str, otp_code: str = None) -> dict:
                 ZUNO <span style="color: #65A30D;">BUYBACK</span>
             </div>
         </div>
-        <h2 style="color: #111827; font-size: 20px; font-weight: 800; margin: 0 0 8px 0;">Developer OTP Verification Test</h2>
+        <h2 style="color: #111827; font-size: 20px; font-weight: 800; margin: 0 0 8px 0;">{head}</h2>
         <p style="color: #4B5563; font-size: 14px; margin: 0 0 20px 0;">
-            Use the 6-digit verification code below to test your OTP authentication setup:
+            Use the 6-digit verification code below to authenticate your ZUNO BuyBack account:
         </p>
         <div style="background: #F3F4F6; border: 2px dashed #D1D5DB; border-radius: 12px; padding: 18px; text-align: center; margin-bottom: 20px;">
             <span style="font-size: 32px; font-weight: 900; letter-spacing: 8px; color: #111827; font-family: monospace;">{otp_code}</span>
         </div>
         <p style="color: #6B7280; font-size: 12px; margin: 0;">
-            This is a test notification generated from the ZUNO BuyBack Developer Option panel.
+            This code expires in 10 minutes. Never share your OTP with anyone.
         </p>
     </div>
     """
     msg = EmailMultiAlternatives(
-        subject=subject,
+        subject=sub,
         body=text_content,
         from_email=f'ZUNO BuyBack <{sender_email}>',
         to=[target],
@@ -257,7 +258,7 @@ def send_test_otp_email(target_email: str, otp_code: str = None) -> dict:
         'success': True,
         'email': target,
         'otp_code': otp_code,
-        'message': f'Test OTP {otp_code} emailed successfully to {target}.'
+        'message': f'Verification code {otp_code} emailed successfully to {target}.'
     }
 
 

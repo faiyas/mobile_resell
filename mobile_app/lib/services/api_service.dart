@@ -148,6 +148,55 @@ class ApiService {
   }
 
   // ================= 1. AUTHENTICATION & PROFILE =================
+  Future<Map<String, dynamic>> sendAuthOtp({required String identifier, String? forceChannel}) async {
+    final url = Uri.parse('${ApiConfig.baseUrl}/auth/otp/send/');
+    try {
+      final res = await http.post(
+        url,
+        headers: _headers,
+        body: jsonEncode({
+          'identifier': identifier.trim(),
+          'purpose': 'AUTH',
+          if (forceChannel != null) 'force_channel': forceChannel,
+        }),
+      ).timeout(const Duration(seconds: 12));
+      final decoded = jsonDecode(res.body);
+      if (res.statusCode == 200) {
+        return Map<String, dynamic>.from(decoded);
+      }
+      throw Exception(decoded['detail'] ?? 'Failed to dispatch verification code');
+    } catch (e) {
+      if (e.toString().contains('Exception:')) rethrow;
+      throw Exception('Network timeout. Please check your connection.');
+    }
+  }
+
+  Future<Map<String, dynamic>> verifyAuthOtp({required String identifier, required String otp, String? fullName}) async {
+    final url = Uri.parse('${ApiConfig.baseUrl}/auth/otp/verify/');
+    try {
+      final res = await http.post(
+        url,
+        headers: _headers,
+        body: jsonEncode({
+          'identifier': identifier.trim(),
+          'otp': otp.trim(),
+          if (fullName != null && fullName.trim().isNotEmpty) 'full_name': fullName.trim(),
+        }),
+      ).timeout(const Duration(seconds: 12));
+      final decoded = jsonDecode(res.body);
+      if (res.statusCode == 200) {
+        final data = Map<String, dynamic>.from(decoded);
+        final user = UserModel.fromJson(data['user']);
+        await saveAuth(data['token'], user);
+        return {'success': true, 'user': user, 'message': data['message']};
+      }
+      throw Exception(decoded['detail'] ?? 'Invalid verification code');
+    } catch (e) {
+      if (e.toString().contains('Exception:')) rethrow;
+      throw Exception('Verification service unavailable');
+    }
+  }
+
   Future<Map<String, dynamic>> login(String email, String password) async {
     final url = Uri.parse('${ApiConfig.baseUrl}/auth/login/');
     late http.Response res;

@@ -72,6 +72,38 @@ def login_view(request):
         'user': UserSerializer(user).data
     })
 
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+@throttle_classes([AuthRateThrottle])
+def otp_send_view(request):
+    data = request.data if isinstance(request.data, dict) else {}
+    identifier = str(data.get('identifier') or '').strip()
+    purpose = str(data.get('purpose') or 'AUTH').strip()
+    force_channel = data.get('force_channel')
+    email_hint = data.get('email_hint')
+    from .otp_service import send_auth_otp
+    res = send_auth_otp(identifier=identifier, purpose=purpose, force_channel=force_channel, email_hint=email_hint)
+    if not res.get('success'):
+        return Response({'detail': res.get('detail', 'Failed to dispatch OTP')}, status=status.HTTP_400_BAD_REQUEST)
+    return Response(res)
+
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+@throttle_classes([AuthRateThrottle])
+def otp_verify_view(request):
+    data = request.data if isinstance(request.data, dict) else {}
+    identifier = str(data.get('identifier') or '').strip()
+    otp_code = str(data.get('otp') or data.get('otp_code') or '').strip()
+    full_name = str(data.get('full_name') or '').strip()
+    from .otp_service import verify_auth_otp
+    res = verify_auth_otp(identifier=identifier, submitted_otp=otp_code, full_name=full_name)
+    if not res.get('success'):
+        return Response({'detail': res.get('detail', 'Verification failed')}, status=status.HTTP_400_BAD_REQUEST)
+    return Response(res)
+
+
 @api_view(['GET', 'PUT', 'PATCH'])
 @permission_classes([IsAuthenticated])
 def me_view(request):
