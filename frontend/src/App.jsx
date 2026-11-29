@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import AuthModal from './components/AuthModal';
+import PrivacyPolicyModal from './components/PrivacyPolicyModal';
 import ServerUnavailableModal from './components/ServerUnavailableModal';
 import SellWizard from './customer/SellWizard';
 import TrackOrder from './customer/TrackOrder';
@@ -21,6 +22,8 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('sell'); // 'sell' | 'track' | 'admin' | 'inspection'
   const [currentUser, setCurrentUser] = useState(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [legalModalOpen, setLegalModalOpen] = useState(false);
+  const [legalModalTab, setLegalModalTab] = useState('privacy');
   const [trackedSaleCode, setTrackedSaleCode] = useState('');
   const [cmsSections, setCmsSections] = useState([]);
   const [idleSecondsLeft, setIdleSecondsLeft] = useState(null);
@@ -54,6 +57,21 @@ export default function App() {
         setCmsSections(data);
       }
     }).catch(console.error);
+
+    // Automatic direct URL handler for Google Play Store / Legal links (e.g. ?privacy=true, ?terms=true, /privacy)
+    try {
+      const urlStr = (window.location.pathname + window.location.search + window.location.hash).toLowerCase();
+      if (urlStr.includes('terms')) {
+        setLegalModalTab('terms');
+        setLegalModalOpen(true);
+      } else if (urlStr.includes('imei')) {
+        setLegalModalTab('imei');
+        setLegalModalOpen(true);
+      } else if (urlStr.includes('privacy')) {
+        setLegalModalTab('privacy');
+        setLegalModalOpen(true);
+      }
+    } catch (_) {}
 
     return () => {
       window.removeEventListener('recell-auth-expired', handleAuthExpired);
@@ -442,6 +460,13 @@ export default function App() {
         isOpen={authModalOpen}
         onClose={() => setAuthModalOpen(false)}
         onAuthSuccess={handleAuthSuccess}
+      />
+
+      {/* Central Direct Legal Modal (Google Play & Direct Link Compliant) */}
+      <PrivacyPolicyModal
+        isOpen={legalModalOpen}
+        onClose={() => setLegalModalOpen(false)}
+        initialTab={legalModalTab}
       />
 
       {/* Global Server Unavailable / Contact Admin Modal */}
