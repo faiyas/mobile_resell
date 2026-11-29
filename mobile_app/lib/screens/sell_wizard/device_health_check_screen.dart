@@ -46,6 +46,7 @@ class _DeviceHealthCheckScreenState extends State<DeviceHealthCheckScreen> {
 
   List<EvaluationTriageQuestionModel> _questions = [];
   bool _isLoading = true;
+  String? _loadError;
 
   @override
   void initState() {
@@ -54,73 +55,32 @@ class _DeviceHealthCheckScreenState extends State<DeviceHealthCheckScreen> {
   }
 
   Future<void> _loadQuestions() async {
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
     bool isWarrantyQuestion(EvaluationTriageQuestionModel q) =>
         q.code.toUpperCase().contains('WARRANTY');
 
     try {
-      final remote = await _api.getTriageQuestions();
-      if (remote.isNotEmpty) {
-        final filtered = widget.model.hasWarranty
-            ? remote
-            : remote.where((q) => !isWarrantyQuestion(q)).toList();
-        if (mounted) {
-          setState(() {
-            _questions = filtered;
-            _isLoading = false;
-          });
-          return;
-        }
+      final remote = await _api.getTriageQuestions(throwOnError: true);
+      final filtered = widget.model.hasWarranty
+          ? remote
+          : remote.where((q) => !isWarrantyQuestion(q)).toList();
+      if (!mounted) return;
+      if (filtered.isEmpty) {
+        // DB has zero active triage questions for this device: proceed directly to questionnaire
+        _navigateToQuestionnaire(replace: true);
+        return;
       }
-    } catch (_) {}
-
-    // Fallback default 4 questions matching screenshots
-    if (mounted) {
-      final fallback = [
-          EvaluationTriageQuestionModel(
-            id: 1,
-            code: 'WORKING_CONDITION',
-            questionText: '1. Is the phone in proper working condition?',
-            subtitle: 'Check if the phone powers on and confirm that it is in working condition',
-            isPowerOnGate: true,
-            deductionType: 'PERCENTAGE',
-            deductionValueOnNo: 70.0,
-            displayOrder: 1,
-          ),
-          EvaluationTriageQuestionModel(
-            id: 2,
-            code: 'TOUCH_WORKING',
-            questionText: '2. Is the touchscreen on your phone working properly?',
-            subtitle: 'Check the touch screen functionality of your phone',
-            isPowerOnGate: false,
-            deductionType: 'PERCENTAGE',
-            deductionValueOnNo: 20.0,
-            displayOrder: 2,
-          ),
-          EvaluationTriageQuestionModel(
-            id: 3,
-            code: 'DISPLAY_ORIGINAL',
-            questionText: "3. Is the phone's display original?",
-            subtitle: 'Select "Yes" if the screen was never changed or was changed by the Authorized Service Center. Select "No" if the screen was changed at a local shop or UnAuthorized Service Center',
-            isPowerOnGate: false,
-            deductionType: 'PERCENTAGE',
-            deductionValueOnNo: 15.0,
-            displayOrder: 3,
-          ),
-          EvaluationTriageQuestionModel(
-            id: 4,
-            code: 'VALID_WARRANTY',
-            questionText: '4. Is there a valid warranty for your phone?',
-            subtitle: "You'll get a better price if your device has a manufacturer warranty",
-            isPowerOnGate: false,
-            deductionType: 'PERCENTAGE',
-            deductionValueOnNo: 5.0,
-            displayOrder: 4,
-          ),
-        ];
       setState(() {
-        _questions = widget.model.hasWarranty
-            ? fallback
-            : fallback.where((q) => !isWarrantyQuestion(q)).toList();
+        _questions = filtered;
+        _isLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loadError = 'Unable to load evaluation checks from server. Please try again.';
         _isLoading = false;
       });
     }
@@ -130,19 +90,12 @@ class _DeviceHealthCheckScreenState extends State<DeviceHealthCheckScreen> {
     setState(() {
       _answers[code] = value;
 
-      // If answered NO, dynamically clear answers for any question that is disabled by this rule
+      // Dynamically clear answers for any downstream question disabled by DB disablesQuestionCodes
       final qObj = _questions.firstWhere((q) => q.code == code, orElse: () => _questions.first);
       if (value == 'NO' && qObj.disablesQuestionCodes.isNotEmpty) {
         for (final disabledCode in qObj.disablesQuestionCodes) {
           _answers.remove(disabledCode);
         }
-      }
-
-      // Backward-compatible fallback for WORKING_CONDITION
-      if (code == 'WORKING_CONDITION' && value == 'NO') {
-        _answers.remove('TOUCH_WORKING');
-        _answers.remove('DISPLAY_ORIGINAL');
-        _answers.remove('VALID_WARRANTY');
       }
     });
   }
@@ -188,6 +141,28 @@ class _DeviceHealthCheckScreenState extends State<DeviceHealthCheckScreen> {
     return true;
   }
 
+  void _navigateToQuestionnaire({bool replace = false}) {
+    final route = MaterialPageRoute(
+      builder: (_) => QuestionnaireScreen(
+        category: widget.category,
+        brand: widget.brand,
+        model: widget.model,
+        variant: widget.variant,
+        triageAnswers: _answers,
+        isCustomDevice: widget.isCustomDevice,
+        customDeviceName: widget.customDeviceName,
+        customDeviceCategory: widget.customDeviceCategory,
+        customDeviceSpecs: widget.customDeviceSpecs,
+        customExpectedPrice: widget.customExpectedPrice,
+      ),
+    );
+    if (replace) {
+      Navigator.pushReplacement(context, route);
+    } else {
+      Navigator.push(context, route);
+    }
+  }
+
   void _handleContinue() {
     if (!_canProceed) return;
 
@@ -212,23 +187,7 @@ class _DeviceHealthCheckScreenState extends State<DeviceHealthCheckScreen> {
       );
     } else {
       // Normal flow: proceed to detailed cosmetic questionnaire
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => QuestionnaireScreen(
-            category: widget.category,
-            brand: widget.brand,
-            model: widget.model,
-            variant: widget.variant,
-            triageAnswers: _answers,
-            isCustomDevice: widget.isCustomDevice,
-            customDeviceName: widget.customDeviceName,
-            customDeviceCategory: widget.customDeviceCategory,
-            customDeviceSpecs: widget.customDeviceSpecs,
-            customExpectedPrice: widget.customExpectedPrice,
-          ),
-        ),
-      );
+      _navigateToQuestionnaire();
     }
   }
 
@@ -260,7 +219,31 @@ class _DeviceHealthCheckScreenState extends State<DeviceHealthCheckScreen> {
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: brandRed))
-          : Column(
+          : _loadError != null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.cloud_off_rounded, size: 48, color: brandRed),
+                        const SizedBox(height: 12),
+                        Text(
+                          _loadError!,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.black87),
+                        ),
+                        const SizedBox(height: 16),
+                        ElevatedButton.icon(
+                          onPressed: _loadQuestions,
+                          icon: const Icon(Icons.refresh_rounded, size: 18),
+                          label: const Text('Retry'),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : Column(
               children: [
                 Expanded(
                   child: SingleChildScrollView(

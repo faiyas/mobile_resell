@@ -1875,7 +1875,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                             className="p-1.5 text-slate-400 hover:text-[#65A30D] rounded-lg hover:bg-lime-50 transition"
                             title="Edit Warranty Option"
                           >
-                            <Edit className="w-3.5 h-3.5" />
+                            <Edit2 className="w-3.5 h-3.5" />
                           </button>
                           <button
                             type="button"

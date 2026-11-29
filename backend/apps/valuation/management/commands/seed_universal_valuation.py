@@ -56,7 +56,7 @@ class Command(BaseCommand):
                 'subtitle': "You'll get a better price if your device has a valid manufacturer warranty",
                 'is_power_on_gate': False,
                 'deduction_type': 'PERCENTAGE',
-                'deduction_value_on_no': Decimal('0.00'),
+                'deduction_value_on_no': Decimal('10.00'),
                 'disables_question_codes': [],
                 'display_order': 4,
             },

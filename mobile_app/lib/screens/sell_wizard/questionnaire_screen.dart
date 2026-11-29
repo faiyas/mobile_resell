@@ -94,12 +94,26 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
     setState(() => _loading = true);
     try {
       var data = await _api.getConditionCategories(brandId: widget.brand.id);
-      final hasWarrantyTriage = widget.triageAnswers == null ||
-          !widget.triageAnswers!.containsKey('VALID_WARRANTY') ||
-          widget.triageAnswers!['VALID_WARRANTY'] == 'YES';
+      final warrantyEntries = (widget.triageAnswers ?? {}).entries.where(
+        (e) => e.key.toUpperCase().contains('WARRANTY'),
+      );
+      final hasWarrantyTriage = warrantyEntries.isEmpty ||
+          warrantyEntries.any((e) => e.value.toUpperCase() == 'YES');
       final showWarrantyStep = widget.model.hasWarranty && hasWarrantyTriage;
 
       if (!showWarrantyStep) {
+        // Collect warranty codes from DB options before hiding so stale selections are cleared
+        final hiddenWarrantyCodes = <String>{};
+        for (final cat in data) {
+          final isWarrCat = _isWarrantyStep(cat);
+          for (final o in cat.options) {
+            if (isWarrCat || o.isWarranty) {
+              hiddenWarrantyCodes.add(o.code);
+            }
+          }
+        }
+        _selectedOptionCodes.removeWhere((c) => hiddenWarrantyCodes.contains(c));
+
         // Model has warranty disabled or user answered No to warranty: hide warranty options & steps
         data = data
             .map<ConditionCategoryModel>((cat) {
@@ -161,13 +175,14 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
     }
   }
 
+  bool _isCleanOption(ConditionOptionModel opt) {
+    return !opt.isRejection && !opt.isAccessoryBonus && !opt.isWarranty && opt.defaultDeductionValue == 0;
+  }
+
   void _toggleOption(ConditionOptionModel opt, bool isMultiple) {
     setState(() {
       final currentStep = _steps[_currentStepIndex];
-      final isZeroDeduction = opt.defaultDeductionValue == 0 ||
-          opt.code.toUpperCase().contains('NO_DEFECT') ||
-          opt.code.toUpperCase().contains('FLAWLESS') ||
-          opt.code.toUpperCase().contains('NO_FAULT');
+      final isZeroDeduction = _isCleanOption(opt);
 
       if (isMultiple) {
         if (_selectedOptionCodes.contains(opt.code)) {
@@ -182,19 +197,15 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
             }
           }
 
-          // If user taps "No Defect / Flawless", deselect all defect options in this step
+          // If user taps a zero-deduction non-defect option, deselect defect options in this step
           if (isZeroDeduction) {
             for (var other in currentStep.options) {
               _selectedOptionCodes.remove(other.code);
             }
           } else {
-            // If user taps a defect, deselect any "No Defect / Flawless" option in this step
+            // If user taps a defect, deselect any zero-deduction non-defect option in this step
             for (var other in currentStep.options) {
-              final otherZero = other.defaultDeductionValue == 0 ||
-                  other.code.toUpperCase().contains('NO_DEFECT') ||
-                  other.code.toUpperCase().contains('FLAWLESS') ||
-                  other.code.toUpperCase().contains('NO_FAULT');
-              if (otherZero) {
+              if (_isCleanOption(other)) {
                 _selectedOptionCodes.remove(other.code);
               }
             }
@@ -423,9 +434,8 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
     }
 
     final currentStep = _steps[_currentStepIndex];
-    final isMultiple = currentStep.selectionType == 'MULTIPLE' ||
-        currentStep.selectionType == 'ACCESSORY' ||
-        currentStep.selectionType == 'WARRANTY';
+    final selectionMode = currentStep.selectionType.toUpperCase();
+    final isMultiple = selectionMode == 'MULTIPLE' || selectionMode == 'ACCESSORY';
 
     final progress = (_currentStepIndex + 1) / _steps.length;
 
@@ -574,8 +584,8 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              _buildOptionVisual(opt, isSelected),
-                              const SizedBox(height: 10),
+                              _buildOptionVisual(opt, currentStep, isSelected),
+                              const SizedBox(height: 8),
                               Text(
                                 opt.title,
                                 textAlign: TextAlign.center,
@@ -589,6 +599,20 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
                                       : AppTheme.textPrimary,
                                 ),
                               ),
+                              if (opt.description.trim().isNotEmpty) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  opt.description,
+                                  textAlign: TextAlign.center,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppTheme.textSecondary,
+                                  ),
+                                ),
+                              ],
                               const SizedBox(height: 4),
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -621,36 +645,6 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
                   );
                 },
               ),
-
-              // Smart Warning Banner if Invoice Bill is not selected in accessories step
-              if (currentStep.options.any((o) => o.code.toLowerCase().contains('bill')) &&
-                  !_selectedOptionCodes.any((c) => c.toLowerCase().contains('bill'))) ...[
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFFBEB),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFFDE68A)),
-                  ),
-                  child: const Row(
-                    children: [
-                      Icon(Icons.warning_amber_rounded, color: Color(0xFFD97706), size: 18),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Invoice Bill not selected. Warranty is set to "No Warranty".',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF92400E),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
 
               const SizedBox(height: 14),
 
@@ -829,7 +823,7 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
     );
   }
 
-  Widget _buildOptionVisual(ConditionOptionModel opt, bool isSelected) {
+  Widget _buildOptionVisual(ConditionOptionModel opt, ConditionCategoryModel step, bool isSelected) {
     if (opt.imageBase64 != null && opt.imageBase64!.trim().isNotEmpty && !opt.imageBase64!.contains('svg')) {
       try {
         final clean = opt.imageBase64!.contains(',') ? opt.imageBase64!.split(',').last : opt.imageBase64!;
@@ -838,130 +832,62 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
           bytes,
           height: 44,
           fit: BoxFit.contain,
-          errorBuilder: (_, __, ___) => _buildVectorIllustration(opt.code, isSelected),
+          errorBuilder: (_, _, _) => _buildDynamicCategoryIcon(opt, step.iconName, isSelected),
         );
       } catch (_) {
-        return _buildVectorIllustration(opt.code, isSelected);
+        return _buildDynamicCategoryIcon(opt, step.iconName, isSelected);
       }
     }
-    return _buildVectorIllustration(opt.code, isSelected);
+    return _buildDynamicCategoryIcon(opt, step.iconName, isSelected);
   }
 
-  Widget _buildVectorIllustration(String code, bool isSelected) {
-    final c = code.toLowerCase();
+  Widget _buildDynamicCategoryIcon(ConditionOptionModel opt, String iconName, bool isSelected) {
+    final Color iconColor;
+    final IconData iconData;
 
-    // Battery Health visualization cards matching demo screenshots
-    if (c.contains('batt_85') || (c.contains('battery') && c.contains('85'))) {
-      return Container(
-        width: 76,
-        height: 38,
-        decoration: BoxDecoration(
-          color: const Color(0xFF0BAA4B),
-          borderRadius: BorderRadius.circular(8),
-          boxShadow: [
-            BoxShadow(color: const Color(0xFF0BAA4B).withOpacity(0.3), blurRadius: 6, offset: const Offset(0, 2)),
-          ],
-        ),
-        child: const Center(
-          child: Text(
-            '85%+',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14),
-          ),
-        ),
-      );
-    }
-    if (c.contains('batt_81') || (c.contains('battery') && c.contains('81'))) {
-      return Container(
-        width: 76,
-        height: 38,
-        decoration: BoxDecoration(
-          color: const Color(0xFFF59E0B),
-          borderRadius: BorderRadius.circular(8),
-          boxShadow: [
-            BoxShadow(color: const Color(0xFFF59E0B).withOpacity(0.3), blurRadius: 6, offset: const Offset(0, 2)),
-          ],
-        ),
-        child: const Center(
-          child: Text(
-            '81-85%',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13),
-          ),
-        ),
-      );
-    }
-    if (c.contains('batt_80') || (c.contains('battery') && (c.contains('80') || c.contains('below')))) {
-      return Container(
-        width: 76,
-        height: 38,
-        decoration: BoxDecoration(
-          color: const Color(0xFFEF4444),
-          borderRadius: BorderRadius.circular(8),
-          boxShadow: [
-            BoxShadow(color: const Color(0xFFEF4444).withOpacity(0.3), blurRadius: 6, offset: const Offset(0, 2)),
-          ],
-        ),
-        child: const Center(
-          child: Text(
-            '≤80%',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13),
-          ),
-        ),
-      );
+    if (opt.isRejection) {
+      iconColor = Colors.redAccent;
+      iconData = Icons.warning_amber_rounded;
+    } else if (_isCleanOption(opt)) {
+      iconColor = AppTheme.primaryGreen;
+      iconData = Icons.verified_rounded;
+    } else if (opt.isWarranty) {
+      iconColor = opt.defaultDeductionValue == 0 ? AppTheme.primaryGreen : const Color(0xFFF59E0B);
+      iconData = Icons.schedule_rounded;
+    } else if (opt.isAccessoryBonus) {
+      iconColor = AppTheme.primaryGreen;
+      iconData = Icons.inventory_2_outlined;
+    } else {
+      iconColor = isSelected ? AppTheme.primaryGreen : AppTheme.textSecondary;
+      iconData = _mapDbIconName(iconName);
     }
 
-    // Accessories
-    if (c.contains('box')) {
-      return const Icon(Icons.inventory_2_outlined, size: 44, color: AppTheme.primaryGreen);
-    }
-    if (c.contains('charger') && !c.contains('cable')) {
-      return const Icon(Icons.power_outlined, size: 44, color: AppTheme.primaryGreen);
-    }
-    if (c.contains('cable')) {
-      return const Icon(Icons.cable_rounded, size: 44, color: AppTheme.primaryGreen);
-    }
-    if (c.contains('bill') || c.contains('invoice')) {
-      return const Icon(Icons.receipt_long_rounded, size: 44, color: AppTheme.primaryGreen);
-    }
-    if (c.contains('icloud')) {
-      return const Icon(Icons.cloud_outlined, size: 44, color: Color(0xFF3B82F6));
-    }
-    if (c.contains('cam')) {
-      return const Icon(Icons.camera_alt_outlined, size: 42, color: AppTheme.primaryGreen);
-    }
-    if (c.contains('crack') || c.contains('shatter')) {
-      return const Icon(Icons.broken_image_outlined, size: 44, color: Colors.redAccent);
-    }
-    if (c.contains('scratch') || c.contains('dent')) {
-      return const Icon(Icons.phonelink_erase_rounded, size: 44, color: Color(0xFFF59E0B));
-    }
-    if (c.contains('flawless') || c.contains('perfect') || c.contains('switch_on')) {
-      return const Icon(Icons.verified_rounded, size: 44, color: AppTheme.primaryGreen);
-    }
-
-    return Icon(
-      _getOptionIcon(code),
-      size: 42,
-      color: isSelected ? AppTheme.primaryGreen : AppTheme.textSecondary,
-    );
+    return Icon(iconData, size: 42, color: iconColor);
   }
 
-  IconData _getOptionIcon(String code) {
-    final c = code.toLowerCase();
-    if (c.contains('cam') || c.contains('lens')) return Icons.camera_alt_outlined;
-    if (c.contains('glass') || c.contains('crack')) return Icons.broken_image_outlined;
-    if (c.contains('spot') || c.contains('line') || c.contains('display')) return Icons.phonelink_erase;
-    if (c.contains('body') || c.contains('dent') || c.contains('bend')) return Icons.phone_android;
-    if (c.contains('touch')) return Icons.touch_app_outlined;
-    if (c.contains('mic')) return Icons.mic_outlined;
-    if (c.contains('speaker') || c.contains('sound')) return Icons.volume_up_outlined;
-    if (c.contains('sim') || c.contains('network') || c.contains('5g')) return Icons.sim_card_outlined;
-    if (c.contains('wifi')) return Icons.wifi;
-    if (c.contains('bluetooth')) return Icons.bluetooth;
-    if (c.contains('battery') || c.contains('charge')) return Icons.battery_charging_full_outlined;
-    if (c.contains('box')) return Icons.inventory_2_outlined;
-    if (c.contains('charger') || c.contains('cable')) return Icons.cable_outlined;
-    if (c.contains('bill') || c.contains('invoice') || c.contains('warranty')) return Icons.receipt_long_outlined;
-    if (c.contains('flawless') || c.contains('no_defect') || c.contains('perfect')) return Icons.verified_outlined;
-    return Icons.check_circle_outline;
+  IconData _mapDbIconName(String iconName) {
+    switch (iconName.trim().toLowerCase()) {
+      case 'clock':
+        return Icons.schedule_rounded;
+      case 'shieldalert':
+      case 'shield':
+      case 'shieldcheck':
+        return Icons.shield_outlined;
+      case 'layers':
+        return Icons.layers_outlined;
+      case 'maximize2':
+        return Icons.crop_free_rounded;
+      case 'wrench':
+        return Icons.build_outlined;
+      case 'packagecheck':
+        return Icons.inventory_2_outlined;
+      case 'battery':
+        return Icons.battery_charging_full_outlined;
+      case 'camera':
+        return Icons.camera_alt_outlined;
+      case 'smartphone':
+      default:
+        return Icons.smartphone_rounded;
+    }
   }
 }

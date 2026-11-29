@@ -309,8 +309,14 @@ def evaluate_device_quote(base_price: Decimal, min_price: Decimal, selected_code
             })
 
     # 2. Condition Options (Defects + Accessory Bonuses)
+    warranty_no_in_triage = any(
+        'WARRANTY' in str(k).upper() and str(v).strip().upper() == 'NO'
+        for k, v in (triage_answers or {}).items()
+    )
     bonus_options = []
     for opt in options:
+        if warranty_no_in_triage and opt.is_warranty:
+            continue
         if opt.is_accessory_bonus:
             bonus_options.append(opt)
             continue

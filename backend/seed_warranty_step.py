@@ -20,9 +20,19 @@ def seed_warranty_step():
     print("Seeding Step 7: Age of the mobile / Device Warranty")
     print("=" * 60)
 
-    # 1. Update VALID_WARRANTY triage deduction to 0.00 so the exact month deduction handles it
-    EvaluationTriageQuestion.objects.filter(code='VALID_WARRANTY').update(
-        deduction_value_on_no=Decimal('0.00')
+    # 1. Keep VALID_WARRANTY active in Triage with 10% deduction when answered 'No' (since Step 7 is hidden on 'No')
+    EvaluationTriageQuestion.objects.update_or_create(
+        code='VALID_WARRANTY',
+        defaults={
+            'question_text': 'Is there a valid warranty for your phone?',
+            'subtitle': "You'll get a better price if your device has a valid manufacturer warranty",
+            'is_power_on_gate': False,
+            'deduction_type': 'PERCENTAGE',
+            'deduction_value_on_no': Decimal('10.00'),
+            'disables_question_codes': [],
+            'display_order': 4,
+            'is_active': True,
+        }
     )
 
     # 2. Create or update Step 7 ConditionCategory

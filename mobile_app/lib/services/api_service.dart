@@ -850,7 +850,7 @@ class ApiService {
     }
   }
 
-  Future<List<EvaluationTriageQuestionModel>> getTriageQuestions() async {
+  Future<List<EvaluationTriageQuestionModel>> getTriageQuestions({bool throwOnError = false}) async {
     final url = Uri.parse('${ApiConfig.baseUrl}/valuation/triage-questions/');
     try {
       final res = await http.get(url, headers: _headers);
@@ -859,9 +859,12 @@ class ApiService {
         if (decoded is List) {
           return decoded.map((j) => EvaluationTriageQuestionModel.fromJson(Map<String, dynamic>.from(j))).toList();
         }
+      } else if (throwOnError) {
+        throw Exception('Failed to load triage questions (${res.statusCode})');
       }
     } catch (e) {
       debugPrint('Error fetching triage questions: $e');
+      if (throwOnError) rethrow;
     }
     return [];
   }
