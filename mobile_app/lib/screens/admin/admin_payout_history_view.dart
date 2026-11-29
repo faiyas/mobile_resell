@@ -22,6 +22,8 @@ class AdminPayoutHistoryView extends StatefulWidget {
 
 class _AdminPayoutHistoryViewState extends State<AdminPayoutHistoryView> {
   String _searchQuery = '';
+  String? _loadingSaleCode;
+  String? _loadingAction; // 'bill' | 'share'
 
   @override
   Widget build(BuildContext context) {
@@ -243,18 +245,43 @@ class _AdminPayoutHistoryViewState extends State<AdminPayoutHistoryView> {
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                               elevation: 0,
                             ),
-                            icon: const Icon(Icons.description_outlined, size: 12, color: Colors.white),
-                            label: const Text(
-                              'View Bill',
-                              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.white),
+                            icon: (_loadingSaleCode == order.saleCode && _loadingAction == 'bill')
+                                ? const SizedBox(width: 11, height: 11, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                : const Icon(Icons.description_outlined, size: 12, color: Colors.white),
+                            label: Text(
+                              (_loadingSaleCode == order.saleCode && _loadingAction == 'bill') ? 'Opening...' : 'View Bill',
+                              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.white),
                             ),
-                            onPressed: () async {
-                              final billUrl = ApiService().getReceiptViewUrl(order.saleCode);
-                              final uri = Uri.parse(billUrl);
-                              if (await canLaunchUrl(uri)) {
-                                await launchUrl(uri, mode: LaunchMode.externalApplication);
-                              }
-                            },
+                            onPressed: (_loadingSaleCode != null)
+                                ? null
+                                : () async {
+                                    setState(() {
+                                      _loadingSaleCode = order.saleCode;
+                                      _loadingAction = 'bill';
+                                    });
+                                    try {
+                                      final billUrl = ApiService().getReceiptViewUrl(order.saleCode);
+                                      final uri = Uri.parse(billUrl);
+                                      if (await canLaunchUrl(uri)) {
+                                        await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                      } else {
+                                        if (context.mounted) {
+                                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open browser for invoice view')));
+                                        }
+                                      }
+                                    } catch (e) {
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                                      }
+                                    } finally {
+                                      if (mounted) {
+                                        setState(() {
+                                          _loadingSaleCode = null;
+                                          _loadingAction = null;
+                                        });
+                                      }
+                                    }
+                                  },
                           ),
                           const SizedBox(width: 6),
                           ElevatedButton.icon(
@@ -265,31 +292,46 @@ class _AdminPayoutHistoryViewState extends State<AdminPayoutHistoryView> {
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                               elevation: 0,
                             ),
-                            icon: const Icon(Icons.chat_bubble_outline_rounded, size: 12, color: Colors.white),
-                            label: const Text(
-                              'Share Bill',
-                              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.white),
+                            icon: (_loadingSaleCode == order.saleCode && _loadingAction == 'share')
+                                ? const SizedBox(width: 11, height: 11, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                : const Icon(Icons.chat_bubble_outline_rounded, size: 12, color: Colors.white),
+                            label: Text(
+                              (_loadingSaleCode == order.saleCode && _loadingAction == 'share') ? 'Preparing...' : 'Share Bill',
+                              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.white),
                             ),
-                            onPressed: () async {
-                              try {
-                                final data = await ApiService().getWhatsAppReceipt(order.saleCode);
-                                final waUrl = data['whatsapp_url']?.toString();
-                                if (waUrl != null && waUrl.isNotEmpty) {
-                                  final uri = Uri.parse(waUrl);
-                                  if (await canLaunchUrl(uri)) {
-                                    await launchUrl(uri, mode: LaunchMode.externalApplication);
-                                    return;
-                                  }
-                                }
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open WhatsApp')));
-                                }
-                              } catch (e) {
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Share error: $e')));
-                                }
-                              }
-                            },
+                            onPressed: (_loadingSaleCode != null)
+                                ? null
+                                : () async {
+                                    setState(() {
+                                      _loadingSaleCode = order.saleCode;
+                                      _loadingAction = 'share';
+                                    });
+                                    try {
+                                      final data = await ApiService().getWhatsAppReceipt(order.saleCode);
+                                      final waUrl = data['whatsapp_url']?.toString();
+                                      if (waUrl != null && waUrl.isNotEmpty) {
+                                        final uri = Uri.parse(waUrl);
+                                        if (await canLaunchUrl(uri)) {
+                                          await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                          return;
+                                        }
+                                      }
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Customer phone number not available for WhatsApp sharing')));
+                                      }
+                                    } catch (e) {
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Share error: $e')));
+                                      }
+                                    } finally {
+                                      if (mounted) {
+                                        setState(() {
+                                          _loadingSaleCode = null;
+                                          _loadingAction = null;
+                                        });
+                                      }
+                                    }
+                                  },
                           ),
                         ],
                       ),
@@ -311,13 +353,17 @@ class _AdminPayoutHistoryViewState extends State<AdminPayoutHistoryView> {
     final utr = order.payment?.utrNumber ?? '';
     final payMethod = order.payment?.paymentMethod ?? (order.beneficiaryType == 'CASH' ? 'CASH' : (order.beneficiaryUpiId != null ? 'UPI' : 'Bank IMPS'));
 
+    bool isOpeningBill = false;
+    bool isSharingWa = false;
+
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        contentPadding: const EdgeInsets.all(20),
-        content: SingleChildScrollView(
-          child: Column(
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+          contentPadding: const EdgeInsets.all(20),
+          content: SingleChildScrollView(
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -420,15 +466,27 @@ class _AdminPayoutHistoryViewState extends State<AdminPayoutHistoryView> {
                         padding: const EdgeInsets.symmetric(vertical: 10),
                         elevation: 0,
                       ),
-                      icon: const Icon(Icons.description_outlined, size: 14),
-                      label: const Text('View Bill', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                      onPressed: () async {
-                        final billUrl = ApiService().getReceiptViewUrl(order.saleCode);
-                        final uri = Uri.parse(billUrl);
-                        if (await canLaunchUrl(uri)) {
-                          await launchUrl(uri, mode: LaunchMode.externalApplication);
-                        }
-                      },
+                      icon: isOpeningBill
+                          ? const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                          : const Icon(Icons.description_outlined, size: 14),
+                      label: Text(
+                        isOpeningBill ? 'Opening...' : 'View Bill',
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                      ),
+                      onPressed: (isOpeningBill || isSharingWa)
+                          ? null
+                          : () async {
+                              setModalState(() => isOpeningBill = true);
+                              try {
+                                final billUrl = ApiService().getReceiptViewUrl(order.saleCode);
+                                final uri = Uri.parse(billUrl);
+                                if (await canLaunchUrl(uri)) {
+                                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                }
+                              } finally {
+                                setModalState(() => isOpeningBill = false);
+                              }
+                            },
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -441,20 +499,38 @@ class _AdminPayoutHistoryViewState extends State<AdminPayoutHistoryView> {
                         padding: const EdgeInsets.symmetric(vertical: 10),
                         elevation: 0,
                       ),
-                      icon: const Icon(Icons.chat_bubble_outline_rounded, size: 14),
-                      label: const Text('Share Bill', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                      onPressed: () async {
-                        try {
-                          final data = await ApiService().getWhatsAppReceipt(order.saleCode);
-                          final waUrl = data['whatsapp_url']?.toString();
-                          if (waUrl != null && waUrl.isNotEmpty) {
-                            final uri = Uri.parse(waUrl);
-                            if (await canLaunchUrl(uri)) {
-                              await launchUrl(uri, mode: LaunchMode.externalApplication);
-                            }
-                          }
-                        } catch (_) {}
-                      },
+                      icon: isSharingWa
+                          ? const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                          : const Icon(Icons.chat_bubble_outline_rounded, size: 14),
+                      label: Text(
+                        isSharingWa ? 'Preparing...' : 'Share Bill',
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                      ),
+                      onPressed: (isOpeningBill || isSharingWa)
+                          ? null
+                          : () async {
+                              setModalState(() => isSharingWa = true);
+                              try {
+                                final data = await ApiService().getWhatsAppReceipt(order.saleCode);
+                                final waUrl = data['whatsapp_url']?.toString();
+                                if (waUrl != null && waUrl.isNotEmpty) {
+                                  final uri = Uri.parse(waUrl);
+                                  if (await canLaunchUrl(uri)) {
+                                    await launchUrl(uri, mode: LaunchMode.externalApplication);
+                                    return;
+                                  }
+                                }
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Customer phone number not available for WhatsApp sharing')));
+                                }
+                              } catch (e) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Share error: $e')));
+                                }
+                              } finally {
+                                setModalState(() => isSharingWa = false);
+                              }
+                            },
                     ),
                   ),
                 ],
@@ -476,6 +552,7 @@ class _AdminPayoutHistoryViewState extends State<AdminPayoutHistoryView> {
           ),
         ),
       ),
+    ),
     );
   }
 

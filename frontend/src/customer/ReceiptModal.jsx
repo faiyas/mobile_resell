@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Printer, ShieldCheck, CheckCircle2, Smartphone, Download, ExternalLink, MessageSquare, FileText } from 'lucide-react';
+import { X, Printer, ShieldCheck, CheckCircle2, Smartphone, Download, ExternalLink, MessageSquare, FileText, Loader2 } from 'lucide-react';
 import ImageZoomModal from '../components/ImageZoomModal';
 import api from '../services/api';
 
 export default function ReceiptModal({ receiptData, onClose }) {
   const [zoomOpen, setZoomOpen] = useState(false);
   const [sharingWa, setSharingWa] = useState(false);
+  const [loadingBill, setLoadingBill] = useState(false);
 
   if (!receiptData) return null;
 
@@ -16,8 +17,13 @@ export default function ReceiptModal({ receiptData, onClose }) {
 
   const handleViewBill = () => {
     if (!receiptData.sale_code) return;
-    const url = api.getReceiptViewUrl(receiptData.sale_code);
-    window.open(url, '_blank', 'noopener,noreferrer');
+    try {
+      setLoadingBill(true);
+      const url = api.getReceiptViewUrl(receiptData.sale_code);
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } finally {
+      setTimeout(() => setLoadingBill(false), 800);
+    }
   };
 
   const handleShareWhatsApp = async () => {
@@ -50,10 +56,12 @@ export default function ReceiptModal({ receiptData, onClose }) {
           <div className="flex items-center gap-1.5 sm:gap-2">
             <button
               onClick={handleViewBill}
-              className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 transition shadow-sm active:scale-95"
+              disabled={loadingBill}
+              className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 transition shadow-sm active:scale-95 disabled:opacity-50"
               title="View Official Dynamic Tax Invoice"
             >
-              <FileText className="w-3.5 h-3.5" /> <span className="hidden sm:inline">View</span> Bill
+              {loadingBill ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileText className="w-3.5 h-3.5" />}
+              <span className="hidden sm:inline">{loadingBill ? 'Opening...' : 'View Bill'}</span>
             </button>
             <button
               onClick={handleShareWhatsApp}
@@ -61,7 +69,8 @@ export default function ReceiptModal({ receiptData, onClose }) {
               className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition shadow-sm disabled:opacity-50 active:scale-95"
               title="Share Bill via WhatsApp"
             >
-              <MessageSquare className="w-3.5 h-3.5" /> <span className="hidden sm:inline">{sharingWa ? 'Sharing...' : 'Share'}</span> Bill
+              {sharingWa ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <MessageSquare className="w-3.5 h-3.5" />}
+              <span className="hidden sm:inline">{sharingWa ? 'Sharing...' : 'Share Bill'}</span>
             </button>
             <button
               onClick={handlePrint}
@@ -202,16 +211,19 @@ export default function ReceiptModal({ receiptData, onClose }) {
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <button
               onClick={handleViewBill}
-              className="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl bg-[#0E3255] hover:bg-[#16426d] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-sm active:scale-98"
+              disabled={loadingBill}
+              className="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl bg-[#0E3255] hover:bg-[#16426d] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-sm active:scale-98 disabled:opacity-50"
             >
-              <FileText className="w-3.5 h-3.5" /> View Official Invoice
+              {loadingBill ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileText className="w-3.5 h-3.5" />}
+              <span>{loadingBill ? 'Opening Invoice...' : 'View Official Invoice'}</span>
             </button>
             <button
               onClick={handleShareWhatsApp}
               disabled={sharingWa}
               className="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-sm active:scale-98 disabled:opacity-50"
             >
-              <MessageSquare className="w-3.5 h-3.5" /> {sharingWa ? 'Opening...' : 'Share on WhatsApp'}
+              {sharingWa ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <MessageSquare className="w-3.5 h-3.5" />}
+              <span>{sharingWa ? 'Opening WhatsApp...' : 'Share on WhatsApp'}</span>
             </button>
           </div>
         </div>

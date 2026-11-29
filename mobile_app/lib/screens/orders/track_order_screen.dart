@@ -35,6 +35,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
   SaleOrderModel? _order;
   List<SaleOrderModel> _myOrders = [];
   bool _loading = false;
+  bool _loadingBill = false;
   String _error = '';
   String _activeFilter = 'ALL';
 
@@ -1069,14 +1070,30 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 elevation: 0,
               ),
-              icon: const Icon(Icons.description_outlined, size: 16),
-              label: const Text('View Official Tax Invoice', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-              onPressed: () async {
-                final url = Uri.parse(ApiService().getReceiptViewUrl(order.saleCode));
-                if (await canLaunchUrl(url)) {
-                  await launchUrl(url, mode: LaunchMode.externalApplication);
-                }
-              },
+              icon: _loadingBill
+                  ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : const Icon(Icons.description_outlined, size: 16),
+              label: Text(
+                _loadingBill ? 'Opening Invoice...' : 'View Official Tax Invoice',
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+              ),
+              onPressed: _loadingBill
+                  ? null
+                  : () async {
+                      setState(() => _loadingBill = true);
+                      try {
+                        final url = Uri.parse(ApiService().getReceiptViewUrl(order.saleCode));
+                        if (await canLaunchUrl(url)) {
+                          await launchUrl(url, mode: LaunchMode.externalApplication);
+                        } else {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open browser for invoice view')));
+                          }
+                        }
+                      } finally {
+                        if (mounted) setState(() => _loadingBill = false);
+                      }
+                    },
             ),
           ),
         ],

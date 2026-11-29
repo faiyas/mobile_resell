@@ -55,10 +55,10 @@ def _number_to_words(amount):
 def get_invoice_context(sale_code):
     """Compiles the dynamic invoice context from the database without persisting files."""
     sale = get_object_or_404(PhoneSale, sale_code=sale_code)
-    biz = BusinessSetting.objects.first()
+    biz = BusinessSetting.get_settings()
 
-    # Determine Payout & Payment details
-    payment = getattr(sale, 'payment', None)
+    # Determine Payout & Payment details safely
+    payment = sale.payment if hasattr(sale, 'payment') else None
     amount = float(sale.final_price or (payment.amount if payment else sale.quoted_price) or 0)
     
     pay_mode = "CASH"
@@ -94,14 +94,22 @@ def get_invoice_context(sale_code):
     if sale.is_custom_device or not sale.variant:
         dev_desc = f"{sale.custom_device_category or 'Gadget'} {sale.custom_device_name or 'Custom Device'} ({sale.custom_device_specs or 'Standard'})"
     else:
-        dev_desc = f"{sale.variant.model.brand.name} {sale.variant.model.name} ({sale.variant.storage})"
+        var = sale.variant
+        model_obj = getattr(var, 'model', None)
+        brand_obj = getattr(model_obj, 'brand', None)
+        brand_name = getattr(brand_obj, 'name', '') if brand_obj else ''
+        model_name = getattr(model_obj, 'name', '') if model_obj else ''
+        storage_str = getattr(var, 'storage', '') or ''
+        dev_desc = f"{brand_name} {model_name} ({storage_str})".strip() or "Verified Device"
 
     imei_str = sale.imei_number or "Verified at doorstep handover"
 
     ist = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
     date_str = paid_at.astimezone(ist).strftime("%d-%m-%Y") if hasattr(paid_at, 'astimezone') else paid_at.strftime("%d-%m-%Y")
 
-    invoice_no = f"INV-{paid_at.strftime('%Y-%m')}-{sale.id:04d}"
+    # Safe invoice numbering using integer payment ID or sale code (never formats UUID directly)
+    inv_suffix = f"{payment.id:04d}" if payment else sale.sale_code.replace("PHN-", "")
+    invoice_no = f"INV-{paid_at.strftime('%Y-%m')}-{inv_suffix}"
 
     return {
         'invoice_no': invoice_no,

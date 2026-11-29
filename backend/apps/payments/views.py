@@ -322,5 +322,8 @@ def whatsapp_receipt_api_view(request, sale_code):
         return Response({'detail': 'Only authorized administrators can generate WhatsApp receipts.'}, status=status.HTTP_403_FORBIDDEN)
 
     from .invoice_generator import generate_whatsapp_receipt_data
-    data = generate_whatsapp_receipt_data(sale_code)
-    return Response(data)
+    try:
+        data = generate_whatsapp_receipt_data(sale_code)
+        return Response(data)
+    except Exception as e:
+        return Response({'detail': f'Unable to prepare WhatsApp receipt: {str(e)}'}, status=status.HTTP_400_BAD_REQUEST)
