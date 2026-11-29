@@ -337,378 +337,416 @@ def render_invoice_html(ctx):
     return html_code
 
 
+A4_W, A4_H = 595.28, 841.89
+PAGE_MARGIN = 30
+
+# Colours (0-1 RGB)
+NAVY = (0.055, 0.196, 0.333)
+LIME = (0.396, 0.639, 0.051)
+LIME_BG = (0.949, 0.988, 0.886)
+LIGHT_BLUE = (0.941, 0.969, 1.0)
+HEAD_GREY = (0.93, 0.95, 0.98)
+INK = (0.07, 0.08, 0.09)
+SLATE = (0.28, 0.33, 0.41)
+GREY = (0.39, 0.45, 0.54)
+GREEN = (0.02, 0.55, 0.30)
+BLACK = (0, 0, 0)
+WHITE = (1, 1, 1)
+
+REG, BOLD = 'Helvetica', 'Helvetica-Bold'
+
+# Helvetica / Helvetica-Bold glyph widths for ASCII 32..126 (per 1000 units)
+_W_REG = (
+    [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278]
+    + [556] * 10
+    + [278, 278, 584, 584, 584, 556, 1015]
+    + [667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778,
+       667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611]
+    + [278, 278, 278, 469, 556, 333]
+    + [556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556,
+       556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500]
+    + [334, 260, 334, 584]
+)
+_W_BOLD = (
+    [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278]
+    + [556] * 10
+    + [333, 333, 584, 584, 584, 611, 975]
+    + [722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778,
+       667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611]
+    + [333, 278, 333, 584, 556, 333]
+    + [556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611,
+       611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500]
+    + [389, 280, 389, 584]
+)
+
+
 class PurePDFInvoiceCanvas:
     """
-    Pure Python Vector PDF 1.4 Generator (0 external dependencies, 0 disk persistence).
-    Renders the exact Tax Invoice layout directly into in-memory bytes.
+    Tiny dependency-free PDF canvas (fallback when ReportLab is missing).
+    It mimics the ReportLab canvas methods used by `_draw_invoice`, and uses
+    real Helvetica glyph widths so right/centre alignment is accurate.
     """
+
     def __init__(self):
-        self.buf = io.BytesIO()
-        self.offsets = []
-        self.buf.write(b'%PDF-1.4\n')
-        self.stream = []
+        self.ops = []
+        self._font, self._size = REG, 10
 
-    def _add_obj(self, data):
-        self.offsets.append(self.buf.tell())
-        idx = len(self.offsets)
-        self.buf.write(f'{idx} 0 obj\n'.encode('ascii') + data + b'\nendobj\n')
-        return idx
+    # -- state ---------------------------------------------------------
+    def setFillColorRGB(self, r, g, b):
+        self.ops.append(f'{r:.3f} {g:.3f} {b:.3f} rg'.encode('ascii'))
 
-    def rect(self, x, y, w, h, fill_rgb=None, stroke_rgb=None, stroke_w=1.0):
-        cmds = []
-        if fill_rgb:
-            cmds.append(f'{fill_rgb[0]:.3f} {fill_rgb[1]:.3f} {fill_rgb[2]:.3f} rg')
-        if stroke_rgb:
-            cmds.append(f'{stroke_rgb[0]:.3f} {stroke_rgb[1]:.3f} {stroke_rgb[2]:.3f} RG {stroke_w:.1f} w')
-        cmds.append(f'{x:.2f} {y:.2f} {w:.2f} {h:.2f} re')
-        if fill_rgb and stroke_rgb:
-            cmds.append('B')
-        elif fill_rgb:
-            cmds.append('f')
-        else:
-            cmds.append('S')
-        self.stream.append(' '.join(cmds))
+    def setStrokeColorRGB(self, r, g, b):
+        self.ops.append(f'{r:.3f} {g:.3f} {b:.3f} RG'.encode('ascii'))
 
-    def line(self, x1, y1, x2, y2, stroke_rgb=(0, 0, 0), stroke_w=1.0):
-        cmds = [
-            f'{stroke_rgb[0]:.3f} {stroke_rgb[1]:.3f} {stroke_rgb[2]:.3f} RG {stroke_w:.1f} w',
-            f'{x1:.2f} {y1:.2f} m {x2:.2f} {y2:.2f} l S'
+    def setLineWidth(self, w):
+        self.ops.append(f'{w:.2f} w'.encode('ascii'))
+
+    def setDash(self, array=None, phase=0):
+        arr = ' '.join(str(a) for a in (array or []))
+        self.ops.append(f'[{arr}] {phase} d'.encode('ascii'))
+
+    def setFont(self, name, size):
+        self._font, self._size = name, size
+
+    # -- shapes --------------------------------------------------------
+    def rect(self, x, y, w, h, stroke=1, fill=0):
+        op = 'B' if (stroke and fill) else 'f' if fill else 'S' if stroke else 'n'
+        self.ops.append(f'{x:.2f} {y:.2f} {w:.2f} {h:.2f} re {op}'.encode('ascii'))
+
+    def line(self, x1, y1, x2, y2):
+        self.ops.append(f'{x1:.2f} {y1:.2f} m {x2:.2f} {y2:.2f} l S'.encode('ascii'))
+
+    # -- text ----------------------------------------------------------
+    def stringWidth(self, text, font=REG, size=10):
+        table = _W_BOLD if font == BOLD else _W_REG
+        total = sum(table[ord(ch) - 32] if 32 <= ord(ch) <= 126 else 556 for ch in text)
+        return total * size / 1000.0
+
+    def _show(self, x, y, text):
+        raw = text.encode('latin-1', 'replace')
+        raw = raw.replace(b'\\', b'\\\\').replace(b'(', b'\\(').replace(b')', b'\\)')
+        res = 'F2' if self._font == BOLD else 'F1'
+        self.ops.append(
+            f'BT /{res} {self._size} Tf {x:.2f} {y:.2f} Td ('.encode('ascii') + raw + b') Tj ET'
+        )
+
+    def drawString(self, x, y, text):
+        self._show(x, y, text)
+
+    def drawRightString(self, x, y, text):
+        self._show(x - self.stringWidth(text, self._font, self._size), y, text)
+
+    def drawCentredString(self, x, y, text):
+        self._show(x - self.stringWidth(text, self._font, self._size) / 2.0, y, text)
+
+    # -- output --------------------------------------------------------
+    def save_bytes(self):
+        content = b'\n'.join(self.ops)
+        objs = [
+            b'<< /Type /Catalog /Pages 2 0 R >>',
+            b'<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+            (f'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {A4_W} {A4_H}] /Contents 4 0 R '
+             f'/Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>').encode('ascii'),
+            f'<< /Length {len(content)} >>\nstream\n'.encode('ascii') + content + b'\nendstream',
+            b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+            b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
         ]
-        self.stream.append(' '.join(cmds))
+        buf = io.BytesIO()
+        buf.write(b'%PDF-1.4\n')
+        offsets = []
+        for i, body in enumerate(objs, start=1):
+            offsets.append(buf.tell())
+            buf.write(f'{i} 0 obj\n'.encode('ascii') + body + b'\nendobj\n')
+        xref = buf.tell()
+        buf.write(f'xref\n0 {len(objs) + 1}\n0000000000 65535 f \n'.encode('ascii'))
+        for off in offsets:
+            buf.write(f'{off:010d} 00000 n \n'.encode('ascii'))
+        buf.write(
+            f'trailer\n<< /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n'.encode('ascii')
+        )
+        return buf.getvalue()
 
-    def text(self, x, y, text_str, font='F1', size=10, rgb=(0, 0, 0), align='left', width=0):
-        cleaned = str(text_str).replace('₹', 'Rs. ')
-        escaped = ''
-        for ch in cleaned:
-            if ch in ('\\', '(', ')'):
-                escaped += '\\' + ch
-            elif ord(ch) < 128:
-                escaped += ch
-            else:
-                escaped += ' '
 
-        pos_x = x
-        if align == 'right' and width > 0:
-            char_w = size * 0.52
-            est_w = len(cleaned) * char_w
-            pos_x = x + width - est_w
-        elif align == 'center' and width > 0:
-            char_w = size * 0.52
-            est_w = len(cleaned) * char_w
-            pos_x = x + (width - est_w) / 2.0
+# ---------------------------------------------------------------------------
+# Layout helpers
+# ---------------------------------------------------------------------------
+def _clean(value):
+    """Standard PDF fonts are Latin-1 only: map symbols, replace the rest."""
+    s = str(value if value is not None else '')
+    for old, new in (('\u20b9', 'Rs. '), ('\u00b7', '-'), ('\u2014', '-'), ('\u2013', '-'),
+                     ('\u2019', "'"), ('\u2018', "'"), ('\u201c', '"'), ('\u201d', '"')):
+        s = s.replace(old, new)
+    return s.encode('latin-1', 'replace').decode('latin-1')
 
-        cmd = f'BT {rgb[0]:.3f} {rgb[1]:.3f} {rgb[2]:.3f} rg /{font} {size} Tf {pos_x:.2f} {y:.2f} Td ({escaped}) Tj ET'
-        self.stream.append(cmd)
 
-    def build_pdf_bytes(self):
-        stream_bytes = '\n'.join(self.stream).encode('latin1', errors='replace')
-        self._add_obj(b'<< /Type /Catalog /Pages 2 0 R >>')
-        self._add_obj(b'<< /Type /Pages /Kids [3 0 R] /Count 1 >>')
-        self._add_obj(f'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>'.encode('ascii'))
-        self._add_obj(f'<< /Length {len(stream_bytes)} >>\nstream\n'.encode('ascii') + stream_bytes + b'\nendstream')
-        self._add_obj(b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>')
-        self._add_obj(b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>')
+def _fit(c, text, font, size, max_w):
+    """Trim text with an ellipsis so it never overflows its cell."""
+    if c.stringWidth(text, font, size) <= max_w:
+        return text
+    while text and c.stringWidth(text + '...', font, size) > max_w:
+        text = text[:-1]
+    return text + '...'
 
-        start_xref = self.buf.tell()
-        self.buf.write(f'xref\n0 {len(self.offsets) + 1}\n0000000000 65535 f \n'.encode('ascii'))
-        for off in self.offsets:
-            self.buf.write(f'{off:010d} 00000 n \n'.encode('ascii'))
-        self.buf.write(f'trailer\n<< /Size {len(self.offsets) + 1} /Root 1 0 R >>\nstartxref\n{start_xref}\n%%EOF\n'.encode('ascii'))
-        return self.buf.getvalue()
+
+def _wrap(c, text, font, size, max_w):
+    """Word-wrap text into lines that fit max_w."""
+    lines, cur = [], ''
+    for word in text.split():
+        trial = word if not cur else f'{cur} {word}'
+        if c.stringWidth(trial, font, size) <= max_w:
+            cur = trial
+            continue
+        if cur:
+            lines.append(cur)
+        while c.stringWidth(word, font, size) > max_w and len(word) > 1:
+            k = len(word)
+            while k > 1 and c.stringWidth(word[:k], font, size) > max_w:
+                k -= 1
+            lines.append(word[:k])
+            word = word[k:]
+        cur = word
+    if cur:
+        lines.append(cur)
+    return lines or ['']
+
+
+def _draw_invoice(c, ctx):
+    """
+    Draws the Tax Invoice on an A4 page. Works with both the ReportLab canvas
+    and PurePDFInvoiceCanvas (same method names). Every row is drawn with
+    fixed column edges so labels and numbers line up exactly.
+    """
+    x0 = PAGE_MARGIN
+    w = A4_W - 2 * PAGE_MARGIN
+    x1 = x0 + w
+    pad = 10
+    top = A4_H - PAGE_MARGIN
+    y = top
+
+    # ---- small drawing helpers ----
+    def box(bx, by, bw, bh, fill_rgb=None, stroke_rgb=BLACK, lw=1.0):
+        c.setLineWidth(lw)
+        c.setStrokeColorRGB(*stroke_rgb)
+        if fill_rgb:
+            c.setFillColorRGB(*fill_rgb)
+        c.rect(bx, by, bw, bh, stroke=1, fill=1 if fill_rgb else 0)
+
+    def vline(vx, y_from, y_to, lw=1.0):
+        c.setLineWidth(lw)
+        c.setStrokeColorRGB(*BLACK)
+        c.line(vx, y_from, vx, y_to)
+
+    def middle(by, bh, size):
+        """Baseline that vertically centres text of `size` inside a row."""
+        return by + (bh - size * 0.72) / 2.0
+
+    def put(px, py, value, font=REG, size=9, rgb=INK, align='l', max_w=None):
+        s = _clean(value)
+        if max_w:
+            s = _fit(c, s, font, size, max_w)
+        c.setFont(font, size)
+        c.setFillColorRGB(*rgb)
+        if align == 'r':
+            c.drawRightString(px, py, s)
+        elif align == 'c':
+            c.drawCentredString(px, py, s)
+        else:
+            c.drawString(px, py, s)
+
+    def label_value(px, py, label, value, col_w, value_font=REG, value_rgb=INK, size=9):
+        lab = _clean(label)
+        lw_ = c.stringWidth(lab, BOLD, size)
+        put(px, py, lab, BOLD, size, INK)
+        put(px + lw_ + 4, py, value, value_font, size, value_rgb, max_w=col_w - lw_ - 4 - pad)
+
+    # ================= 1. TITLE BAR =================
+    h = 50
+    box(x0, y - h, w, h, NAVY, lw=1.5)
+    put(x0 + 14, middle(y - h, h, 18), 'TAX INVOICE', BOLD, 18, WHITE)
+    put(x1 - 14, y - 21, f'INVOICE NO : {ctx["invoice_no"]}', BOLD, 9, WHITE, 'r', max_w=300)
+    put(x1 - 14, y - 36, f'DATE : {ctx["invoice_date"]}', BOLD, 9, WHITE, 'r')
+    y -= h
+
+    # ================= 2. BRAND BLOCK =================
+    h = 86 if ctx['has_gst'] else 72
+    box(x0, y - h, w, h, WHITE, lw=1.5)
+    name_font, badge_font = 30, 24
+    zuno_w = c.stringWidth('ZUNO', BOLD, name_font)
+    badge_txt_w = c.stringWidth('BuyBack', BOLD, badge_font)
+    badge_w = badge_txt_w + 18
+    gap = 6
+    start = x0 + (w - (zuno_w + gap + badge_w)) / 2.0
+    base = y - 38
+    put(start, base, 'ZUNO', BOLD, name_font, INK)
+    box(start + zuno_w + gap, base - 7, badge_w, 32, LIME, stroke_rgb=LIME, lw=0.5)
+    put(start + zuno_w + gap + badge_w / 2.0, base, 'BuyBack', BOLD, badge_font, WHITE, 'c')
+    put(x0 + w / 2.0, y - 58, f'MOBILE: {ctx["helpline"]}', BOLD, 11, INK, 'c')
+    if ctx['has_gst']:
+        put(x0 + w / 2.0, y - 74, f'GSTIN: {ctx["gst_number"]}', BOLD, 10, SLATE, 'c')
+    y -= h
+
+    # ================= 3. BILL TO / PAYMENT =================
+    h = 72
+    mid = x0 + w / 2.0
+    col_w = w / 2.0
+    box(x0, y - h, w, h, LIGHT_BLUE, lw=1.5)
+    vline(mid, y - h, y, 1.5)
+
+    put(x0 + pad, y - 20, 'BILL TO:', BOLD, 10, INK)
+    label_value(x0 + pad, y - 38, 'CUSTOMER NAME:', ctx['customer_name'], col_w)
+    label_value(x0 + pad, y - 56, 'CUSTOMER PHONE:', ctx['customer_phone'], col_w)
+
+    label_value(mid + pad, y - 20, 'PAYMENT DUE DATE:', '-', col_w)
+    label_value(mid + pad, y - 38, 'PAYMENT MODE:', ctx['payment_mode'], col_w, BOLD)
+    label_value(mid + pad, y - 56, 'PAYMENT STATUS:', 'PAID', col_w, BOLD, GREEN)
+    y -= h
+
+    # ================= 4. ITEMS TABLE =================
+    # Column edges: DESCRIPTION | QTY | RATE | AMOUNT
+    e = [x0, x0 + 285, x0 + 335, x0 + 435, x1]
+    desc_w = e[1] - e[0] - 2 * pad
+    table_top = y
+
+    # header
+    h = 24
+    box(x0, y - h, w, h, HEAD_GREY)
+    hb = middle(y - h, h, 9)
+    put(e[0] + pad, hb, 'DESCRIPTION', BOLD, 9, BLACK)
+    put((e[1] + e[2]) / 2.0, hb, 'QTY', BOLD, 9, BLACK, 'c')
+    put(e[3] - pad, hb, 'RATE (Rs.)', BOLD, 9, BLACK, 'r')
+    put(e[4] - pad, hb, 'AMOUNT (Rs.)', BOLD, 9, BLACK, 'r')
+    y -= h
+
+    # item row (height grows with content)
+    desc_lines = _wrap(c, _clean(ctx['device_desc']), BOLD, 10.5, desc_w)
+    meta = []
+    for txt, font, size, rgb in [
+        (f'IMEI: {ctx["imei_number"]}', REG, 9, SLATE),
+        (f'Order Ref: #{ctx["sale_code"]} - Certified Doorstep Collection', REG, 8.5, GREY),
+        (f'Bank UTR: {ctx["utr_number"]}' if ctx['utr_number'] else '', BOLD, 8.5, GREEN),
+    ]:
+        if txt:
+            for ln in _wrap(c, _clean(txt), font, size, desc_w):
+                meta.append((ln, font, size, rgb))
+
+    content_h = 14 * len(desc_lines) + 6 + 12 * len(meta)
+    h = max(100, content_h + 30)
+    box(x0, y - h, w, h, WHITE)
+    ty = y - 20
+    for ln in desc_lines:
+        put(e[0] + pad, ty, ln, BOLD, 10.5, BLACK)
+        ty -= 14
+    ty -= 4
+    for ln, font, size, rgb in meta:
+        put(e[0] + pad, ty, ln, font, size, rgb)
+        ty -= 12
+    put((e[1] + e[2]) / 2.0, y - 20, '1', BOLD, 10, BLACK, 'c')
+    put(e[3] - pad, y - 20, ctx['rate'], REG, 10, BLACK, 'r', max_w=e[3] - e[2] - 2 * pad)
+    put(e[4] - pad, y - 20, ctx['amount'], BOLD, 10, BLACK, 'r', max_w=e[4] - e[3] - 2 * pad)
+    y -= h
+
+    # sub-total row
+    h = 24
+    box(x0, y - h, w, h, WHITE)
+    rb = middle(y - h, h, 9.5)
+    put(e[0] + pad, rb, 'TOTAL', BOLD, 9.5, BLACK)
+    put((e[1] + e[2]) / 2.0, rb, '1', BOLD, 9.5, BLACK, 'c')
+    put(e[4] - pad, rb, ctx['total'], BOLD, 9.5, BLACK, 'r', max_w=e[4] - e[3] - 2 * pad)
+    y -= h
+
+    # column separators across header + item + total rows
+    for ex in e[1:4]:
+        vline(ex, y, table_top)
+
+    # optional GST rows
+    if ctx['has_gst']:
+        for label, amt in ((f'ADD : CGST @ {ctx["cgst_rate"]:g}%', ctx['cgst_amount']),
+                           (f'ADD : SGST @ {ctx["sgst_rate"]:g}%', ctx['sgst_amount'])):
+            h = 22
+            box(x0, y - h, w, h, WHITE)
+            vline(e[3], y - h, y)
+            rb = middle(y - h, h, 9)
+            put(e[0] + pad, rb, label, BOLD, 9, BLACK)
+            put(e[4] - pad, rb, amt, BOLD, 9, BLACK, 'r', max_w=e[4] - e[3] - 2 * pad)
+            y -= h
+
+    # grand total
+    h = 32
+    box(x0, y - h, w, h, NAVY)
+    put(e[0] + pad, middle(y - h, h, 12), 'GRAND TOTAL', BOLD, 12, WHITE)
+    put(e[4] - pad, middle(y - h, h, 14), f'Rs. {ctx["grand_total"]}', BOLD, 14, WHITE, 'r')
+    y -= h
+
+    # ================= 5. AMOUNT IN WORDS =================
+    words = _wrap(c, _clean(f'TOTAL AMOUNT (IN WORDS) : {ctx["amount_words"]}'), BOLD, 8.5, w - 2 * pad)
+    h = 12 * len(words) + 12
+    box(x0, y - h, w, h, WHITE)
+    ty = y - 8 - 8.5 * 0.72 - 1
+    for ln in words:
+        put(x0 + pad, ty, ln, BOLD, 8.5, BLACK)
+        ty -= 12
+    y -= h
+
+    # ================= 6. TERMS + E-SIGN =================
+    h = 100
+    split = x0 + 320
+    box(x0, y - h, w, h, WHITE)
+    vline(split, y - h, y)
+
+    put(x0 + pad, y - 20, 'TERMS & CONDITIONS', BOLD, 9, BLACK)
+    for i, term in enumerate(('1. SUBJECT TO LOCAL JURISDICTION.',
+                              '2. CERTIFIED 100% DATA WIPED (ISO/IEC 27001).',
+                              '3. GOODS ONCE SOLD & PAID CANNOT BE TAKEN BACK.')):
+        put(x0 + pad, y - 38 - i * 14, term, REG, 8, SLATE, max_w=split - x0 - 2 * pad)
+
+    cx = (split + x1) / 2.0
+    put(cx, y - 20, f'FOR : {ctx["company_name"].upper()}', BOLD, 9, BLACK, 'c', max_w=x1 - split - 2 * pad)
+    bw, bh = 180, 38
+    by = y - 30 - bh
+    c.setDash([3, 2], 0)
+    box(cx - bw / 2.0, by, bw, bh, LIME_BG, stroke_rgb=LIME, lw=1.2)
+    c.setDash([], 0)
+    put(cx, by + 21, 'ZUNO BUYBACK', BOLD, 11, INK, 'c')
+    put(cx, by + 9, 'DIGITALLY VERIFIED & E-SIGNED', BOLD, 6.5, LIME, 'c')
+    put(cx, by - 12, 'AUTHORISED AUTO E-SIGNATURE', BOLD, 7.5, BLACK, 'c')
+    y -= h
+
+    # ================= OUTER BORDER + NOTE =================
+    c.setLineWidth(1.8)
+    c.setStrokeColorRGB(*BLACK)
+    c.rect(x0, y, w, top - y, stroke=1, fill=0)
+    put(A4_W / 2.0, y - 16,
+        'This is a computer-generated invoice and does not require a physical signature.',
+        REG, 7.5, GREY, 'c')
 
 
 def _build_pure_pdf(ctx):
-    """Draws the pixel-perfect invoice layout using pure vector primitives."""
+    """Fallback: dependency-free PDF with the same layout."""
     c = PurePDFInvoiceCanvas()
-
-    # Outer Document Border (A4 printable boundary)
-    c.rect(36, 60, 523, 730, stroke_rgb=(0, 0, 0), stroke_w=1.5)
-
-    # 1. Top Navy Bar
-    c.rect(36, 746, 523, 44, fill_rgb=(0.055, 0.196, 0.333), stroke_rgb=(0, 0, 0), stroke_w=1.5)
-    c.text(48, 762, 'TAX INVOICE', font='F2', size=16, rgb=(1, 1, 1))
-    c.text(370, 770, f'INVOICE NO : {ctx["invoice_no"]}', font='F2', size=8.5, rgb=(1, 1, 1))
-    c.text(370, 755, f'DATE : {ctx["invoice_date"]}', font='F2', size=8.5, rgb=(1, 1, 1))
-
-    # 2. Logo Section
-    c.rect(36, 680, 523, 66, stroke_rgb=(0, 0, 0), stroke_w=1.5)
-    c.text(230, 724, 'ZUNO', font='F2', size=22, rgb=(0.07, 0.08, 0.09))
-    c.rect(300, 720, 76, 24, fill_rgb=(0.396, 0.639, 0.051))
-    c.text(306, 726, 'BuyBack', font='F2', size=16, rgb=(1, 1, 1))
-    c.text(36, 702, f'MOBILE: {ctx["helpline"]}', font='F2', size=10, rgb=(0.07, 0.08, 0.09), align='center', width=523)
-    if ctx['has_gst']:
-        c.text(36, 688, f'GSTIN: {ctx["gst_number"]}', font='F2', size=10, rgb=(0.12, 0.16, 0.23), align='center', width=523)
-
-    # 3. Customer & Payment Info Box (2 columns)
-    c.rect(36, 610, 523, 70, fill_rgb=(0.941, 0.969, 1.0), stroke_rgb=(0, 0, 0), stroke_w=1.5)
-    c.line(297, 610, 297, 680, stroke_rgb=(0, 0, 0), stroke_w=1.5)
-
-    # Left Column: Bill To
-    c.text(46, 664, 'BILL TO:', font='F2', size=9.5, rgb=(0, 0, 0))
-    c.text(46, 648, f'CUSTOMER NAME: {ctx["customer_name"]}', font='F1', size=9, rgb=(0.1, 0.1, 0.1))
-    c.text(46, 634, f'CUSTOMER PHONE: {ctx["customer_phone"]}', font='F1', size=9, rgb=(0.1, 0.1, 0.1))
-
-    # Right Column: Payment Details
-    c.text(307, 664, 'PAYMENT DUE DATE: -', font='F1', size=9, rgb=(0.1, 0.1, 0.1))
-    c.text(307, 648, f'PAYMENT MODE: {ctx["payment_mode"]}', font='F2', size=9, rgb=(0.1, 0.1, 0.1))
-    c.text(307, 634, 'PAYMENT STATUS: PAID (VERIFIED)', font='F2', size=9, rgb=(0.05, 0.55, 0.2))
-
-    # 4. Itemized Table
-    # Table Header
-    c.rect(36, 584, 523, 26, fill_rgb=(1, 1, 1), stroke_rgb=(0, 0, 0), stroke_w=1)
-    c.text(46, 592, 'DESCRIPTION', font='F2', size=9, rgb=(0, 0, 0))
-    c.text(330, 592, 'QTY', font='F2', size=9, rgb=(0, 0, 0), align='center', width=30)
-    c.text(380, 592, 'RATE', font='F2', size=9, rgb=(0, 0, 0), align='right', width=70)
-    c.text(470, 592, 'AMOUNT', font='F2', size=9, rgb=(0, 0, 0), align='right', width=75)
-
-    # Table Item Body
-    c.rect(36, 420, 523, 164, stroke_rgb=(0, 0, 0), stroke_w=1)
-    c.text(46, 560, ctx['device_desc'], font='F2', size=11, rgb=(0, 0, 0))
-    c.text(46, 544, f'IMEI: {ctx["imei_number"]}', font='F1', size=9, rgb=(0.28, 0.33, 0.41))
-    c.text(46, 530, f'Order Ref: #{ctx["sale_code"]}  -  Certified Doorstep Collection', font='F1', size=8.5, rgb=(0.39, 0.45, 0.54))
-    if ctx['utr_number']:
-        c.text(46, 514, f'Bank UTR Reference: {ctx["utr_number"]}', font='F2', size=8.5, rgb=(0.02, 0.59, 0.41))
-
-    c.text(330, 560, '1', font='F2', size=10, rgb=(0, 0, 0), align='center', width=30)
-    c.text(380, 560, ctx['rate'], font='F1', size=10, rgb=(0, 0, 0), align='right', width=70)
-    c.text(470, 560, ctx['amount'], font='F2', size=10, rgb=(0, 0, 0), align='right', width=75)
-
-    # Sub-total row
-    c.rect(36, 396, 523, 24, stroke_rgb=(0, 0, 0), stroke_w=1)
-    c.text(46, 404, 'TOTAL', font='F2', size=9.5, rgb=(0, 0, 0))
-    c.text(330, 404, '1', font='F2', size=9.5, rgb=(0, 0, 0), align='center', width=30)
-    c.text(470, 404, ctx['total'], font='F2', size=9.5, rgb=(0, 0, 0), align='right', width=75)
-
-    # Optional GST Rows
-    curr_y = 396
-    if ctx['has_gst']:
-        curr_y -= 22
-        c.rect(36, curr_y, 523, 22, stroke_rgb=(0, 0, 0), stroke_w=1)
-        c.text(46, curr_y + 7, f'ADD : CGST @ {ctx["cgst_rate"]}%', font='F2', size=8.5, rgb=(0, 0, 0))
-        c.text(470, curr_y + 7, ctx['cgst_amount'], font='F2', size=8.5, rgb=(0, 0, 0), align='right', width=75)
-
-        curr_y -= 22
-        c.rect(36, curr_y, 523, 22, stroke_rgb=(0, 0, 0), stroke_w=1)
-        c.text(46, curr_y + 7, f'ADD : SGST @ {ctx["sgst_rate"]}%', font='F2', size=8.5, rgb=(0, 0, 0))
-        c.text(470, curr_y + 7, ctx['sgst_amount'], font='F2', size=8.5, rgb=(0, 0, 0), align='right', width=75)
-
-    # Grand Total Row (Navy `#0E3255`)
-    curr_y -= 30
-    c.rect(36, curr_y, 523, 30, fill_rgb=(0.055, 0.196, 0.333), stroke_rgb=(0, 0, 0), stroke_w=1)
-    c.text(46, curr_y + 9, 'GRAND TOTAL', font='F2', size=11, rgb=(1, 1, 1))
-    c.text(470, curr_y + 9, f'Rs. {ctx["grand_total"]}', font='F2', size=12, rgb=(1, 1, 1), align='right', width=75)
-
-    # 5. Amount in Words Row
-    curr_y -= 24
-    c.rect(36, curr_y, 523, 24, stroke_rgb=(0, 0, 0), stroke_w=1)
-    c.text(46, curr_y + 7, f'TOTAL AMOUNT (IN WORDS) : {ctx["amount_words"]}', font='F2', size=8, rgb=(0, 0, 0))
-
-    # 6. Terms & Conditions and E-Signed Signature Box
-    footer_h = curr_y - 60
-    c.rect(36, 60, 523, footer_h, stroke_rgb=(0, 0, 0), stroke_w=1.5)
-    c.line(320, 60, 320, curr_y, stroke_rgb=(0, 0, 0), stroke_w=1.5)
-
-    # Left: Terms
-    c.text(46, curr_y - 18, 'TERMS & CONDITIONS', font='F2', size=8.5, rgb=(0, 0, 0))
-    c.text(46, curr_y - 32, '1. SUBJECT TO LOCAL JURISDICTION.', font='F1', size=7.5, rgb=(0.2, 0.25, 0.33))
-    c.text(46, curr_y - 45, '2. CERTIFIED 100% DATA WIPED (ISO/IEC 27001).', font='F1', size=7.5, rgb=(0.2, 0.25, 0.33))
-    c.text(46, curr_y - 58, '3. GOODS ONCE SOLD & PAID CANNOT BE TAKEN BACK.', font='F1', size=7.5, rgb=(0.2, 0.25, 0.33))
-
-    # Right: Auto E-Signed Badge
-    c.text(335, curr_y - 18, f'FOR : {ctx["company_name"].upper()}', font='F2', size=8.5, rgb=(0, 0, 0))
-    c.rect(340, curr_y - 65, 195, 36, fill_rgb=(0.949, 0.988, 0.886), stroke_rgb=(0.396, 0.639, 0.051), stroke_w=1)
-    c.text(340, curr_y - 48, '[ ZUNO BUYBACK ]', font='F2', size=9, rgb=(0.07, 0.08, 0.09), align='center', width=195)
-    c.text(340, curr_y - 60, 'DIGITALLY VERIFIED & E-SIGNED', font='F2', size=7, rgb=(0.396, 0.639, 0.051), align='center', width=195)
-    c.text(340, curr_y - 78, 'AUTHORISED AUTO E-SIGNATURE', font='F2', size=7.5, rgb=(0, 0, 0), align='center', width=195)
-
-    return c.build_pdf_bytes()
+    _draw_invoice(c, ctx)
+    return c.save_bytes()
 
 
 def _build_reportlab_pdf(ctx):
-    """Builds the PDF document using ReportLab if installed."""
-    from reportlab.lib.pagesizes import A4
-    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
-    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-    from reportlab.lib import colors
+    """Primary: ReportLab canvas with the same layout."""
+    from reportlab.pdfgen import canvas as rl_canvas
 
     buf = io.BytesIO()
-    doc = SimpleDocTemplate(
-        buf,
-        pagesize=A4,
-        leftMargin=36,
-        rightMargin=36,
-        topMargin=36,
-        bottomMargin=36
-    )
-
-    styles = getSampleStyleSheet()
-    navy = colors.HexColor('#0E3255')
-    lime = colors.HexColor('#65A30D')
-    bg_light = colors.HexColor('#F0F7FF')
-
-    title_style = ParagraphStyle('TitleStyle', parent=styles['Normal'], fontName='Helvetica-Bold', fontSize=15, textColor=colors.white)
-    meta_style = ParagraphStyle('MetaStyle', parent=styles['Normal'], fontName='Helvetica-Bold', fontSize=8.5, textColor=colors.white, alignment=2)
-    brand_style = ParagraphStyle('BrandStyle', parent=styles['Normal'], fontName='Helvetica-Bold', fontSize=22, alignment=1, textColor=colors.HexColor('#111315'))
-    sub_style = ParagraphStyle('SubStyle', parent=styles['Normal'], fontName='Helvetica-Bold', fontSize=9.5, alignment=1, textColor=colors.HexColor('#111315'))
-    cell_style = ParagraphStyle('CellStyle', parent=styles['Normal'], fontName='Helvetica', fontSize=8.5, textColor=colors.HexColor('#1E293B'))
-    bold_cell_style = ParagraphStyle('BoldCellStyle', parent=styles['Normal'], fontName='Helvetica-Bold', fontSize=8.5, textColor=colors.black)
-
-    elements = []
-
-    # 1. Top Navy Bar
-    top_table = Table(
-        [[Paragraph("TAX INVOICE", title_style), Paragraph(f"INVOICE NO : {ctx['invoice_no']}<br/>DATE : {ctx['invoice_date']}", meta_style)]],
-        colWidths=[260, 263]
-    )
-    top_table.setStyle(TableStyle([
-        ('BACKGROUND', (0, 0), (-1, -1), navy),
-        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-        ('TOPPADDING', (0, 0), (-1, -1), 10),
-        ('BOTTOMPADDING', (0, 0), (-1, -1), 10),
-        ('LEFTPADDING', (0, 0), (-1, -1), 12),
-        ('RIGHTPADDING', (0, 0), (-1, -1), 12),
-    ]))
-    elements.append(top_table)
-
-    # 2. Brand Section
-    gst_line = f"<br/><font size=9><b>GSTIN: {ctx['gst_number']}</b></font>" if ctx['has_gst'] else ""
-    brand_table = Table(
-        [[Paragraph(f"<b>ZUNO</b> <font color='#65A30D'><b>BuyBack</b></font><br/><font size=9.5>MOBILE: {ctx['helpline']}</font>{gst_line}", brand_style)]],
-        colWidths=[523]
-    )
-    brand_table.setStyle(TableStyle([
-        ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
-        ('BOX', (0, 0), (-1, -1), 1.5, colors.black),
-        ('TOPPADDING', (0, 0), (-1, -1), 12),
-        ('BOTTOMPADDING', (0, 0), (-1, -1), 12),
-    ]))
-    elements.append(brand_table)
-
-    # 3. Bill To & Payment
-    info_table = Table(
-        [
-            [
-                Paragraph(f"<b>BILL TO:</b><br/>CUSTOMER NAME: {ctx['customer_name']}<br/>CUSTOMER PHONE: {ctx['customer_phone']}", cell_style),
-                Paragraph(f"PAYMENT DUE DATE: -<br/><b>PAYMENT MODE: {ctx['payment_mode']}</b><br/><font color='#059669'><b>PAYMENT STATUS: PAID</b></font>", cell_style),
-            ]
-        ],
-        colWidths=[261.5, 261.5]
-    )
-    info_table.setStyle(TableStyle([
-        ('BACKGROUND', (0, 0), (-1, -1), bg_light),
-        ('BOX', (0, 0), (-1, -1), 1.5, colors.black),
-        ('INNERGRID', (0, 0), (-1, -1), 1.5, colors.black),
-        ('TOPPADDING', (0, 0), (-1, -1), 10),
-        ('BOTTOMPADDING', (0, 0), (-1, -1), 10),
-        ('LEFTPADDING', (0, 0), (-1, -1), 12),
-        ('RIGHTPADDING', (0, 0), (-1, -1), 12),
-    ]))
-    elements.append(info_table)
-
-    # 4. Items Table
-    utr_html = f"<br/><font color='#059669'><b>Bank UTR: {ctx['utr_number']}</b></font>" if ctx['utr_number'] else ""
-    item_rows = [
-        [
-            Paragraph("<b>DESCRIPTION</b>", bold_cell_style),
-            Paragraph("<b>QTY</b>", bold_cell_style),
-            Paragraph("<b>RATE</b>", bold_cell_style),
-            Paragraph("<b>AMOUNT</b>", bold_cell_style)
-        ],
-        [
-            Paragraph(f"<b>{ctx['device_desc']}</b><br/><font color='#475569'>IMEI: {ctx['imei_number']}</font><br/><font color='#64748B'>Order Ref: #{ctx['sale_code']} · Certified Doorstep Collection</font>{utr_html}", cell_style),
-            Paragraph("1", bold_cell_style),
-            Paragraph(f"Rs. {ctx['rate']}", cell_style),
-            Paragraph(f"Rs. {ctx['amount']}", bold_cell_style),
-        ],
-        [
-            Paragraph("<b>TOTAL</b>", bold_cell_style),
-            Paragraph("<b>1</b>", bold_cell_style),
-            Paragraph(f"Rs. {ctx['total']}", bold_cell_style),
-            Paragraph(f"Rs. {ctx['total']}", bold_cell_style),
-        ]
-    ]
-
-    if ctx['has_gst']:
-        item_rows.append([
-            Paragraph(f"<b>ADD : CGST @ {ctx['cgst_rate']}%</b>", bold_cell_style),
-            Paragraph("", cell_style),
-            Paragraph("", cell_style),
-            Paragraph(f"Rs. {ctx['cgst_amount']}", bold_cell_style)
-        ])
-        item_rows.append([
-            Paragraph(f"<b>ADD : SGST @ {ctx['sgst_rate']}%</b>", bold_cell_style),
-            Paragraph("", cell_style),
-            Paragraph("", cell_style),
-            Paragraph(f"Rs. {ctx['sgst_amount']}", bold_cell_style)
-        ])
-
-    item_rows.append([
-        Paragraph("<font color='white'><b>GRAND TOTAL</b></font>", ParagraphStyle('GT', parent=bold_cell_style, textColor=colors.white, fontSize=10)),
-        Paragraph("", cell_style),
-        Paragraph("", cell_style),
-        Paragraph(f"<font color='white'><b>Rs. {ctx['grand_total']}</b></font>", ParagraphStyle('GTVal', parent=bold_cell_style, textColor=colors.white, fontSize=11, alignment=2))
-    ])
-
-    items_table = Table(item_rows, colWidths=[290, 45, 95, 93])
-    t_style = [
-        ('BOX', (0, 0), (-1, -1), 1.5, colors.black),
-        ('INNERGRID', (0, 0), (-1, -1), 0.75, colors.black),
-        ('ALIGN', (1, 0), (1, -1), 'CENTER'),
-        ('ALIGN', (2, 0), (-1, -1), 'RIGHT'),
-        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-        ('BACKGROUND', (0, -1), (-1, -1), navy),
-        ('TOPPADDING', (0, 0), (-1, -1), 6),
-        ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
-        ('LEFTPADDING', (0, 0), (-1, -1), 8),
-        ('RIGHTPADDING', (0, 0), (-1, -1), 8),
-    ]
-    items_table.setStyle(TableStyle(t_style))
-    elements.append(items_table)
-
-    # 5. Words Row
-    words_table = Table(
-        [[Paragraph(f"<b>TOTAL AMOUNT (IN WORDS) :</b> {ctx['amount_words']}", ParagraphStyle('Words', parent=styles['Normal'], fontName='Helvetica-Bold', fontSize=8))]],
-        colWidths=[523]
-    )
-    words_table.setStyle(TableStyle([
-        ('BOX', (0, 0), (-1, -1), 1.5, colors.black),
-        ('TOPPADDING', (0, 0), (-1, -1), 6),
-        ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
-        ('LEFTPADDING', (0, 0), (-1, -1), 10),
-    ]))
-    elements.append(words_table)
-
-    # 6. Footer Table
-    footer_table = Table(
-        [
-            [
-                Paragraph("<b>TERMS & CONDITIONS</b><br/>1. SUBJECT TO LOCAL JURISDICTION.<br/>2. CERTIFIED 100% DATA WIPED (ISO/IEC 27001).<br/>3. GOODS ONCE SOLD & PAID CANNOT BE TAKEN BACK.", cell_style),
-                Paragraph(f"<b>FOR : {ctx['company_name'].upper()}</b><br/><br/><font color='#65A30D'><b>[ ZUNO BUYBACK ]<br/>DIGITALLY VERIFIED & E-SIGNED</b></font><br/><br/><b>AUTHORISED AUTO E-SIGNATURE</b>", ParagraphStyle('Sign', parent=cell_style, alignment=2))
-            ]
-        ],
-        colWidths=[310, 213]
-    )
-    footer_table.setStyle(TableStyle([
-        ('BOX', (0, 0), (-1, -1), 1.5, colors.black),
-        ('INNERGRID', (0, 0), (-1, -1), 1.5, colors.black),
-        ('TOPPADDING', (0, 0), (-1, -1), 8),
-        ('BOTTOMPADDING', (0, 0), (-1, -1), 8),
-        ('LEFTPADDING', (0, 0), (-1, -1), 10),
-        ('RIGHTPADDING', (0, 0), (-1, -1), 10),
-    ]))
-    elements.append(footer_table)
-
-    doc.build(elements)
+    c = rl_canvas.Canvas(buf, pagesize=(A4_W, A4_H))
+    c.setTitle(f'Tax Invoice {ctx["invoice_no"]}')
+    _draw_invoice(c, ctx)
+    c.showPage()
+    c.save()
     return buf.getvalue()
 
 
-def generate_invoice_pdf_bytes(sale_code):
+def generate_invoice_pdf_bytes(sale_code, ctx=None):
     """
-    Dynamically generates the official Tax Invoice PDF in memory.
-    Tries ReportLab first, then seamlessly falls back to PurePDF vector canvas.
-    Zero MB disk storage used.
+    Generates the Tax Invoice PDF fully in memory (no files on disk).
+    Uses ReportLab if installed, otherwise the pure-Python canvas.
+    Pass `ctx` if you already built it to skip a second DB lookup.
     """
-    ctx = get_invoice_context(sale_code)
+    ctx = ctx or get_invoice_context(sale_code)
     try:
         return _build_reportlab_pdf(ctx)
     except Exception:

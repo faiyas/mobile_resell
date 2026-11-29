@@ -1,4 +1,7 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../config/theme.dart';
 import '../../models/models.dart';
@@ -245,40 +248,12 @@ class _AdminPayoutHistoryViewState extends State<AdminPayoutHistoryView> {
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                               elevation: 0,
                             ),
-                            icon: (_loadingSaleCode == order.saleCode && _loadingAction == 'bill')
-                                ? const SizedBox(width: 11, height: 11, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                                : const Icon(Icons.description_outlined, size: 12, color: Colors.white),
-                            label: Text(
-                              (_loadingSaleCode == order.saleCode && _loadingAction == 'bill') ? 'Opening...' : 'View Bill',
-                              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.white),
+                            icon: const Icon(Icons.description_outlined, size: 12, color: Colors.white),
+                            label: const Text(
+                              'View Bill',
+                              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.white),
                             ),
-                            onPressed: (_loadingSaleCode != null)
-                                ? null
-                                : () async {
-                                    setState(() {
-                                      _loadingSaleCode = order.saleCode;
-                                      _loadingAction = 'bill';
-                                    });
-                                    try {
-                                      final billUrl = ApiService().getReceiptViewUrl(order.saleCode);
-                                      final uri = Uri.parse(billUrl);
-                                      final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
-                                      if (!launched) {
-                                        await launchUrl(uri, mode: LaunchMode.platformDefault);
-                                      }
-                                    } catch (e) {
-                                      if (context.mounted) {
-                                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not open browser: $e')));
-                                      }
-                                    } finally {
-                                      if (mounted) {
-                                        setState(() {
-                                          _loadingSaleCode = null;
-                                          _loadingAction = null;
-                                        });
-                                      }
-                                    }
-                                  },
+                            onPressed: () => _showNativeTaxInvoiceBill(context, order),
                           ),
                           const SizedBox(width: 6),
                           ElevatedButton.icon(
@@ -291,45 +266,14 @@ class _AdminPayoutHistoryViewState extends State<AdminPayoutHistoryView> {
                             ),
                             icon: (_loadingSaleCode == order.saleCode && _loadingAction == 'share')
                                 ? const SizedBox(width: 11, height: 11, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                                : const Icon(Icons.chat_bubble_outline_rounded, size: 12, color: Colors.white),
+                                : const Icon(Icons.share_rounded, size: 12, color: Colors.white),
                             label: Text(
-                              (_loadingSaleCode == order.saleCode && _loadingAction == 'share') ? 'Preparing...' : 'Share Bill',
+                              (_loadingSaleCode == order.saleCode && _loadingAction == 'share') ? 'Sharing...' : 'Share Bill',
                               style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.white),
                             ),
                             onPressed: (_loadingSaleCode != null)
                                 ? null
-                                : () async {
-                                    setState(() {
-                                      _loadingSaleCode = order.saleCode;
-                                      _loadingAction = 'share';
-                                    });
-                                    try {
-                                      final data = await ApiService().getWhatsAppReceipt(order.saleCode);
-                                      final waUrl = data['whatsapp_url']?.toString();
-                                      if (waUrl != null && waUrl.isNotEmpty) {
-                                        final uri = Uri.parse(waUrl);
-                                        final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
-                                        if (!launched) {
-                                          await launchUrl(uri, mode: LaunchMode.platformDefault);
-                                        }
-                                        return;
-                                      }
-                                      if (context.mounted) {
-                                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Customer phone number not available for WhatsApp sharing')));
-                                      }
-                                    } catch (e) {
-                                      if (context.mounted) {
-                                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Share error: $e')));
-                                      }
-                                    } finally {
-                                      if (mounted) {
-                                        setState(() {
-                                          _loadingSaleCode = null;
-                                          _loadingAction = null;
-                                        });
-                                      }
-                                    }
-                                  },
+                                : () => _sharePdfInvoice(context, order),
                           ),
                         ],
                       ),
@@ -554,6 +498,283 @@ class _AdminPayoutHistoryViewState extends State<AdminPayoutHistoryView> {
         ),
       ),
     ),
+    );
+  }
+
+  Future<void> _sharePdfInvoice(BuildContext context, SaleOrderModel order) async {
+    setState(() {
+      _loadingSaleCode = order.saleCode;
+      _loadingAction = 'share';
+    });
+    try {
+      final data = await ApiService().getWhatsAppReceipt(order.saleCode);
+      final msg = data['message_text']?.toString() ?? 'Please find attached your official Tax Invoice from ZUNO BuyBack.';
+      final pdfBytes = await ApiService().getInvoicePdfBytes(order.saleCode);
+
+      final tempDir = await getTemporaryDirectory();
+      final file = File('${tempDir.path}/ZUNO_Tax_Invoice_${order.saleCode}.pdf');
+      await file.writeAsBytes(pdfBytes, flush: true);
+
+      await Share.shareXFiles(
+        [XFile(file.path, mimeType: 'application/pdf', name: 'ZUNO_Tax_Invoice_${order.saleCode}.pdf')],
+        text: msg,
+      );
+    } catch (e) {
+      try {
+        final data = await ApiService().getWhatsAppReceipt(order.saleCode);
+        final waUrl = data['whatsapp_url']?.toString();
+        if (waUrl != null && waUrl.isNotEmpty) {
+          await launchUrl(Uri.parse(waUrl), mode: LaunchMode.externalApplication);
+          return;
+        }
+      } catch (_) {}
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Share error: $e')));
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _loadingSaleCode = null;
+          _loadingAction = null;
+        });
+      }
+    }
+  }
+
+  void _showNativeTaxInvoiceBill(BuildContext context, SaleOrderModel order) {
+    final price = order.finalPrice ?? order.estimatedPrice;
+    final utr = order.payment?.utrNumber ?? '';
+    final payMethod = order.payment?.paymentMethod ?? (order.beneficiaryType == 'CASH' ? 'CASH' : (order.beneficiaryUpiId != null ? 'UPI' : 'Bank IMPS'));
+    final invSuffix = order.payment?.id != null ? order.payment!.id.toString().padLeft(4, '0') : order.saleCode.replaceAll('PHN-', '');
+    final now = DateTime.now();
+    final invNo = 'INV-${now.year}-${now.month.toString().padLeft(2, '0')}-$invSuffix';
+    final dateStr = '${now.day.toString().padLeft(2, '0')}-${now.month.toString().padLeft(2, '0')}-${now.year}';
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        contentPadding: EdgeInsets.zero,
+        content: Container(
+          width: MediaQuery.of(context).size.width * 0.92,
+          constraints: const BoxConstraints(maxWidth: 480, maxHeight: 620),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: Colors.black, width: 1.5),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Top Navy Bar
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: const BoxDecoration(
+                  color: Color(0xFF0E3255),
+                  borderRadius: BorderRadius.only(topLeft: Radius.circular(16), topRight: Radius.circular(16)),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('TAX INVOICE', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15, letterSpacing: 0.5)),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text('NO: $invNo', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 8.5)),
+                        Text('DATE: $dateStr', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 8.5)),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+
+              // Scrollable Body
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Brand Header
+                      Center(
+                        child: Column(
+                          children: [
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Text('ZUNO', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF111315))),
+                                const SizedBox(width: 4),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(color: const Color(0xFF65A30D), borderRadius: BorderRadius.circular(4)),
+                                  child: const Text('BuyBack', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white)),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 3),
+                            const Text('MOBILE: +91 90252 32453', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF111315))),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+
+                      // Customer & Payment Info
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF0F7FF),
+                          border: Border.all(color: Colors.black, width: 1),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('BILL TO: ${order.customerName}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.black)),
+                            Text('PHONE: ${order.customerPhone}', style: const TextStyle(fontSize: 9.5, color: Color(0xFF334155))),
+                            const Divider(height: 10, thickness: 0.8),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text('PAYMENT: $payMethod', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold)),
+                                const Text('STATUS: PAID', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Color(0xFF059669))),
+                              ],
+                            ),
+                            if (utr.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.top(2),
+                                child: Text('UTR: $utr', style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Color(0xFF059669))),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+
+                      // Itemized Table
+                      Container(
+                        decoration: BoxDecoration(border: Border.all(color: Colors.black, width: 1)),
+                        child: Column(
+                          children: [
+                            Container(
+                              color: const Color(0xFFF1F5F9),
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                              child: const Row(
+                                children: [
+                                  Expanded(flex: 3, child: Text('DESCRIPTION', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900))),
+                                  Expanded(flex: 1, child: Text('QTY', textAlign: TextAlign.center, style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900))),
+                                  Expanded(flex: 2, child: Text('AMOUNT', textAlign: TextAlign.right, style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900))),
+                                ],
+                              ),
+                            ),
+                            const Divider(height: 1, thickness: 1, color: Colors.black),
+                            Padding(
+                              padding: const EdgeInsets.all(8),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    flex: 3,
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(order.deviceSummary, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold)),
+                                        Text('IMEI: ${order.imeiNumber ?? "Verified"}', style: const TextStyle(fontSize: 8.5, color: Color(0xFF475569))),
+                                        Text('Order: #${order.saleCode}', style: const TextStyle(fontSize: 8, color: Color(0xFF64748B))),
+                                      ],
+                                    ),
+                                  ),
+                                  const Expanded(flex: 1, child: Text('1', textAlign: TextAlign.center, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold))),
+                                  Expanded(flex: 2, child: Text('₹${price.toStringAsFixed(2)}', textAlign: TextAlign.right, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900))),
+                                ],
+                              ),
+                            ),
+                            Container(
+                              color: const Color(0xFF0E3255),
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text('GRAND TOTAL', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 10)),
+                                  Text('₹${price.toStringAsFixed(2)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12)),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+
+                      // Auto E-Sign Badge
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF2FCE2),
+                          border: Border.all(color: const Color(0xFF65A30D), width: 1),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: const Column(
+                          children: [
+                            Text('🟩 ZUNO BUYBACK 🟩', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Color(0xFF111315))),
+                            Text('DIGITALLY VERIFIED & E-SIGNED', style: TextStyle(fontSize: 7.5, fontWeight: FontWeight.w900, color: Color(0xFF65A30D))),
+                            Text('AUTHORISED AUTO E-SIGNATURE', style: TextStyle(fontSize: 7.5, fontWeight: FontWeight.bold, color: Colors.black)),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      const Center(
+                        child: Text(
+                          'Computer-generated invoice. No physical signature required.',
+                          style: TextStyle(fontSize: 7.5, color: Color(0xFF64748B)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // Bottom Actions
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  border: const Border(top: BorderSide(color: Colors.black12)),
+                  borderRadius: const BorderRadius.only(bottomLeft: Radius.circular(16), bottomRight: Radius.circular(16)),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 36),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                        onPressed: () => Navigator.pop(ctx),
+                        child: const Text('Close', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textSecondary)),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          minimumSize: const Size(0, 36),
+                          backgroundColor: const Color(0xFF25D366),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          elevation: 0,
+                        ),
+                        icon: const Icon(Icons.share_rounded, size: 13, color: Colors.white),
+                        label: const Text('Share PDF', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white)),
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          _sharePdfInvoice(context, order);
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

@@ -1719,6 +1719,17 @@ class ApiService {
     return '${ApiConfig.baseUrl}/payments/download-pdf/$saleCode/';
   }
 
+  /// Securely downloads official Tax Invoice binary PDF into memory (Zero URL exposure)
+  Future<List<int>> getInvoicePdfBytes(String saleCode) async {
+    final url = Uri.parse('${ApiConfig.baseUrl}/payments/download-pdf/$saleCode/');
+    final res = await http.get(url, headers: _headers).timeout(const Duration(seconds: 15));
+    if (res.statusCode == 200) {
+      return res.bodyBytes;
+    }
+    final err = safeDecode(res.body);
+    throw Exception(err['detail'] ?? 'Unable to fetch invoice PDF from secure backend');
+  }
+
   void clearCatalogCache() {
     _cachedCMSSections = null;
     _cachedCategories = null;

@@ -277,25 +277,52 @@ export const api = {
   },
   getPaymentReceipt: (saleCode) => request(`/payments/receipt/${saleCode}/`),
   getWhatsAppReceipt: (saleCode) => request(`/payments/whatsapp-receipt/${saleCode}/`),
-  getReceiptViewUrl: (saleCode) => {
-    const base = API_BASE.startsWith('http') ? API_BASE : `${window.location.origin}${API_BASE}`;
-    return `${base}/payments/download-pdf/${saleCode}/`;
-  },
-  downloadInvoicePdf: async (saleCode) => {
-    const base = API_BASE.startsWith('http') ? API_BASE : `${window.location.origin}${API_BASE}`;
-    const url = `${base}/payments/download-pdf/${saleCode}/?download=1`;
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`Invoice download failed (${res.status})`);
+  getInvoiceToken: (saleCode) => request(`/payments/invoice-token/${saleCode}/`),
+
+  viewInvoicePdf: async (saleCode) => {
+    const token = getAuthToken();
+    const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+    const res = await fetch(`${API_BASE}/payments/download-pdf/${saleCode}/`, {
+      headers,
+      cache: 'no-store',
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || `Failed to view invoice (status ${res.status})`);
+    }
     const blob = await res.blob();
-    const blobUrl = window.URL.createObjectURL(blob);
+    const blobUrl = window.URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+    window.open(blobUrl, '_blank', 'noopener,noreferrer');
+    setTimeout(() => window.URL.revokeObjectURL(blobUrl), 60000);
+    return true;
+  },
+
+  downloadInvoicePdf: async (saleCode) => {
+    const token = getAuthToken();
+    const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+    const res = await fetch(`${API_BASE}/payments/download-pdf/${saleCode}/?download=1`, {
+      headers,
+      cache: 'no-store',
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || `Invoice download failed (${res.status})`);
+    }
+    const blob = await res.blob();
+    const blobUrl = window.URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
     const link = document.createElement('a');
     link.href = blobUrl;
     link.download = `ZUNO_Tax_Invoice_${saleCode}.pdf`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    window.URL.revokeObjectURL(blobUrl);
+    setTimeout(() => window.URL.revokeObjectURL(blobUrl), 30000);
     return true;
+  },
+
+  getReceiptViewUrl: (saleCode) => {
+    const base = API_BASE.startsWith('http') ? API_BASE : `${window.location.origin}${API_BASE}`;
+    return `${base}/payments/download-pdf/${saleCode}/`;
   },
 
   // Notifications Engine

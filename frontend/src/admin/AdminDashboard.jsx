@@ -882,9 +882,12 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                             Voucher
                           </button>
                           <button
-                            onClick={() => {
-                              const url = api.getReceiptViewUrl(s.sale_code);
-                              window.open(url, '_blank', 'noopener,noreferrer');
+                            onClick={async () => {
+                              try {
+                                await api.viewInvoicePdf(s.sale_code);
+                              } catch (err) {
+                                alert(err.message || 'Failed to open bill');
+                              }
                             }}
                             className="px-2 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[11px] font-bold transition shadow-sm"
                             title="View Official Tax Invoice"
@@ -1037,13 +1040,14 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                         </button>
                         <button
                           disabled={loadingBillCode === p.sale_code}
-                          onClick={() => {
+                          onClick={async () => {
                             try {
                               setLoadingBillCode(p.sale_code);
-                              const url = api.getReceiptViewUrl(p.sale_code);
-                              window.open(url, '_blank', 'noopener,noreferrer');
+                              await api.viewInvoicePdf(p.sale_code);
+                            } catch (err) {
+                              alert(err.message || 'Failed to open bill');
                             } finally {
-                              setTimeout(() => setLoadingBillCode(null), 1000);
+                              setLoadingBillCode(null);
                             }
                           }}
                           className="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[11px] font-bold transition inline-flex items-center gap-1 shadow-sm active:scale-95 disabled:opacity-50"

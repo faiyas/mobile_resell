@@ -242,9 +242,13 @@ export default function NotificationCenterModal({ isOpen, onClose, onSelectOrder
 
                         <button
                           type="button"
-                          onClick={(e) => {
+                          onClick={async (e) => {
                             e.stopPropagation();
-                            window.open(api.getReceiptViewUrl(orderCode), '_blank');
+                            try {
+                              await api.viewInvoicePdf(orderCode);
+                            } catch (_) {
+                              window.open(api.getReceiptViewUrl(orderCode), '_blank');
+                            }
                           }}
                           className="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold transition"
                         >

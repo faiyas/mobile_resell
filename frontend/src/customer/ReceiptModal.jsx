@@ -15,14 +15,15 @@ export default function ReceiptModal({ receiptData, onClose }) {
     window.print();
   };
 
-  const handleViewBill = () => {
+  const handleViewBill = async () => {
     if (!receiptData.sale_code) return;
     try {
       setLoadingBill(true);
-      const url = api.getReceiptViewUrl(receiptData.sale_code);
-      window.open(url, '_blank', 'noopener,noreferrer');
+      await api.viewInvoicePdf(receiptData.sale_code);
+    } catch (err) {
+      alert(err.message || 'Failed to open bill');
     } finally {
-      setTimeout(() => setLoadingBill(false), 800);
+      setLoadingBill(false);
     }
   };
 

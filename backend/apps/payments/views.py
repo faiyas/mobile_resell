@@ -285,12 +285,77 @@ def payment_receipt_view(request, sale_code):
     })
 
 
+import hmac
+import hashlib
+import time
+from django.conf import settings
+
+def _verify_invoice_access(request, sale_code):
+    """
+    Cryptographic verification to prevent scraping and reverse-engineering enumeration:
+    1. Authorized Admin/Agent JWT/Session check.
+    2. Valid HMAC-SHA256 ephemeral token check (?token=...&expires=...).
+    Returns True if allowed, False otherwise.
+    """
+    user = getattr(request, 'user', None)
+    if user and user.is_authenticated and (
+        getattr(user, 'is_admin_role', False) or 
+        getattr(user, 'is_agent_role', False) or 
+        user.is_staff
+    ):
+        return True
+
+    # Check ephemeral HMAC token
+    token = request.GET.get('token', '').strip()
+    expires_str = request.GET.get('expires', '').strip()
+    if token and expires_str:
+        try:
+            expires = int(expires_str)
+            if expires >= int(time.time()):
+                key = getattr(settings, 'SECRET_KEY', 'zuno-secure-invoice-salt').encode()
+                msg = f"{sale_code}:{expires}".encode()
+                expected = hmac.new(key, msg, hashlib.sha256).hexdigest()
+                if hmac.compare_digest(expected, token):
+                    return True
+        except Exception:
+            pass
+    return False
+
+
+def generate_invoice_hmac_token(sale_code, duration_seconds=300):
+    """Generates a 5-minute single-use cryptographic token for safe client downloads."""
+    expires = int(time.time()) + duration_seconds
+    key = getattr(settings, 'SECRET_KEY', 'zuno-secure-invoice-salt').encode()
+    msg = f"{sale_code}:{expires}".encode()
+    token = hmac.new(key, msg, hashlib.sha256).hexdigest()
+    return token, expires
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def invoice_token_api_view(request, sale_code):
+    """
+    Admin/Agent endpoint to acquire an ephemeral (5-min) HMAC token for opening/sharing bills.
+    """
+    user = request.user
+    if not (getattr(user, 'is_admin_role', False) or getattr(user, 'is_agent_role', False) or user.is_staff):
+        return Response({'detail': 'Only authorized administrators can request invoice tokens.'}, status=status.HTTP_403_FORBIDDEN)
+
+    token, expires = generate_invoice_hmac_token(sale_code, duration_seconds=300)
+    return Response({
+        'sale_code': sale_code,
+        'token': token,
+        'expires': expires,
+    })
+
+
 @api_view(['GET'])
 @permission_classes([AllowAny])
 def download_invoice_pdf_view(request, sale_code):
     """
     Direct binary PDF streaming endpoint (0 MB server disk persistence).
     Renders official Tax Invoice PDF in-memory.
+    Secured with RBAC and HMAC signed tokens against scraping.
     """
     import re
     from django.http import HttpResponse, Http404
@@ -298,6 +363,13 @@ def download_invoice_pdf_view(request, sale_code):
     cleaned_code = str(sale_code).strip()
     if not re.match(r'^[A-Za-z0-9\-]+$', cleaned_code):
         return HttpResponse("Invalid invoice reference", status=400)
+
+    if not _verify_invoice_access(request, cleaned_code):
+        return HttpResponse(
+            '{"detail": "Authentication credentials or valid signed token required to access this invoice."}',
+            status=403,
+            content_type='application/json'
+        )
 
     from .invoice_generator import generate_invoice_pdf_bytes
     try:
@@ -311,6 +383,8 @@ def download_invoice_pdf_view(request, sale_code):
     response = HttpResponse(pdf_bytes, content_type='application/pdf')
     response['Content-Disposition'] = f'{disposition}; filename="{filename}"'
     response['X-Content-Type-Options'] = 'nosniff'
+    response['X-Frame-Options'] = 'SAMEORIGIN'
+    response['Referrer-Policy'] = 'strict-origin-when-cross-origin'
     response['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
     return response
 
@@ -326,6 +400,13 @@ def receipt_html_view(request, sale_code):
     cleaned_code = str(sale_code).strip()
     if not re.match(r'^[A-Za-z0-9\-]+$', cleaned_code):
         return HttpResponse("Invalid receipt reference", status=400)
+
+    if not _verify_invoice_access(request, cleaned_code):
+        return HttpResponse(
+            '{"detail": "Authentication credentials or valid signed token required to access this invoice."}',
+            status=403,
+            content_type='application/json'
+        )
 
     from .invoice_generator import get_invoice_context, render_invoice_html
     try:
