@@ -5,7 +5,7 @@ import {
   Search, Filter, QrCode, Upload, Eye, UserPlus, RefreshCw, 
   Layers, ShieldAlert, Award, FileText, ChevronRight, Sparkles,
   Truck, X, MapPin, Calendar, UserCheck, User, Users, Phone, Mail, Edit3, Building, ShieldCheck, Trash2, KeyRound,
-  MessageSquare, Loader2
+  MessageSquare
 } from 'lucide-react';
 import { api } from '../services/api';
 import PayoutModal from './PayoutModal';
@@ -1030,7 +1030,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                           title="View Handover Voucher"
                         >
                           {loadingVoucherCode === p.sale_code ? (
-                            <><Loader2 className="w-3 h-3 animate-spin text-slate-500" /> Opening...</>
+                            <><RefreshCw className="w-3 h-3 animate-spin text-slate-500" /> Opening...</>
                           ) : (
                             <><Eye className="w-3 h-3 text-slate-500" /> Voucher</>
                           )}
@@ -1050,7 +1050,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                           title="View Dynamic In-Memory Tax Invoice"
                         >
                           {loadingBillCode === p.sale_code ? (
-                            <><Loader2 className="w-3 h-3 animate-spin text-white" /> Opening...</>
+                            <><RefreshCw className="w-3 h-3 animate-spin text-white" /> Opening...</>
                           ) : (
                             <><FileText className="w-3 h-3" /> View Bill</>
                           )}
@@ -1076,7 +1076,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                           title="Share Bill via WhatsApp"
                         >
                           {sharingWaCode === p.sale_code ? (
-                            <><Loader2 className="w-3 h-3 animate-spin text-white" /> Preparing...</>
+                            <><RefreshCw className="w-3 h-3 animate-spin text-white" /> Preparing...</>
                           ) : (
                             <><MessageSquare className="w-3 h-3" /> Share Bill</>
                           )}

@@ -294,3 +294,5 @@ export const api = {
   // Health & Keep-Alive Ping
   pingHealth: () => request('/health/').catch(() => null),
 };
+
+export default api;
