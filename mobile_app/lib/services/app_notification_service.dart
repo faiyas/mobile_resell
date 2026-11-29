@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -69,6 +70,7 @@ class AppNotificationService extends ChangeNotifier {
   List<AppNotificationItem> _notifications = [];
   bool _initialized = false;
   bool _localNotificationsReady = false;
+  Timer? _pollTimer;
 
   List<AppNotificationItem> get notifications => List.unmodifiable(_notifications);
 
@@ -90,10 +92,18 @@ class AppNotificationService extends ChangeNotifier {
 
     await _initLocalNotifications();
     _initialized = true;
+    _startPeriodicSync();
     notifyListeners();
 
     // Trigger asynchronous remote sync
     syncRemoteNotifications();
+  }
+
+  void _startPeriodicSync() {
+    _pollTimer?.cancel();
+    _pollTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+      syncRemoteNotifications();
+    });
   }
 
   Future<void> _initLocalNotifications() async {

@@ -13,6 +13,7 @@ import '../home_screen.dart';
 import '../../utils/contact_launcher.dart';
 import '../../utils/image_helper.dart';
 import '../../widgets/brand_logo.dart';
+import '../../widgets/native_bill_viewer_modal.dart';
 
 class TrackOrderScreen extends StatefulWidget {
   final String? initialSaleCode;
@@ -1070,31 +1071,14 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 elevation: 0,
               ),
-              icon: _loadingBill
-                  ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : const Icon(Icons.description_outlined, size: 16),
-              label: Text(
-                _loadingBill ? 'Opening Invoice...' : 'View Official Tax Invoice',
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+              icon: const Icon(Icons.description_outlined, size: 16),
+              label: const Text(
+                'View Bill',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
               ),
-              onPressed: _loadingBill
-                  ? null
-                  : () async {
-                      setState(() => _loadingBill = true);
-                      try {
-                        final url = Uri.parse(ApiService().getReceiptViewUrl(order.saleCode));
-                        final launched = await launchUrl(url, mode: LaunchMode.externalApplication);
-                        if (!launched) {
-                          await launchUrl(url, mode: LaunchMode.platformDefault);
-                        }
-                      } catch (e) {
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not open browser: $e')));
-                        }
-                      } finally {
-                        if (mounted) setState(() => _loadingBill = false);
-                      }
-                    },
+              onPressed: () {
+                NativeBillViewerModal.show(context, order);
+              },
             ),
           ),
         ],

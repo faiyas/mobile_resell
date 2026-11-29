@@ -136,6 +136,7 @@ class UserNotification(models.Model):
         ('ALL', 'All Users'),
         ('CUSTOMERS', 'Customers Only'),
         ('AGENTS', 'Field Agents Only'),
+        ('ADMINS', 'Admins & Staff Only'),
         ('ORDER', 'Specific Order/User'),
     )
     CATEGORY_CHOICES = (

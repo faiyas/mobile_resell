@@ -337,7 +337,7 @@ def evaluate_device_quote(base_price: Decimal, min_price: Decimal, selected_code
             'opt': opt,
             'code': opt.code,
             'title': opt.title,
-            'category': opt.category.name,
+            'category': opt.category.name if (opt and opt.category) else 'Condition',
             'amt': amt,
             'rule_type': rule_type,
             'note': '',

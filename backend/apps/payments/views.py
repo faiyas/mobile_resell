@@ -130,15 +130,31 @@ def record_payout_view(request):
         except Exception:
             pass
 
-        # Trigger Priority Admin WhatsApp Receipt Notification
+        # 1. Trigger Customer Notification: Payment Received (View Bill)
         try:
             from apps.sales.views import create_system_notification
             create_system_notification(
-                title=f"Payment Done: Send WhatsApp Receipt for #{sale.sale_code}",
+                title=f"Payment Received: ₹{data['amount']} Paid",
+                message=f"₹{data['amount']} payout completed for your device #{sale.sale_code}. Tap to view your official bill.",
+                category='PAYOUTS',
+                recipient=sale.customer,
+                target_audience='ORDER',
+                related_order=sale,
+                redirect_route=f"/track?code={sale.sale_code}",
+                action_type='VIEW_BILL'
+            )
+        except Exception:
+            pass
+
+        # 2. Trigger Admin WhatsApp Action Notification (Admin/Staff only)
+        try:
+            from apps.sales.views import create_system_notification
+            create_system_notification(
+                title=f"Payment Done: Send WhatsApp Bill for #{sale.sale_code}",
                 message=f"₹{data['amount']} payout recorded for {sale.customer_name}. Tap to dispatch WhatsApp receipt.",
                 category='PAYOUTS',
                 recipient=None,
-                target_audience='ALL',
+                target_audience='ADMINS',
                 related_order=sale,
                 redirect_route=f"/admin/receipt-wa?code={sale.sale_code}",
                 action_type='SEND_WHATSAPP'

@@ -70,6 +70,7 @@ class SellDraftData {
     'model_id': model?.id,
     'model_name': model?.name,
     'model_slug': model?.slug,
+    'model_image_base64': model?.imageBase64,
     'model_release_year': model?.releaseYear,
     'variant_id': variant?.id,
     'variant_storage': variant?.storage,
@@ -102,6 +103,7 @@ class SellDraftData {
         id: json['model_id'] is int ? json['model_id'] : 0,
         name: json['model_name']?.toString() ?? '',
         slug: json['model_slug']?.toString() ?? '',
+        imageBase64: json['model_image_base64']?.toString(),
         releaseYear: json['model_release_year'] is int ? json['model_release_year'] : 2024,
       );
     }

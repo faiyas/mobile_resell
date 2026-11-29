@@ -7,6 +7,7 @@ import '../../config/theme.dart';
 import '../../models/models.dart';
 import '../../services/api_service.dart';
 import '../../utils/image_helper.dart';
+import '../../utils/direct_whatsapp_service.dart';
 import '../../widgets/glass_container.dart';
 
 class AdminPayoutHistoryView extends StatefulWidget {
@@ -507,27 +508,17 @@ class _AdminPayoutHistoryViewState extends State<AdminPayoutHistoryView> {
       _loadingAction = 'share';
     });
     try {
-      final data = await ApiService().getWhatsAppReceipt(order.saleCode);
-      final msg = data['message_text']?.toString() ?? 'Please find attached your official Bill from ZUNO BuyBack.';
-      final pdfBytes = await ApiService().getInvoicePdfBytes(order.saleCode);
-
-      final tempDir = await getTemporaryDirectory();
-      final file = File('${tempDir.path}/ZUNO_Bill_${order.saleCode}.pdf');
-      await file.writeAsBytes(pdfBytes, flush: true);
-
-      await Share.shareXFiles(
-        [XFile(file.path, mimeType: 'application/pdf', name: 'ZUNO_Bill_${order.saleCode}.pdf')],
-        text: msg,
+      final ok = await DirectWhatsAppService.sendBillToCustomerWhatsApp(
+        saleCode: order.saleCode,
+        phone: order.customerPhone,
+        customerName: order.customerName,
       );
+      if (!ok && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not open WhatsApp for customer')),
+        );
+      }
     } catch (e) {
-      try {
-        final data = await ApiService().getWhatsAppReceipt(order.saleCode);
-        final waUrl = data['whatsapp_url']?.toString();
-        if (waUrl != null && waUrl.isNotEmpty) {
-          await launchUrl(Uri.parse(waUrl), mode: LaunchMode.externalApplication);
-          return;
-        }
-      } catch (_) {}
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Share error: $e')));
       }

@@ -4,6 +4,8 @@ import '../config/theme.dart';
 import '../services/app_notification_service.dart';
 import '../services/api_service.dart';
 import '../screens/orders/track_order_screen.dart';
+import '../utils/direct_whatsapp_service.dart';
+import 'native_bill_viewer_modal.dart';
 
 class NotificationCenterSheet extends StatefulWidget {
   const NotificationCenterSheet({super.key});
@@ -278,19 +280,28 @@ class _NotificationCenterSheetState extends State<NotificationCenterSheet> {
       }
 
       if (saleCode != null && saleCode.isNotEmpty) {
-        try {
-          final data = await ApiService().getWhatsAppReceipt(saleCode);
-          final waUrl = data['whatsapp_url']?.toString();
-          if (waUrl != null && waUrl.isNotEmpty) {
-            final uri = Uri.parse(waUrl);
-            if (await canLaunchUrl(uri)) {
-              await launchUrl(uri, mode: LaunchMode.externalApplication);
-              return;
-            }
-          }
-        } catch (e) {
-          debugPrint('Could not fetch WhatsApp link: $e');
-        }
+        await DirectWhatsAppService.sendBillToCustomerWhatsApp(saleCode: saleCode);
+        return;
+      }
+    }
+
+    // 3. Customer View Bill (Native In-App Modal / Track Order)
+    if (item.actionType == 'VIEW_BILL') {
+      String? saleCode;
+      if (item.actionUrl != null && item.actionUrl!.contains('code=')) {
+        final uri = Uri.tryParse(item.actionUrl!);
+        saleCode = uri?.queryParameters['code'];
+      } else if (item.body.contains('#PHN-') || item.title.contains('#PHN-')) {
+        final match = RegExp(r'#(PHN-[A-Z0-9\-]+)').firstMatch('${item.title} ${item.body}');
+        if (match != null) saleCode = match.group(1);
+      }
+      if (saleCode != null && saleCode.isNotEmpty && context.mounted) {
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => TrackOrderScreen(initialSaleCode: saleCode),
+          ),
+        );
+        return;
       }
     }
 
@@ -440,6 +451,23 @@ class _NotificationCenterSheetState extends State<NotificationCenterSheet> {
                               Icon(Icons.chat_bubble_outline_rounded, size: 10, color: Color(0xFF128C7E)),
                               SizedBox(width: 4),
                               Text('Send WhatsApp Receipt →', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF128C7E))),
+                            ],
+                          ),
+                        )
+                      else if (item.actionType == 'VIEW_BILL')
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0E3255).withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: const Color(0xFF0E3255)),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.description_outlined, size: 10, color: Color(0xFF0E3255)),
+                              SizedBox(width: 4),
+                              Text('View Bill →', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF0E3255))),
                             ],
                           ),
                         )

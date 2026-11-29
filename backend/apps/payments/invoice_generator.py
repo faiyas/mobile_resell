@@ -87,6 +87,16 @@ def get_invoice_context(sale_code):
     elif sale.payment_preference == 'UPI':
         pay_mode = f"UPI ({sale.beneficiary_upi_id or 'DIRECT'})"
 
+    # COD / Cash handover payouts have no bank UTR; strictly omit for cash transactions
+    is_cash_payout = (
+        'CASH' in pay_mode or
+        'COD' in pay_mode or
+        str(utr_no).upper().startswith('CASH') or
+        getattr(sale, 'beneficiary_type', '') == 'CASH'
+    )
+    if is_cash_payout:
+        utr_no = ""
+
     # GST configuration
     gst_num = (getattr(biz, 'gst_number', '') or '').strip() if biz else ''
     has_gst = bool(gst_num)
@@ -150,6 +160,7 @@ def get_invoice_context(sale_code):
         'grand_total': f"{grand_total:,.2f}",
         'amount_words': _number_to_words(grand_total),
         'sale_code': sale.sale_code,
+        'is_cash_payout': is_cash_payout,
     }
 
 
@@ -292,7 +303,7 @@ def render_invoice_html(ctx):
             <div style="font-weight: 900; font-size: 13px; color: #000;">{ctx['device_desc']}</div>
             <div style="font-size: 11px; color: #475569; margin-top: 4px;"><strong>IMEI:</strong> {ctx['imei_number']}</div>
             <div style="font-size: 10px; color: #64748b; margin-top: 2px;">Order Ref: #{ctx['sale_code']} · Certified Doorstep Collection</div>
-            {f'<div style="font-size: 10px; color: #059669; font-weight: bold; margin-top: 2px;">Bank UTR: {ctx["utr_number"]}</div>' if ctx['utr_number'] else ''}
+            {f'<div style="font-size: 10px; color: #059669; font-weight: bold; margin-top: 2px;">Bank UTR: {ctx["utr_number"]}</div>' if (ctx['utr_number'] and not ctx.get('is_cash_payout')) else ''}
           </td>
           <td class="qty-cell">1</td>
           <td class="rate-cell">{ctx['rate']}</td>
@@ -656,7 +667,7 @@ def _draw_invoice(c, ctx):
     for txt, font, size, rgb in [
         (f'IMEI: {ctx["imei_number"]}', REG, 11, SLATE),
         (f'Order Ref: #{ctx["sale_code"]} - Certified Doorstep Collection', REG, 10.5, GREY),
-        (f'Bank UTR: {ctx["utr_number"]}' if ctx['utr_number'] else '', BOLD, 10.5, GREEN),
+        (f'Bank UTR: {ctx["utr_number"]}' if (ctx['utr_number'] and not ctx.get('is_cash_payout')) else '', BOLD, 10.5, GREEN),
     ]:
         if txt:
             for ln in _wrap(c, _clean(txt), font, size, desc_w):

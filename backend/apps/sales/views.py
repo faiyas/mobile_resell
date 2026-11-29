@@ -225,11 +225,12 @@ def sales_list_create_view(request):
             )
 
             for opt, amt, custom_t in answers_to_create:
+                cat_name = opt.category.name if (opt and opt.category) else 'Initial Health Check'
                 PhoneSaleConditionAnswer.objects.create(
                     sale=sale,
                     option=opt,
-                    step_name=opt.category.name if opt.category else '',
-                    custom_text=custom_t,
+                    step_name=cat_name,
+                    custom_text=custom_t or '',
                     deduction_applied=amt
                 )
 
@@ -396,26 +397,26 @@ def mark_device_collected_view(request, pk):
             except Exception:
                 pass
 
-            # Trigger Cash Payout Milestone Notification & Admin WhatsApp Action
+            # Trigger Cash Payout Milestone Notification (Admin WhatsApp Action only)
             create_system_notification(
-                title=f"Cash Handover Done: Send WhatsApp Receipt for #{sale.sale_code}",
+                title=f"Cash Handover Done: Send WhatsApp Bill for #{sale.sale_code}",
                 message=f"Cash payment of ₹{final_amt} completed for {sale.customer_name}. Tap to dispatch WhatsApp receipt.",
                 category='PAYOUTS',
                 recipient=None,
-                target_audience='ALL',
+                target_audience='ADMINS',
                 related_order=sale,
                 redirect_route=f"/admin/receipt-wa?code={sale.sale_code}",
                 action_type='SEND_WHATSAPP'
             )
             create_system_notification(
                 title=f"Cash Handover Verified: ₹{final_amt} Paid",
-                message=f"Cash payment of ₹{final_amt} verified & paid by field agent {agent_name} for order #{sale.sale_code}.",
+                message=f"Cash payment of ₹{final_amt} verified & paid by field agent {agent_name} for order #{sale.sale_code}. Tap to view your bill.",
                 category='PAYOUTS',
                 recipient=sale.customer,
                 target_audience='ORDER',
                 related_order=sale,
                 redirect_route=f"/track?code={sale.sale_code}",
-                action_type='VIEW_ORDER'
+                action_type='VIEW_BILL'
             )
 
         return Response({
@@ -431,6 +432,51 @@ def mark_device_collected_view(request, pk):
         audit = f"[{now_ist.strftime('%d %b, %I:%M %p')}] Physical device collected by agent {agent_name}. Device in company custody. Unlocked for Super Admin payout release."
         sale.admin_notes = (sale.admin_notes + '\n' + audit).strip() if sale.admin_notes else audit
         sale.save()
+
+        # 1. Notify Agent (Final notification for the agent on this order)
+        try:
+            create_system_notification(
+                title=f"Pickup Complete: #{sale.sale_code}",
+                message=f"Device #{sale.sale_code} collected from {sale.customer_name}. Handover successfully completed.",
+                category='ORDERS',
+                recipient=request.user if getattr(request.user, 'is_agent_role', False) else sale.assigned_agent,
+                target_audience='AGENTS',
+                related_order=sale,
+                redirect_route=f"/orders/{sale.sale_code}",
+                action_type='VIEW_ORDER'
+            )
+        except Exception:
+            pass
+
+        # 2. Notify Admin to release payout
+        try:
+            create_system_notification(
+                title=f"Device Collected: #{sale.sale_code} (Release Payout)",
+                message=f"{sale.customer_name}'s device collected by {agent_name}. Ready for Super Admin payout release.",
+                category='PAYOUTS',
+                recipient=None,
+                target_audience='ADMINS',
+                related_order=sale,
+                redirect_route=f"/admin/payouts?code={sale.sale_code}",
+                action_type='VIEW_ORDER'
+            )
+        except Exception:
+            pass
+
+        # 3. Notify Customer of device handover
+        try:
+            create_system_notification(
+                title=f"Device Handover Complete: #{sale.sale_code}",
+                message=f"Your device #{sale.sale_code} has been received by {agent_name}. Payout is being processed.",
+                category='ORDERS',
+                recipient=sale.customer,
+                target_audience='ORDER',
+                related_order=sale,
+                redirect_route=f"/track?code={sale.sale_code}",
+                action_type='VIEW_ORDER'
+            )
+        except Exception:
+            pass
 
         return Response({
             'message': 'Device successfully collected! Unlocked for Super Admin online payout release.',
@@ -564,6 +610,39 @@ def assign_pickup_view(request, pk):
 
     sale.status = 'PICKUP_SCHEDULED'
     sale.save()
+
+    # Notify Field Agent of their pickup assignment
+    if sale.assigned_agent:
+        try:
+            create_system_notification(
+                title=f"New Pickup Assigned: #{sale.sale_code}",
+                message=f"Pickup assigned for {sale.customer_name} at {sale.pickup_address}, {sale.pickup_city} on {sale.pickup_date.strftime('%d %b %Y')} ({sale.pickup_slot}).",
+                category='ORDERS',
+                recipient=sale.assigned_agent,
+                target_audience='AGENTS',
+                related_order=sale,
+                redirect_route=f"/orders/{sale.sale_code}",
+                action_type='VIEW_ORDER'
+            )
+        except Exception:
+            pass
+
+    # Notify Customer that pickup is scheduled
+    try:
+        agent_name = (sale.assigned_agent.get_full_name() or sale.assigned_agent.phone) if sale.assigned_agent else 'Field Executive'
+        create_system_notification(
+            title=f"Pickup Scheduled: #{sale.sale_code}",
+            message=f"Your doorstep collection is confirmed for {sale.pickup_date.strftime('%d %b %Y')} ({sale.pickup_slot}). Agent {agent_name} assigned.",
+            category='ORDERS',
+            recipient=sale.customer,
+            target_audience='ORDER',
+            related_order=sale,
+            redirect_route=f"/track?code={sale.sale_code}",
+            action_type='VIEW_ORDER'
+        )
+    except Exception:
+        pass
+
     return Response({'message': 'Pickup scheduled successfully', 'sale': PhoneSaleDetailSerializer(sale).data})
 
 @api_view(['POST'])
@@ -707,8 +786,9 @@ def _get_visible_notifications(user, phone=''):
         if user_phone:
             q_filter |= Q(related_order__customer_phone=user_phone)
         if role in ['ADMIN', 'SUPER_ADMIN']:
-            q_filter |= Q(target_audience__in=['CUSTOMERS', 'AGENTS'])
+            q_filter |= Q(target_audience__in=['CUSTOMERS', 'AGENTS', 'ADMINS'])
         elif role == 'COLLECTION_AGENT':
+            # Field agents only see their personal assigned alerts and agent broadcasts
             q_filter |= Q(target_audience='AGENTS')
         else:
             q_filter |= Q(target_audience='CUSTOMERS')
