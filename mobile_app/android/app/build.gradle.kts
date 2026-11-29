@@ -14,7 +14,7 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace = "in.recell1103.recell_1103"
+    namespace = "com.zuno.buyback"
     compileSdk = 37
     ndkVersion = "28.2.13676358"
 

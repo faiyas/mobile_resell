@@ -7,5 +7,5 @@
 -keep class io.flutter.plugins.** { *; }
 -dontwarn io.flutter.embedding.**
 -ignorewarnings
--keep class in.recell1103.recell_1103.** { *; }
+-keep class com.zuno.buyback.** { *; }
 -keep class com.dexterous.flutterlocalnotifications.** { *; }

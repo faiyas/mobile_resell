@@ -1,4 +1,4 @@
-package `in`.recell1103.recell_1103
+package com.zuno.buyback
 
 import android.content.Intent
 import android.net.Uri
@@ -9,7 +9,7 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
 class MainActivity : FlutterActivity() {
-    private val CHANNEL = "in.recell1103.recell_1103/whatsapp"
+    private val CHANNEL = "com.zuno.buyback/whatsapp"
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)

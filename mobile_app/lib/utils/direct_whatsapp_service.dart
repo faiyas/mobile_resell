@@ -7,7 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../services/api_service.dart';
 
 class DirectWhatsAppService {
-  static const MethodChannel _channel = MethodChannel('in.recell1103.recell_1103/whatsapp');
+  static const MethodChannel _channel = MethodChannel('com.zuno.buyback/whatsapp');
 
   /// Directly opens WhatsApp to the customer's chat with the PDF bill attached (Option A)
   static Future<bool> sendBillToCustomerWhatsApp({
