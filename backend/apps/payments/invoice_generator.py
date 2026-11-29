@@ -326,9 +326,10 @@ def render_invoice_html(ctx):
     <div class="footer-grid">
       <div class="terms-box">
         <h4>TERMS &amp; CONDITIONS</h4>
-        <p>1. SUBJECT TO LOCAL JURISDICTION.</p>
-        <p>2. CERTIFIED 100% DATA WIPED (ISO/IEC 27001).</p>
-        <p>3. GOODS ONCE SOLD &amp; PAID CANNOT BE TAKEN BACK.</p>
+        <p>1. CUSTOMER CONFIRMS SOLE LAWFUL OWNERSHIP OF DEVICE &amp; IMEI.</p>
+        <p>2. ALL OWNERSHIP &amp; TITLE IRREVOCABLY TRANSFERRED UPON PAYMENT.</p>
+        <p>3. CERTIFIED 100% PERMANENT DATA SANITIZATION (ISO/IEC 27001).</p>
+        <p>4. SALE IS FINAL; CANNOT BE CANCELLED OR RECLAIMED BY CUSTOMER.</p>
       </div>
       <div class="sign-box">
         <div style="font-weight: 900; font-size: 11px;">FOR : {ctx['company_name'].upper()}</div>
@@ -727,10 +728,14 @@ def _draw_invoice(c, ctx):
     vline(split, y - h, y)
 
     put(x0 + pad, y - 24, 'TERMS & CONDITIONS', BOLD, 10.5, BLACK)
-    for i, term in enumerate(('1. SUBJECT TO LOCAL JURISDICTION.',
-                              '2. CERTIFIED 100% DATA WIPED (ISO/IEC 27001).',
-                              '3. GOODS ONCE SOLD & PAID CANNOT BE TAKEN BACK.')):
-        put(x0 + pad, y - 48 - i * 18, term, REG, 9, SLATE, max_w=split - x0 - 2 * pad)
+    terms = (
+        '1. CUSTOMER CONFIRMS SOLE LAWFUL OWNERSHIP OF DEVICE & IMEI.',
+        '2. ALL OWNERSHIP & TITLE IRREVOCABLY TRANSFERRED UPON PAYMENT.',
+        '3. CERTIFIED 100% PERMANENT DATA SANITIZATION (ISO/IEC 27001).',
+        '4. SALE IS FINAL; CANNOT BE CANCELLED OR RECLAIMED BY CUSTOMER.',
+    )
+    for i, term in enumerate(terms):
+        put(x0 + pad, y - 44 - i * 16, term, REG, 8.2, SLATE, max_w=split - x0 - 2 * pad)
 
     cx = (split + x1) / 2.0
     put(cx, y - 24, f'FOR : {ctx["company_name"].upper()}', BOLD, 10.5, BLACK, 'c', max_w=x1 - split - 2 * pad)
