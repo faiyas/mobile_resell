@@ -121,6 +121,32 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
     }
   }, [currentScreen, questionSteps.length, selectedBrand]);
 
+  // Auto-default flawless/expected option for SINGLE-selection steps (e.g. Age of mobile, Screen condition)
+  useEffect(() => {
+    if (currentScreen === 4 && questionSteps.length > 0) {
+      const cat = questionSteps[questionStepIndex];
+      if (cat && cat.selection_type === 'SINGLE' && Array.isArray(cat.options) && cat.options.length > 0) {
+        const hasSelected = cat.options.some(o => selectedOptionCodes.includes(o.code));
+        if (!hasSelected) {
+          let defaultOpt = null;
+          const catNameLower = String(cat.name || '').toLowerCase();
+          if (catNameLower.includes('age') || catNameLower.includes('warranty')) {
+            if (triageAnswers['VALID_WARRANTY'] === 'NO') {
+              defaultOpt = cat.options.find(o => o.code === 'WARRANTY_ABOVE_11M') || cat.options[cat.options.length - 1];
+            } else {
+              defaultOpt = cat.options.find(o => o.code === 'WARRANTY_BELOW_3M') || cat.options[0];
+            }
+          } else {
+            defaultOpt = cat.options.find(o => Number(o.default_deduction_value) === 0 || String(o.code || '').toLowerCase().includes('no_defect')) || cat.options[0];
+          }
+          if (defaultOpt) {
+            setSelectedOptionCodes(prev => [...prev.filter(c => !cat.options.some(o => o.code === c)), defaultOpt.code]);
+          }
+        }
+      }
+    }
+  }, [currentScreen, questionStepIndex, questionSteps, triageAnswers, selectedOptionCodes]);
+
   // Valuation Quote
   const [valuationResult, setValuationResult] = useState(null);
   const [valuing, setValuing] = useState(false);
@@ -1365,7 +1391,7 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
             );
           })()}
         </div>
-      )}
+      ))}
 
       {/* ================= SCREEN 5: FINAL VALUATION & DOORSTEP BOOKING ================= */}
       {currentScreen === 5 && valuationResult && (
