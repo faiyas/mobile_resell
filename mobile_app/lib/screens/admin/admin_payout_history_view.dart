@@ -646,7 +646,7 @@ class _AdminPayoutHistoryViewState extends State<AdminPayoutHistoryView> {
                             ),
                             if (utr.isNotEmpty)
                               Padding(
-                                padding: const EdgeInsets.top(2),
+                                padding: const EdgeInsets.only(top: 2),
                                 child: Text('UTR: $utr', style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Color(0xFF059669))),
                               ),
                           ],
@@ -681,7 +681,12 @@ class _AdminPayoutHistoryViewState extends State<AdminPayoutHistoryView> {
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        Text(order.deviceSummary, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold)),
+                                        Text(
+                                          order.isCustomDevice
+                                              ? (order.customDeviceName ?? "Custom Device")
+                                              : '${order.brandName} ${order.modelName} (${order.storage})',
+                                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold),
+                                        ),
                                         Text('IMEI: ${order.imeiNumber ?? "Verified"}', style: const TextStyle(fontSize: 8.5, color: Color(0xFF475569))),
                                         Text('Order: #${order.saleCode}', style: const TextStyle(fontSize: 8, color: Color(0xFF64748B))),
                                       ],

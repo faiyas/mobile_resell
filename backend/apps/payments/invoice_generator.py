@@ -579,112 +579,112 @@ def _draw_invoice(c, ctx):
         put(px + lw_ + 4, py, value, value_font, size, value_rgb, max_w=col_w - lw_ - 4 - pad)
 
     # ================= 1. TITLE BAR =================
-    h = 50
+    h = 56
     box(x0, y - h, w, h, NAVY, lw=1.5)
-    put(x0 + 14, middle(y - h, h, 20), 'BILL', BOLD, 20, WHITE)
-    put(x1 - 14, y - 21, f'BILL NO : {ctx["invoice_no"]}', BOLD, 9, WHITE, 'r', max_w=300)
-    put(x1 - 14, y - 36, f'DATE : {ctx["invoice_date"]}', BOLD, 9, WHITE, 'r')
+    put(x0 + 16, middle(y - h, h, 22), 'BILL', BOLD, 22, WHITE)
+    put(x1 - 16, y - 22, f'BILL NO : {ctx["invoice_no"]}', BOLD, 10.5, WHITE, 'r', max_w=300)
+    put(x1 - 16, y - 40, f'DATE : {ctx["invoice_date"]}', BOLD, 10.5, WHITE, 'r')
     y -= h
 
-    # ================= 2. BRAND BLOCK (LOGO) =================
-    h = 92 if ctx['has_gst'] else 78
+    # ================= 2. BRAND BLOCK (BIGGER LOGO) =================
+    h = 135 if ctx['has_gst'] else 120
     box(x0, y - h, w, h, WHITE, lw=1.5)
     logo_path = os.path.join(os.path.dirname(__file__), 'zuno_logo.png')
     logo_drawn = False
-    logo_size = 46
+    logo_size = 76
     if hasattr(c, 'drawImage') and os.path.exists(logo_path):
         try:
             logo_x = x0 + (w - logo_size) / 2.0
-            logo_y = y - 52
+            logo_y = y - 84
             c.drawImage(logo_path, logo_x, logo_y, width=logo_size, height=logo_size, mask='auto', preserveAspectRatio=True)
             logo_drawn = True
         except Exception:
             logo_drawn = False
 
     if not logo_drawn:
-        name_font, badge_font = 30, 24
+        name_font, badge_font = 36, 28
         zuno_w = c.stringWidth('ZUNO', BOLD, name_font)
         badge_txt_w = c.stringWidth('BuyBack', BOLD, badge_font)
-        badge_w = badge_txt_w + 18
-        gap = 6
+        badge_w = badge_txt_w + 22
+        gap = 8
         start = x0 + (w - (zuno_w + gap + badge_w)) / 2.0
-        base = y - 38
+        base = y - 50
         put(start, base, 'ZUNO', BOLD, name_font, INK)
-        box(start + zuno_w + gap, base - 7, badge_w, 32, LIME, stroke_rgb=LIME, lw=0.5)
+        box(start + zuno_w + gap, base - 9, badge_w, 38, LIME, stroke_rgb=LIME, lw=0.5)
         put(start + zuno_w + gap + badge_w / 2.0, base, 'BuyBack', BOLD, badge_font, WHITE, 'c')
 
-    put(x0 + w / 2.0, y - 66, f'MOBILE: {ctx["helpline"]}', BOLD, 10, INK, 'c')
+    put(x0 + w / 2.0, y - 102, f'MOBILE: {ctx["helpline"]}', BOLD, 11.5, INK, 'c')
     if ctx['has_gst']:
-        put(x0 + w / 2.0, y - 80, f'GSTIN: {ctx["gst_number"]}', BOLD, 9.5, SLATE, 'c')
+        put(x0 + w / 2.0, y - 120, f'GSTIN: {ctx["gst_number"]}', BOLD, 11, SLATE, 'c')
     y -= h
 
     # ================= 3. BILL TO / PAYMENT =================
-    h = 72
+    h = 100
     mid = x0 + w / 2.0
     col_w = w / 2.0
     box(x0, y - h, w, h, LIGHT_BLUE, lw=1.5)
     vline(mid, y - h, y, 1.5)
 
-    put(x0 + pad, y - 20, 'BILL TO:', BOLD, 10, INK)
-    label_value(x0 + pad, y - 38, 'CUSTOMER NAME:', ctx['customer_name'], col_w)
-    label_value(x0 + pad, y - 56, 'CUSTOMER PHONE:', ctx['customer_phone'], col_w)
+    put(x0 + pad, y - 24, 'BILL TO:', BOLD, 12, INK)
+    label_value(x0 + pad, y - 50, 'CUSTOMER NAME:', ctx['customer_name'], col_w, size=11)
+    label_value(x0 + pad, y - 76, 'CUSTOMER PHONE:', ctx['customer_phone'], col_w, size=11)
 
-    label_value(mid + pad, y - 20, 'PAYMENT DUE DATE:', '-', col_w)
-    label_value(mid + pad, y - 38, 'PAYMENT MODE:', ctx['payment_mode'], col_w, BOLD)
-    label_value(mid + pad, y - 56, 'PAYMENT STATUS:', 'PAID', col_w, BOLD, GREEN)
+    label_value(mid + pad, y - 24, 'PAYMENT DUE DATE:', '-', col_w, size=11)
+    label_value(mid + pad, y - 50, 'PAYMENT MODE:', ctx['payment_mode'], col_w, BOLD, size=11)
+    label_value(mid + pad, y - 76, 'PAYMENT STATUS:', 'PAID', col_w, BOLD, GREEN, size=11)
     y -= h
 
     # ================= 4. ITEMS TABLE =================
-    # Column edges: DESCRIPTION | QTY | RATE | AMOUNT
-    e = [x0, x0 + 285, x0 + 335, x0 + 435, x1]
+    e = [x0, x0 + 285, x0 + 340, x0 + 435, x1]
     desc_w = e[1] - e[0] - 2 * pad
     table_top = y
 
     # header
-    h = 24
+    h = 32
     box(x0, y - h, w, h, HEAD_GREY)
-    hb = middle(y - h, h, 9)
-    put(e[0] + pad, hb, 'DESCRIPTION', BOLD, 9, BLACK)
-    put((e[1] + e[2]) / 2.0, hb, 'QTY', BOLD, 9, BLACK, 'c')
-    put(e[3] - pad, hb, 'RATE (Rs.)', BOLD, 9, BLACK, 'r')
-    put(e[4] - pad, hb, 'AMOUNT (Rs.)', BOLD, 9, BLACK, 'r')
+    hb = middle(y - h, h, 11)
+    put(e[0] + pad, hb, 'DESCRIPTION', BOLD, 11, BLACK)
+    put((e[1] + e[2]) / 2.0, hb, 'QTY', BOLD, 11, BLACK, 'c')
+    put(e[3] - pad, hb, 'RATE (Rs.)', BOLD, 11, BLACK, 'r')
+    put(e[4] - pad, hb, 'AMOUNT (Rs.)', BOLD, 11, BLACK, 'r')
     y -= h
 
-    # item row (height grows with content)
-    desc_lines = _wrap(c, _clean(ctx['device_desc']), BOLD, 10.5, desc_w)
+    # item row (height scaled dynamically to cover A4 gracefully)
+    desc_lines = _wrap(c, _clean(ctx['device_desc']), BOLD, 13, desc_w)
     meta = []
     for txt, font, size, rgb in [
-        (f'IMEI: {ctx["imei_number"]}', REG, 9, SLATE),
-        (f'Order Ref: #{ctx["sale_code"]} - Certified Doorstep Collection', REG, 8.5, GREY),
-        (f'Bank UTR: {ctx["utr_number"]}' if ctx['utr_number'] else '', BOLD, 8.5, GREEN),
+        (f'IMEI: {ctx["imei_number"]}', REG, 11, SLATE),
+        (f'Order Ref: #{ctx["sale_code"]} - Certified Doorstep Collection', REG, 10.5, GREY),
+        (f'Bank UTR: {ctx["utr_number"]}' if ctx['utr_number'] else '', BOLD, 10.5, GREEN),
     ]:
         if txt:
             for ln in _wrap(c, _clean(txt), font, size, desc_w):
                 meta.append((ln, font, size, rgb))
 
-    content_h = 14 * len(desc_lines) + 6 + 12 * len(meta)
-    h = max(100, content_h + 30)
+    content_h = 18 * len(desc_lines) + 8 + 15 * len(meta)
+    target_row_h = 185 if ctx['has_gst'] else 230
+    h = max(target_row_h, content_h + 40)
     box(x0, y - h, w, h, WHITE)
-    ty = y - 20
+    ty = y - 26
     for ln in desc_lines:
-        put(e[0] + pad, ty, ln, BOLD, 10.5, BLACK)
-        ty -= 14
-    ty -= 4
+        put(e[0] + pad, ty, ln, BOLD, 13, BLACK)
+        ty -= 18
+    ty -= 6
     for ln, font, size, rgb in meta:
         put(e[0] + pad, ty, ln, font, size, rgb)
-        ty -= 12
-    put((e[1] + e[2]) / 2.0, y - 20, '1', BOLD, 10, BLACK, 'c')
-    put(e[3] - pad, y - 20, ctx['rate'], REG, 10, BLACK, 'r', max_w=e[3] - e[2] - 2 * pad)
-    put(e[4] - pad, y - 20, ctx['amount'], BOLD, 10, BLACK, 'r', max_w=e[4] - e[3] - 2 * pad)
+        ty -= 15
+    put((e[1] + e[2]) / 2.0, y - 26, '1', BOLD, 11.5, BLACK, 'c')
+    put(e[3] - pad, y - 26, ctx['rate'], REG, 11.5, BLACK, 'r', max_w=e[3] - e[2] - 2 * pad)
+    put(e[4] - pad, y - 26, ctx['amount'], BOLD, 12, BLACK, 'r', max_w=e[4] - e[3] - 2 * pad)
     y -= h
 
     # sub-total row
-    h = 24
+    h = 32
     box(x0, y - h, w, h, WHITE)
-    rb = middle(y - h, h, 9.5)
-    put(e[0] + pad, rb, 'TOTAL', BOLD, 9.5, BLACK)
-    put((e[1] + e[2]) / 2.0, rb, '1', BOLD, 9.5, BLACK, 'c')
-    put(e[4] - pad, rb, ctx['total'], BOLD, 9.5, BLACK, 'r', max_w=e[4] - e[3] - 2 * pad)
+    rb = middle(y - h, h, 11.5)
+    put(e[0] + pad, rb, 'TOTAL', BOLD, 11.5, BLACK)
+    put((e[1] + e[2]) / 2.0, rb, '1', BOLD, 11.5, BLACK, 'c')
+    put(e[4] - pad, rb, ctx['total'], BOLD, 11.5, BLACK, 'r', max_w=e[4] - e[3] - 2 * pad)
     y -= h
 
     # column separators across header + item + total rows
@@ -695,62 +695,62 @@ def _draw_invoice(c, ctx):
     if ctx['has_gst']:
         for label, amt in ((f'ADD : CGST @ {ctx["cgst_rate"]:g}%', ctx['cgst_amount']),
                            (f'ADD : SGST @ {ctx["sgst_rate"]:g}%', ctx['sgst_amount'])):
-            h = 22
+            h = 26
             box(x0, y - h, w, h, WHITE)
             vline(e[3], y - h, y)
-            rb = middle(y - h, h, 9)
-            put(e[0] + pad, rb, label, BOLD, 9, BLACK)
-            put(e[4] - pad, rb, amt, BOLD, 9, BLACK, 'r', max_w=e[4] - e[3] - 2 * pad)
+            rb = middle(y - h, h, 11)
+            put(e[0] + pad, rb, label, BOLD, 11, BLACK)
+            put(e[4] - pad, rb, amt, BOLD, 11, BLACK, 'r', max_w=e[4] - e[3] - 2 * pad)
             y -= h
 
     # grand total
-    h = 32
+    h = 44
     box(x0, y - h, w, h, NAVY)
-    put(e[0] + pad, middle(y - h, h, 12), 'GRAND TOTAL', BOLD, 12, WHITE)
-    put(e[4] - pad, middle(y - h, h, 14), f'Rs. {ctx["grand_total"]}', BOLD, 14, WHITE, 'r')
+    put(e[0] + pad, middle(y - h, h, 13.5), 'GRAND TOTAL', BOLD, 13.5, WHITE)
+    put(e[4] - pad, middle(y - h, h, 16), f'Rs. {ctx["grand_total"]}', BOLD, 16, WHITE, 'r')
     y -= h
 
     # ================= 5. AMOUNT IN WORDS =================
-    words = _wrap(c, _clean(f'TOTAL AMOUNT (IN WORDS) : {ctx["amount_words"]}'), BOLD, 8.5, w - 2 * pad)
-    h = 12 * len(words) + 12
+    words = _wrap(c, _clean(f'TOTAL AMOUNT (IN WORDS) : {ctx["amount_words"]}'), BOLD, 10, w - 2 * pad)
+    h = 15 * len(words) + 16
     box(x0, y - h, w, h, WHITE)
-    ty = y - 8 - 8.5 * 0.72 - 1
+    ty = y - 9 - 10 * 0.72 - 1
     for ln in words:
-        put(x0 + pad, ty, ln, BOLD, 8.5, BLACK)
-        ty -= 12
+        put(x0 + pad, ty, ln, BOLD, 10, BLACK)
+        ty -= 15
     y -= h
 
     # ================= 6. TERMS + E-SIGN =================
-    h = 100
-    split = x0 + 320
+    h = 135
+    split = x0 + 310
     box(x0, y - h, w, h, WHITE)
     vline(split, y - h, y)
 
-    put(x0 + pad, y - 20, 'TERMS & CONDITIONS', BOLD, 9, BLACK)
+    put(x0 + pad, y - 24, 'TERMS & CONDITIONS', BOLD, 10.5, BLACK)
     for i, term in enumerate(('1. SUBJECT TO LOCAL JURISDICTION.',
                               '2. CERTIFIED 100% DATA WIPED (ISO/IEC 27001).',
                               '3. GOODS ONCE SOLD & PAID CANNOT BE TAKEN BACK.')):
-        put(x0 + pad, y - 38 - i * 14, term, REG, 8, SLATE, max_w=split - x0 - 2 * pad)
+        put(x0 + pad, y - 48 - i * 18, term, REG, 9, SLATE, max_w=split - x0 - 2 * pad)
 
     cx = (split + x1) / 2.0
-    put(cx, y - 20, f'FOR : {ctx["company_name"].upper()}', BOLD, 9, BLACK, 'c', max_w=x1 - split - 2 * pad)
-    bw, bh = 180, 38
-    by = y - 30 - bh
+    put(cx, y - 24, f'FOR : {ctx["company_name"].upper()}', BOLD, 10.5, BLACK, 'c', max_w=x1 - split - 2 * pad)
+    bw, bh = 205, 46
+    by = y - 40 - bh
     c.setDash([3, 2], 0)
     box(cx - bw / 2.0, by, bw, bh, LIME_BG, stroke_rgb=LIME, lw=1.2)
     c.setDash([], 0)
-    put(cx, by + 21, 'ZUNO BUYBACK', BOLD, 11, INK, 'c')
-    put(cx, by + 9, 'DIGITALLY VERIFIED & E-SIGNED', BOLD, 6.5, LIME, 'c')
-    put(cx, by - 12, 'AUTHORISED AUTO E-SIGNATURE', BOLD, 7.5, BLACK, 'c')
+    put(cx, by + 26, 'ZUNO BUYBACK', BOLD, 13, INK, 'c')
+    put(cx, by + 11, 'DIGITALLY VERIFIED & E-SIGNED', BOLD, 8, LIME, 'c')
+    put(cx, by - 16, 'AUTHORISED AUTO E-SIGNATURE', BOLD, 9, BLACK, 'c')
     y -= h
 
     # ================= OUTER BORDER + NOTE =================
     c.setLineWidth(1.8)
     c.setStrokeColorRGB(*BLACK)
     c.rect(x0, y, w, top - y, stroke=1, fill=0)
-    put(A4_W / 2.0, y - 16,
-        'This is a computer-generated invoice and does not require a physical signature.',
-        REG, 7.5, GREY, 'c')
+    put(A4_W / 2.0, y - 18,
+        'This is a computer-generated bill and does not require a physical signature.',
+        REG, 8.5, GREY, 'c')
 
 
 def _build_pure_pdf(ctx):
