@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { api } from '../services/api';
 import { 
   ShoppingCart, Package, QrCode, IndianRupee, TrendingUp, TrendingDown,
   Calendar, ArrowRight, Sparkles, CheckCircle2, Clock, Smartphone,
@@ -17,36 +18,53 @@ export default function OperationsDashboardView({
 }) {
   const [trendMetric, setTrendMetric] = useState('sales'); // 'sales' | 'payouts'
   const [dateRange, setDateRange] = useState('7d');
+  const [activeCategories, setActiveCategories] = useState([]);
+
+  useEffect(() => {
+    api.getCategories(false).then((cats) => {
+      if (Array.isArray(cats)) {
+        setActiveCategories(cats.filter((c) => c.is_active !== false));
+      }
+    }).catch(() => {});
+  }, []);
 
   // Computed Metrics
   const todayDateStr = new Date().toISOString().slice(0, 10);
-  const todaysSales = sales.filter(s => (s.created_at || '').startsWith(todayDateStr)).length || sales.slice(0, 3).length;
+  const todaysSales = sales.filter(s => (s.created_at || '').startsWith(todayDateStr)).length;
   const pendingPickups = sales.filter(s => ['SUBMITTED', 'PICKUP_SCHEDULED', 'PICKED_UP', 'INSPECTION_PENDING'].includes(s.status)).length;
   const awaitingPayouts = sales.filter(s => s.status === 'OWNERSHIP_TRANSFERRED').length;
   const totalDisbursed = paymentsList.total_disbursed || 0;
   const verifiedPaymentsCount = paymentsList.total_count || 0;
 
-  // Category breakdown
-  const categoryCounts = {
-    mobile: 0,
-    tablet: 0,
-    laptop: 0,
-    smartwatch: 0
-  };
-
-  sales.forEach(s => {
-    const name = (s.phone_model_name || '').toLowerCase();
-    if (name.includes('tab') || name.includes('pad')) categoryCounts.tablet++;
-    else if (name.includes('mac') || name.includes('laptop') || name.includes('book')) categoryCounts.laptop++;
-    else if (name.includes('watch')) categoryCounts.smartwatch++;
-    else categoryCounts.mobile++;
-  });
-
+  // Dynamic Active Category breakdown
+  const palette = ['#65A30D', '#34D399', '#3B82F6', '#F59E0B', '#8B5CF6', '#EC4899'];
   const totalCatSales = sales.length;
-  const mobilePct = totalCatSales > 0 ? Math.round((categoryCounts.mobile / totalCatSales) * 100) : 0;
-  const tabletPct = totalCatSales > 0 ? Math.round((categoryCounts.tablet / totalCatSales) * 100) : 0;
-  const laptopPct = totalCatSales > 0 ? Math.round((categoryCounts.laptop / totalCatSales) * 100) : 0;
-  const watchPct = totalCatSales > 0 ? Math.max(0, 100 - (mobilePct + tabletPct + laptopPct)) : 0;
+  const categoryStats = activeCategories.map((cat, idx) => {
+    const catName = (cat.name || '').trim();
+    const catLower = catName.toLowerCase();
+    const count = sales.filter((s) => {
+      const sCat = String(s.category_name || s.device_category_name || s.custom_device_category || '').toLowerCase();
+      if (sCat) {
+        return sCat === catLower || sCat.includes(catLower) || catLower.includes(sCat);
+      }
+      const mName = String(s.phone_model_name || '').toLowerCase();
+      if (catLower.includes('tab')) return mName.includes('tab') || mName.includes('pad');
+      if (catLower.includes('lap')) return mName.includes('mac') || mName.includes('laptop') || mName.includes('book');
+      if (catLower.includes('watch')) return mName.includes('watch');
+      if (catLower.includes('mobile') || catLower.includes('phone')) {
+        return !mName.includes('tab') && !mName.includes('pad') && !mName.includes('mac') && !mName.includes('laptop') && !mName.includes('book') && !mName.includes('watch');
+      }
+      return false;
+    }).length;
+    const pct = totalCatSales > 0 ? Math.round((count / totalCatSales) * 100) : 0;
+    return {
+      id: cat.id || catName,
+      name: catName,
+      count,
+      pct,
+      color: palette[idx % palette.length],
+    };
+  });
 
   // Dynamic 7-day trend data ending today (Asia/Kolkata)
   const dayBuckets = Array.from({ length: 7 }, (_, idx) => {
@@ -351,19 +369,28 @@ export default function OperationsDashboardView({
             <svg viewBox="0 0 100 100" className="w-36 h-36 -rotate-90">
               {/* Background track */}
               <circle cx="50" cy="50" r="38" fill="none" stroke="#F1F5F9" strokeWidth="12" />
-              {/* Mobile segment */}
-              <circle
-                cx="50" cy="50" r="38" fill="none" stroke="#65A30D" strokeWidth="12"
-                strokeDasharray={`${(mobilePct / 100) * 238.76} 238.76`}
-                strokeDashoffset="0"
-                strokeLinecap="round"
-              />
-              {/* Tablet segment */}
-              <circle
-                cx="50" cy="50" r="38" fill="none" stroke="#34D399" strokeWidth="12"
-                strokeDasharray={`${(tabletPct / 100) * 238.76} 238.76`}
-                strokeDashoffset={`-${(mobilePct / 100) * 238.76}`}
-              />
+              {(() => {
+                let cumulativePct = 0;
+                return categoryStats.map((cat) => {
+                  const dash = (cat.pct / 100) * 238.76;
+                  const offset = -(cumulativePct / 100) * 238.76;
+                  cumulativePct += cat.pct;
+                  if (cat.pct <= 0) return null;
+                  return (
+                    <circle
+                      key={cat.id}
+                      cx="50"
+                      cy="50"
+                      r="38"
+                      fill="none"
+                      stroke={cat.color}
+                      strokeWidth="12"
+                      strokeDasharray={`${dash} 238.76`}
+                      strokeDashoffset={offset}
+                    />
+                  );
+                });
+              })()}
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
               <span className="text-xl font-black text-slate-900">{sales.length}</span>
@@ -371,36 +398,29 @@ export default function OperationsDashboardView({
             </div>
           </div>
 
-          {/* Breakdown legend */}
+          {/* Dynamic Active Categories Breakdown legend */}
           <div className="space-y-1.5 text-xs">
-            <div className={`flex items-center justify-between ${categoryCounts.mobile === 0 ? 'text-slate-400' : ''}`}>
-              <span className={`flex items-center gap-1.5 font-medium ${categoryCounts.mobile > 0 ? 'text-slate-700' : ''}`}>
-                <span className={`w-2.5 h-2.5 rounded-full ${categoryCounts.mobile > 0 ? 'bg-[#65A30D]' : 'bg-slate-300'}`} />
-                Mobile ({mobilePct}%)
-              </span>
-              <span className={`font-mono ${categoryCounts.mobile > 0 ? 'font-bold text-slate-900' : ''}`}>{categoryCounts.mobile}</span>
-            </div>
-            <div className={`flex items-center justify-between ${categoryCounts.tablet === 0 ? 'text-slate-400' : ''}`}>
-              <span className={`flex items-center gap-1.5 font-medium ${categoryCounts.tablet > 0 ? 'text-slate-700' : ''}`}>
-                <span className={`w-2.5 h-2.5 rounded-full ${categoryCounts.tablet > 0 ? 'bg-[#34D399]' : 'bg-slate-300'}`} />
-                Tablet ({tabletPct}%)
-              </span>
-              <span className={`font-mono ${categoryCounts.tablet > 0 ? 'font-bold text-slate-900' : ''}`}>{categoryCounts.tablet}</span>
-            </div>
-            <div className={`flex items-center justify-between ${categoryCounts.laptop === 0 ? 'text-slate-400' : ''}`}>
-              <span className={`flex items-center gap-1.5 font-medium ${categoryCounts.laptop > 0 ? 'text-slate-700' : ''}`}>
-                <span className={`w-2.5 h-2.5 rounded-full ${categoryCounts.laptop > 0 ? 'bg-blue-500' : 'bg-slate-300'}`} />
-                Laptop ({laptopPct}%)
-              </span>
-              <span className={`font-mono ${categoryCounts.laptop > 0 ? 'font-bold text-slate-900' : ''}`}>{categoryCounts.laptop}</span>
-            </div>
-            <div className={`flex items-center justify-between ${categoryCounts.smartwatch === 0 ? 'text-slate-400' : ''}`}>
-              <span className={`flex items-center gap-1.5 font-medium ${categoryCounts.smartwatch > 0 ? 'text-slate-700' : ''}`}>
-                <span className={`w-2.5 h-2.5 rounded-full ${categoryCounts.smartwatch > 0 ? 'bg-amber-500' : 'bg-slate-300'}`} />
-                Smartwatch ({watchPct}%)
-              </span>
-              <span className={`font-mono ${categoryCounts.smartwatch > 0 ? 'font-bold text-slate-900' : ''}`}>{categoryCounts.smartwatch}</span>
-            </div>
+            {categoryStats.length === 0 ? (
+              <p className="text-center text-slate-400 py-2">No active categories</p>
+            ) : (
+              categoryStats.map((cat) => (
+                <div
+                  key={cat.id}
+                  className={`flex items-center justify-between ${cat.count === 0 ? 'text-slate-400' : ''}`}
+                >
+                  <span className={`flex items-center gap-1.5 font-medium ${cat.count > 0 ? 'text-slate-700' : ''}`}>
+                    <span
+                      className="w-2.5 h-2.5 rounded-full"
+                      style={{ backgroundColor: cat.count > 0 ? cat.color : '#CBD5E1' }}
+                    />
+                    {cat.name} ({cat.pct}%)
+                  </span>
+                  <span className={`font-mono ${cat.count > 0 ? 'font-bold text-slate-900' : ''}`}>
+                    {cat.count}
+                  </span>
+                </div>
+              ))
+            )}
           </div>
 
           <button
