@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ShieldCheck, Truck, Banknote, RefreshCw, Smartphone, Award, Lock, Phone, Mail } from 'lucide-react';
+import { ShieldCheck, Truck, Banknote, RefreshCw, Award, Lock, Phone, Mail } from 'lucide-react';
 import PrivacyPolicyModal from './PrivacyPolicyModal';
 import { api } from '../services/api';
 
@@ -94,14 +94,17 @@ export default function Footer() {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="flex flex-col md:flex-row items-center justify-between gap-4 text-xs">
-          <div className="flex items-center gap-2">
-            <Smartphone className="w-4 h-4 text-emerald-400" />
-            <span className="font-bold text-white text-sm">ZUNO BuyBack</span>
+          <div className="flex items-center gap-2.5">
+            <img
+              src="/zuno_logo.png"
+              alt="ZUNO BuyBack"
+              className="w-8 h-8 rounded-xl object-cover border border-[#A3E635]/40 shrink-0"
+            />
             <span className="text-slate-500">· Strictly One-Way Buyback (No Retail Purchasing)</span>
           </div>
 
           <p className="text-slate-500 text-center">
-            Copyrights reserved to ZUNO BuyBack. Registered under Indian IT & Electronic Waste Guidelines.
+            Copyrights reserved to 1103 TechStudios. Registered under Indian IT &amp; Electronic Waste Guidelines.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-4">
