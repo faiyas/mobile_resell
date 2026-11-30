@@ -323,7 +323,7 @@ def _verify_invoice_access(request, sale_code):
         ):
             return True
 
-        sale = Sale.objects.filter(sale_code=sale_code).first()
+        sale = PhoneSale.objects.filter(sale_code=sale_code).first()
         if sale:
             user_phone = ''.join(filter(str.isdigit, getattr(user, 'phone', '') or ''))[-10:]
             sale_phone = ''.join(filter(str.isdigit, sale.customer_phone or ''))[-10:]
