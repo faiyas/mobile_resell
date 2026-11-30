@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, Suspense, lazy } from 'react';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import AuthModal from './components/AuthModal';
@@ -6,9 +6,9 @@ import PrivacyPolicyModal from './components/PrivacyPolicyModal';
 import ServerUnavailableModal from './components/ServerUnavailableModal';
 import WebToast from './components/WebToast';
 import SellWizard from './customer/SellWizard';
-import TrackOrder from './customer/TrackOrder';
-import AdminDashboard from './admin/AdminDashboard';
-import AgentInspectionView from './collection/AgentInspectionView';
+const TrackOrder = lazy(() => import('./customer/TrackOrder'));
+const AdminDashboard = lazy(() => import('./admin/AdminDashboard'));
+const AgentInspectionView = lazy(() => import('./collection/AgentInspectionView'));
 import { api, getCurrentUser, removeAuthToken, removeCurrentUser } from './services/api';
 import { 
   Smartphone, ShieldCheck, Truck, Banknote, Sparkles, 
@@ -310,16 +310,20 @@ export default function App() {
 
         {/* ================= 2. TRACK ORDER (Customer & All) ================= */}
         {activeTab === 'track' && (
-          <TrackOrder 
-            initialSaleCode={trackedSaleCode}
-            currentUser={currentUser}
-          />
+          <Suspense fallback={<div className="py-16 text-center text-xs font-bold text-slate-400">Loading orders...</div>}>
+            <TrackOrder 
+              initialSaleCode={trackedSaleCode}
+              currentUser={currentUser}
+            />
+          </Suspense>
         )}
 
         {/* ================= 3. SUPER ADMIN DASHBOARD ================= */}
         {activeTab === 'admin' && (
           canAccessAdmin ? (
-            <AdminDashboard currentUser={currentUser} />
+            <Suspense fallback={<div className="py-16 text-center text-xs font-bold text-slate-400">Loading Admin Portal...</div>}>
+              <AdminDashboard currentUser={currentUser} />
+            </Suspense>
           ) : (
             <div className="max-w-lg mx-auto px-4 py-16 text-center space-y-4">
               <div className="w-16 h-16 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto border border-rose-200">
@@ -342,7 +346,9 @@ export default function App() {
         {/* ================= 4. COLLECTION AGENT PORTAL ================= */}
         {activeTab === 'inspection' && (
           canAccessAgent ? (
-            <AgentInspectionView currentUser={currentUser} />
+            <Suspense fallback={<div className="py-16 text-center text-xs font-bold text-slate-400">Loading Agent Portal...</div>}>
+              <AgentInspectionView currentUser={currentUser} />
+            </Suspense>
           ) : (
             <div className="max-w-lg mx-auto px-4 py-16 text-center space-y-4">
               <div className="w-16 h-16 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center mx-auto border border-amber-200">
