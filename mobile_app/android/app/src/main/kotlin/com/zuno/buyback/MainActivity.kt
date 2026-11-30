@@ -35,13 +35,13 @@ class MainActivity : FlutterActivity() {
                     val uri: Uri = try {
                         FileProvider.getUriForFile(
                             this,
-                            "${applicationContext.packageName}.flutter.share_provider",
+                            "${applicationContext.packageName}.fileprovider",
                             file
                         )
                     } catch (e: Exception) {
                         FileProvider.getUriForFile(
                             this,
-                            "${applicationContext.packageName}.fileprovider",
+                            "${applicationContext.packageName}.flutter.share_provider",
                             file
                         )
                     }
@@ -88,13 +88,13 @@ class MainActivity : FlutterActivity() {
                     val uri: Uri = try {
                         FileProvider.getUriForFile(
                             this,
-                            "${applicationContext.packageName}.flutter.share_provider",
+                            "${applicationContext.packageName}.fileprovider",
                             file
                         )
                     } catch (e: Exception) {
                         FileProvider.getUriForFile(
                             this,
-                            "${applicationContext.packageName}.fileprovider",
+                            "${applicationContext.packageName}.flutter.share_provider",
                             file
                         )
                     }
