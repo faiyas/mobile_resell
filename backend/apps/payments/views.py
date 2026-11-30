@@ -249,9 +249,6 @@ def payments_list_view(request):
 @permission_classes([IsAuthenticated])
 def payment_receipt_view(request, sale_code):
     """Authenticated receipt endpoint for viewing and printing payment voucher"""
-    from apps.catalog.dev_smtp import is_billing_enabled
-    if not is_billing_enabled():
-        return Response({'detail': 'Billing feature is currently disabled by administrator.'}, status=status.HTTP_403_FORBIDDEN)
     sale = get_object_or_404(PhoneSale, sale_code=sale_code)
     user = request.user
     is_privileged = getattr(user, 'is_admin_role', False) or getattr(user, 'is_agent_role', False)

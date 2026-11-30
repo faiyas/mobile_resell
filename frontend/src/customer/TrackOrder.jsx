@@ -29,7 +29,6 @@ export default function TrackOrder({ initialSaleCode, currentUser }) {
     const onBillingToggled = (e) => {
       const enabled = e?.detail?.enabled !== false;
       setBillingEnabled(enabled);
-      if (!enabled) setReceiptData(null);
     };
     window.addEventListener('zuno:billing-toggled', onBillingToggled);
     return () => window.removeEventListener('zuno:billing-toggled', onBillingToggled);
@@ -438,14 +437,14 @@ export default function TrackOrder({ initialSaleCode, currentUser }) {
                     Cancel Order
                   </button>
                 )}
-                {billingEnabled && selectedSale.status === 'PAYMENT_COMPLETED' && (
+                {selectedSale.status === 'PAYMENT_COMPLETED' && (
                   <button
                     onClick={() => handleViewReceipt(selectedSale.sale_code)}
                     disabled={loadingReceipt}
                     className="px-4 py-2 rounded-xl text-xs font-bold bg-[#65A30D] hover:bg-[#111315] text-white shadow transition flex items-center gap-1.5"
                   >
                     <FileText className="w-3.5 h-3.5" />
-                    {loadingReceipt ? 'Loading...' : 'Download Bill'}
+                    {loadingReceipt ? 'Loading...' : (billingEnabled ? 'Download Bill' : 'View Receipt')}
                   </button>
                 )}
               </div>

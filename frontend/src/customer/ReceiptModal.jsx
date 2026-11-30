@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Printer, ShieldCheck, CheckCircle2, Smartphone, Download, ExternalLink, MessageSquare, FileText, RefreshCw } from 'lucide-react';
 import ImageZoomModal from '../components/ImageZoomModal';
@@ -6,8 +6,19 @@ import { api } from '../services/api';
 
 export default function ReceiptModal({ receiptData, onClose }) {
   const [zoomOpen, setZoomOpen] = useState(false);
-  const [sharingWa, setSharingWa] = useState(false);
   const [loadingBill, setLoadingBill] = useState(false);
+  const [billingEnabled, setBillingEnabled] = useState(true);
+
+  useEffect(() => {
+    api.getSystemSettings().then((res) => {
+      setBillingEnabled(res?.billing_enabled !== false);
+    }).catch(() => {});
+    const onBillingToggled = (e) => {
+      setBillingEnabled(e?.detail?.enabled !== false);
+    };
+    window.addEventListener('zuno:billing-toggled', onBillingToggled);
+    return () => window.removeEventListener('zuno:billing-toggled', onBillingToggled);
+  }, []);
 
   if (!receiptData) return null;
 
@@ -38,15 +49,17 @@ export default function ReceiptModal({ receiptData, onClose }) {
             <h3 className="font-bold text-xs sm:text-sm">Official Handover & Payment Voucher</h3>
           </div>
           <div className="flex items-center gap-1.5 sm:gap-2">
-            <button
-              onClick={handleDownloadBill}
-              disabled={loadingBill}
-              className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#65A30D] hover:bg-[#4d7c0f] text-white text-xs font-bold flex items-center gap-1.5 transition shadow-sm active:scale-95 disabled:opacity-50"
-              title="Download Official Tax Invoice PDF"
-            >
-              {loadingBill ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-              <span className="hidden sm:inline">{loadingBill ? 'Downloading...' : 'Download Bill'}</span>
-            </button>
+            {billingEnabled && (
+              <button
+                onClick={handleDownloadBill}
+                disabled={loadingBill}
+                className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#65A30D] hover:bg-[#4d7c0f] text-white text-xs font-bold flex items-center gap-1.5 transition shadow-sm active:scale-95 disabled:opacity-50"
+                title="Download Official Tax Invoice PDF"
+              >
+                {loadingBill ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                <span className="hidden sm:inline">{loadingBill ? 'Downloading...' : 'Download Bill'}</span>
+              </button>
+            )}
             <button
               onClick={handlePrint}
               className="px-2 sm:px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1 transition"
@@ -183,16 +196,18 @@ export default function ReceiptModal({ receiptData, onClose }) {
           <div className="text-[11px] text-slate-500 font-medium">
             <span>Official verified handover voucher #{receiptData.receipt_number}</span>
           </div>
-          <div className="flex items-center gap-2 w-full sm:w-auto">
-            <button
-              onClick={handleDownloadBill}
-              disabled={loadingBill}
-              className="flex-1 sm:flex-initial px-4 py-2 rounded-xl bg-[#0E3255] hover:bg-[#16426d] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-sm active:scale-98 disabled:opacity-50"
-            >
-              {loadingBill ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-              <span>{loadingBill ? 'Downloading Bill...' : 'Download Bill'}</span>
-            </button>
-          </div>
+          {billingEnabled && (
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <button
+                onClick={handleDownloadBill}
+                disabled={loadingBill}
+                className="flex-1 sm:flex-initial px-4 py-2 rounded-xl bg-[#0E3255] hover:bg-[#16426d] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-sm active:scale-98 disabled:opacity-50"
+              >
+                {loadingBill ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                <span>{loadingBill ? 'Downloading Bill...' : 'Download Bill'}</span>
+              </button>
+            </div>
+          )}
         </div>
 
       </div>
