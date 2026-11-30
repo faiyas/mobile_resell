@@ -42,16 +42,39 @@ export default function OperationsDashboardView({
     else categoryCounts.mobile++;
   });
 
-  const totalCatSales = Math.max(1, sales.length);
-  const mobilePct = Math.round((categoryCounts.mobile / totalCatSales) * 100);
-  const tabletPct = Math.round((categoryCounts.tablet / totalCatSales) * 100);
-  const laptopPct = Math.round((categoryCounts.laptop / totalCatSales) * 100);
-  const watchPct = 100 - (mobilePct + tabletPct + laptopPct);
+  const totalCatSales = sales.length;
+  const mobilePct = totalCatSales > 0 ? Math.round((categoryCounts.mobile / totalCatSales) * 100) : 0;
+  const tabletPct = totalCatSales > 0 ? Math.round((categoryCounts.tablet / totalCatSales) * 100) : 0;
+  const laptopPct = totalCatSales > 0 ? Math.round((categoryCounts.laptop / totalCatSales) * 100) : 0;
+  const watchPct = totalCatSales > 0 ? Math.max(0, 100 - (mobilePct + tabletPct + laptopPct)) : 0;
 
-  // 7-day trend data
-  const trendDays = ['17 Nov', '18 Nov', '19 Nov', '20 Nov', '21 Nov', '22 Nov', '23 Nov'];
-  const salesTrendValues = [2, 1, 3, 4, 3, 5, sales.length > 0 ? Math.max(sales.length, 3) : 3];
-  const payoutTrendValues = [0, 0, 1, 2, 1, 4, verifiedPaymentsCount];
+  // Dynamic 7-day trend data ending today (Asia/Kolkata)
+  const dayBuckets = Array.from({ length: 7 }, (_, idx) => {
+    const d = new Date();
+    d.setDate(d.getDate() - (6 - idx));
+    const key = d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    const label = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', timeZone: 'Asia/Kolkata' });
+    return { key, label };
+  });
+  const trendDays = dayBuckets.map(b => b.label);
+
+  const salesByDay = {};
+  sales.forEach(s => {
+    if (!s.created_at) return;
+    const k = new Date(s.created_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    salesByDay[k] = (salesByDay[k] || 0) + 1;
+  });
+
+  const payoutsByDay = {};
+  (paymentsList.payments || []).forEach(p => {
+    const dt = p.paid_at || p.created_at;
+    if (!dt) return;
+    const k = new Date(dt).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    payoutsByDay[k] = (payoutsByDay[k] || 0) + 1;
+  });
+
+  const salesTrendValues = dayBuckets.map(b => salesByDay[b.key] || 0);
+  const payoutTrendValues = dayBuckets.map(b => payoutsByDay[b.key] || 0);
   const activeTrendData = trendMetric === 'sales' ? salesTrendValues : payoutTrendValues;
   const maxVal = Math.max(...activeTrendData, 10);
 
@@ -343,40 +366,40 @@ export default function OperationsDashboardView({
               />
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-              <span className="text-xl font-black text-slate-900">{sales.length || 3}</span>
+              <span className="text-xl font-black text-slate-900">{sales.length}</span>
               <span className="text-[10px] font-bold text-slate-400 uppercase">Total Sales</span>
             </div>
           </div>
 
           {/* Breakdown legend */}
           <div className="space-y-1.5 text-xs">
-            <div className="flex items-center justify-between">
-              <span className="flex items-center gap-1.5 font-medium text-slate-700">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#65A30D]" />
-                Mobile ({mobilePct || 67}%)
+            <div className={`flex items-center justify-between ${categoryCounts.mobile === 0 ? 'text-slate-400' : ''}`}>
+              <span className={`flex items-center gap-1.5 font-medium ${categoryCounts.mobile > 0 ? 'text-slate-700' : ''}`}>
+                <span className={`w-2.5 h-2.5 rounded-full ${categoryCounts.mobile > 0 ? 'bg-[#65A30D]' : 'bg-slate-300'}`} />
+                Mobile ({mobilePct}%)
               </span>
-              <span className="font-mono font-bold text-slate-900">{categoryCounts.mobile || 2}</span>
+              <span className={`font-mono ${categoryCounts.mobile > 0 ? 'font-bold text-slate-900' : ''}`}>{categoryCounts.mobile}</span>
             </div>
-            <div className="flex items-center justify-between">
-              <span className="flex items-center gap-1.5 font-medium text-slate-700">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#34D399]" />
-                Tablet ({tabletPct || 33}%)
+            <div className={`flex items-center justify-between ${categoryCounts.tablet === 0 ? 'text-slate-400' : ''}`}>
+              <span className={`flex items-center gap-1.5 font-medium ${categoryCounts.tablet > 0 ? 'text-slate-700' : ''}`}>
+                <span className={`w-2.5 h-2.5 rounded-full ${categoryCounts.tablet > 0 ? 'bg-[#34D399]' : 'bg-slate-300'}`} />
+                Tablet ({tabletPct}%)
               </span>
-              <span className="font-mono font-bold text-slate-900">{categoryCounts.tablet || 1}</span>
+              <span className={`font-mono ${categoryCounts.tablet > 0 ? 'font-bold text-slate-900' : ''}`}>{categoryCounts.tablet}</span>
             </div>
-            <div className="flex items-center justify-between text-slate-400">
-              <span className="flex items-center gap-1.5 font-medium">
-                <span className="w-2.5 h-2.5 rounded-full bg-slate-300" />
-                Laptop (0%)
+            <div className={`flex items-center justify-between ${categoryCounts.laptop === 0 ? 'text-slate-400' : ''}`}>
+              <span className={`flex items-center gap-1.5 font-medium ${categoryCounts.laptop > 0 ? 'text-slate-700' : ''}`}>
+                <span className={`w-2.5 h-2.5 rounded-full ${categoryCounts.laptop > 0 ? 'bg-blue-500' : 'bg-slate-300'}`} />
+                Laptop ({laptopPct}%)
               </span>
-              <span className="font-mono">0</span>
+              <span className={`font-mono ${categoryCounts.laptop > 0 ? 'font-bold text-slate-900' : ''}`}>{categoryCounts.laptop}</span>
             </div>
-            <div className="flex items-center justify-between text-slate-400">
-              <span className="flex items-center gap-1.5 font-medium">
-                <span className="w-2.5 h-2.5 rounded-full bg-slate-300" />
-                Smartwatch (0%)
+            <div className={`flex items-center justify-between ${categoryCounts.smartwatch === 0 ? 'text-slate-400' : ''}`}>
+              <span className={`flex items-center gap-1.5 font-medium ${categoryCounts.smartwatch > 0 ? 'text-slate-700' : ''}`}>
+                <span className={`w-2.5 h-2.5 rounded-full ${categoryCounts.smartwatch > 0 ? 'bg-amber-500' : 'bg-slate-300'}`} />
+                Smartwatch ({watchPct}%)
               </span>
-              <span className="font-mono">0</span>
+              <span className={`font-mono ${categoryCounts.smartwatch > 0 ? 'font-bold text-slate-900' : ''}`}>{categoryCounts.smartwatch}</span>
             </div>
           </div>
 
