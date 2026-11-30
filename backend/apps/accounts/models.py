@@ -83,3 +83,19 @@ class User(AbstractBaseUser, PermissionsMixin):
     def __str__(self):
         return f"{self.email} ({self.get_role_display()})"
 
+
+class OtpSession(models.Model):
+    """Database-backed OTP session shared across all Gunicorn worker processes."""
+    storage_key = models.CharField(max_length=255, unique=True, db_index=True)
+    otp = models.CharField(max_length=12)
+    channel = models.CharField(max_length=16, default='SMS')
+    purpose = models.CharField(max_length=32, default='AUTH')
+    phone = models.CharField(max_length=32, blank=True, default='')
+    email = models.CharField(max_length=255, blank=True, default='')
+    attempts = models.IntegerField(default=0)
+    expires_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"OTP({self.storage_key}, {self.channel})"
+

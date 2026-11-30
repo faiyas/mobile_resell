@@ -7,13 +7,9 @@ import secrets
 import threading
 from django.conf import settings
 from django.utils import timezone
-from .models import User
+from .models import User, OtpSession
 from .authentication import generate_jwt_token
 from apps.catalog.dev_smtp import send_ninzasms_otp, send_test_otp_email, get_dev_sms_public_status
-
-# Thread-safe in-memory cache for OTP sessions with auto-expiration
-_otp_lock = threading.Lock()
-_otp_store = {}
 
 
 def _clean_phone(raw: str) -> str:
@@ -95,10 +91,11 @@ def send_auth_otp(identifier: str, purpose: str = 'AUTH', force_channel: str = N
     otp_code = f"{secrets.randbelow(900000) + 100000}"
     expires_at = timezone.now() + datetime.timedelta(minutes=10)
 
-    # Store in memory session
-    storage_key = raw.lower()
-    with _otp_lock:
-        _otp_store[storage_key] = {
+    # Store in shared PostgreSQL session (safe across all Gunicorn workers)
+    storage_key = clean_phone if is_phone else raw.lower()
+    OtpSession.objects.update_or_create(
+        storage_key=storage_key,
+        defaults={
             'otp': otp_code,
             'expires_at': expires_at,
             'attempts': 0,
@@ -106,7 +103,8 @@ def send_auth_otp(identifier: str, purpose: str = 'AUTH', force_channel: str = N
             'purpose': purpose,
             'phone': clean_phone if is_phone else user_phone,
             'email': raw if is_email else user_email,
-        }
+        },
+    )
 
     # Dispatch logic
     if channel == 'SMS':
@@ -127,9 +125,7 @@ def send_auth_otp(identifier: str, purpose: str = 'AUTH', force_channel: str = N
             if user_email and _is_valid_email(user_email):
                 try:
                     send_test_otp_email(target_email=user_email, otp_code=otp_code)
-                    with _otp_lock:
-                        if storage_key in _otp_store:
-                            _otp_store[storage_key]['channel'] = 'EMAIL'
+                    OtpSession.objects.filter(storage_key=storage_key).update(channel='EMAIL')
                     return {
                         'success': True,
                         'channel': 'EMAIL',
@@ -180,38 +176,38 @@ def verify_auth_otp(identifier: str, submitted_otp: str, full_name: str = '') ->
     if not raw or not submitted:
         return {'success': False, 'detail': 'Identifier and 6-digit OTP are required.'}
 
-    storage_key = raw.lower()
+    clean_digits = _clean_phone(raw)
+    storage_key = clean_digits if len(clean_digits) == 10 else raw.lower()
     now = timezone.now()
 
-    with _otp_lock:
-        session = _otp_store.get(storage_key)
-        if not session:
-            # Also try phone variation if numeric
-            clean_digits = _clean_phone(raw)
-            if clean_digits in _otp_store:
-                session = _otp_store[clean_digits]
+    session = OtpSession.objects.filter(storage_key=storage_key).first()
+    if not session and len(clean_digits) == 10:
+        session = OtpSession.objects.filter(phone=clean_digits).order_by('-expires_at').first()
+    if not session and '@' in raw:
+        session = OtpSession.objects.filter(email__iexact=raw).order_by('-expires_at').first()
 
-        if not session:
-            return {'success': False, 'detail': 'No active OTP request found. Please request a new OTP.'}
+    if not session:
+        return {'success': False, 'detail': 'No active OTP request found. Please request a new OTP.'}
 
-        if now > session['expires_at']:
-            _otp_store.pop(storage_key, None)
-            return {'success': False, 'detail': 'OTP has expired. Please request a new one.'}
+    if now > session.expires_at:
+        session.delete()
+        return {'success': False, 'detail': 'OTP has expired. Please request a new one.'}
 
-        session['attempts'] += 1
-        if session['attempts'] > 5:
-            _otp_store.pop(storage_key, None)
-            return {'success': False, 'detail': 'Too many failed attempts. Please request a new OTP.'}
+    session.attempts += 1
+    if session.attempts > 5:
+        session.delete()
+        return {'success': False, 'detail': 'Too many failed attempts. Please request a new OTP.'}
 
-        expected = str(session['otp']).strip()
-        if not hmac.compare_digest(submitted, expected):
-            remaining = 5 - session['attempts']
-            return {'success': False, 'detail': f'Invalid verification code. {remaining} attempt(s) remaining.'}
+    expected = str(session.otp).strip()
+    if not hmac.compare_digest(submitted, expected):
+        session.save(update_fields=['attempts'])
+        remaining = 5 - session.attempts
+        return {'success': False, 'detail': f'Invalid verification code. {remaining} attempt(s) remaining.'}
 
-        # Successful verification! Consume OTP
-        _otp_store.pop(storage_key, None)
-        phone = session.get('phone') or (_clean_phone(raw) if len(_clean_phone(raw)) == 10 else '')
-        email = session.get('email') or (raw if _is_valid_email(raw) else '')
+    # Successful verification! Consume OTP
+    phone = session.phone or (clean_digits if len(clean_digits) == 10 else '')
+    email = session.email or (raw if _is_valid_email(raw) else '')
+    session.delete()
 
     # Find or Create User
     user = find_user_by_identifier(raw)

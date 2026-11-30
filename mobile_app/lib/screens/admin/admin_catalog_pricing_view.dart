@@ -382,6 +382,10 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
     final nameCtrl = TextEditingController(text: existing?.name ?? '');
     final yearCtrl = TextEditingController(text: (existing?.releaseYear ?? DateTime.now().year).toString());
     String? base64Img = existing?.imageBase64;
+    int? selectedSeriesId = existing?.seriesId;
+    List<SeriesModel> brandSeries = [];
+    bool loadingSeries = true;
+    bool seriesLoadTriggered = false;
     bool isSaving = false;
 
     showModalBottomSheet(
@@ -389,17 +393,66 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setM) => Padding(
-          padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom, left: 20, right: 20, top: 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(10)))),
-              const SizedBox(height: 14),
-              Text(existing == null ? 'Add Model for ${_selectedBrand!.name}' : 'Edit Model: ${existing.name}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
-              const SizedBox(height: 16),
-              const Text('Model Name', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+        builder: (ctx, setM) {
+          if (!seriesLoadTriggered) {
+            seriesLoadTriggered = true;
+            _api.getSeries(brandId: _selectedBrand!.id, forceRefresh: true).then((list) {
+              if (ctx.mounted) {
+                setM(() {
+                  brandSeries = list;
+                  loadingSeries = false;
+                });
+              }
+            }).catchError((_) {
+              if (ctx.mounted) setM(() => loadingSeries = false);
+            });
+          }
+          final effectiveSeriesValue =
+              brandSeries.any((s) => s.id == selectedSeriesId) ? selectedSeriesId : null;
+
+          return Padding(
+            padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom, left: 20, right: 20, top: 20),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(10)))),
+                  const SizedBox(height: 14),
+                  Text(existing == null ? 'Add Model for ${_selectedBrand!.name}' : 'Edit Model: ${existing.name}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+                  const SizedBox(height: 16),
+                  const Text('Brand Series (Optional)', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                  const SizedBox(height: 6),
+                  DropdownButtonFormField<int?>(
+                    initialValue: effectiveSeriesValue,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor: Colors.grey.shade100,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                      suffixIcon: loadingSeries
+                          ? const Padding(
+                              padding: EdgeInsets.all(12),
+                              child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                            )
+                          : null,
+                    ),
+                    items: [
+                      const DropdownMenuItem<int?>(
+                        value: null,
+                        child: Text('No Series Grouping', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                      ),
+                      ...brandSeries.map(
+                        (s) => DropdownMenuItem<int?>(
+                          value: s.id,
+                          child: Text(s.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                        ),
+                      ),
+                    ],
+                    onChanged: (val) => setM(() => selectedSeriesId = val),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text('Model Name', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
               const SizedBox(height: 6),
               TextField(
                 controller: nameCtrl,
@@ -477,12 +530,14 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
                               await _api.createPhoneModel({
                                 'name': name,
                                 'brand': _selectedBrand!.id,
+                                'series': selectedSeriesId,
                                 'release_year': yr,
                                 if (base64Img != null) 'image_base64': base64Img,
                               });
                             } else {
                               await _api.updatePhoneModel(existing.id, {
                                 'name': name,
+                                'series': selectedSeriesId,
                                 'release_year': yr,
                                 if (base64Img != null) 'image_base64': base64Img,
                               });
@@ -502,7 +557,9 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
               const SizedBox(height: 20),
             ],
           ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }

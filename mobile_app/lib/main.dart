@@ -119,7 +119,7 @@ class _RecellAppState extends State<RecellApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       navigatorKey: RecellApp.navigatorKey,
-      title: 'Dolly',
+      title: 'ZUNO',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.theme,
       home: const SplashScreen(),
