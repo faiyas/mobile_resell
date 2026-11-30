@@ -45,6 +45,20 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
   const [loadingBillCode, setLoadingBillCode] = useState(null);
   const [sharingWaCode, setSharingWaCode] = useState(null);
   const [loadingVoucherCode, setLoadingVoucherCode] = useState(null);
+  const [billingEnabled, setBillingEnabled] = useState(true);
+
+  useEffect(() => {
+    api.getSystemSettings().then((res) => {
+      setBillingEnabled(res?.billing_enabled !== false);
+    }).catch(() => {});
+    const onBillingToggled = (e) => {
+      const enabled = e?.detail?.enabled !== false;
+      setBillingEnabled(enabled);
+      if (!enabled) setReceiptData(null);
+    };
+    window.addEventListener('zuno:billing-toggled', onBillingToggled);
+    return () => window.removeEventListener('zuno:billing-toggled', onBillingToggled);
+  }, []);
 
   // Modals
   const [payoutSale, setPayoutSale] = useState(null);
@@ -869,7 +883,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                           Payout
                         </button>
                       )}
-                      {s.status === 'PAYMENT_COMPLETED' && (
+                      {billingEnabled && s.status === 'PAYMENT_COMPLETED' && (
                         <div className="flex items-center gap-1">
                           <button
                             onClick={async () => {
@@ -1013,50 +1027,54 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                     <td className="py-3.5 px-3 font-mono font-bold text-slate-800">{p.utr_number}</td>
                     <td className="py-3.5 px-3 text-slate-500">{new Date(p.paid_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })} IST</td>
                     <td className="py-3.5 px-3 text-right">
-                      <div className="flex items-center justify-end gap-1.5 flex-wrap">
-                        <button
-                          disabled={loadingVoucherCode === p.sale_code}
-                          onClick={async () => {
-                            try {
-                              setLoadingVoucherCode(p.sale_code);
-                              const rec = await api.getPaymentReceipt(p.sale_code);
-                              setReceiptData(rec);
-                            } catch (e) {
-                              alert(e.message || 'Unable to open voucher');
-                            } finally {
-                              setLoadingVoucherCode(null);
-                            }
-                          }}
-                          className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-bold transition inline-flex items-center gap-1 active:scale-95 disabled:opacity-50"
-                          title="View Handover Voucher"
-                        >
-                          {loadingVoucherCode === p.sale_code ? (
-                            <><RefreshCw className="w-3 h-3 animate-spin text-slate-500" /> Opening...</>
-                          ) : (
-                            <><Eye className="w-3 h-3 text-slate-500" /> Voucher</>
-                          )}
-                        </button>
-                        <button
-                          disabled={loadingBillCode === p.sale_code}
-                          onClick={async () => {
-                            try {
-                              setLoadingBillCode(p.sale_code);
-                              await api.downloadInvoicePdf(p.sale_code);
-                            } catch (_) {
-                            } finally {
-                              setLoadingBillCode(null);
-                            }
-                          }}
-                          className="px-2.5 py-1 bg-[#65A30D] hover:bg-[#4d7c0f] text-white rounded-lg text-[11px] font-bold transition inline-flex items-center gap-1 shadow-sm active:scale-95 disabled:opacity-50"
-                          title="Download Official Tax Invoice PDF"
-                        >
-                          {loadingBillCode === p.sale_code ? (
-                            <><RefreshCw className="w-3 h-3 animate-spin text-white" /> Downloading...</>
-                          ) : (
-                            <><Download className="w-3 h-3" /> Download Bill</>
-                          )}
-                        </button>
-                      </div>
+                      {billingEnabled ? (
+                        <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                          <button
+                            disabled={loadingVoucherCode === p.sale_code}
+                            onClick={async () => {
+                              try {
+                                setLoadingVoucherCode(p.sale_code);
+                                const rec = await api.getPaymentReceipt(p.sale_code);
+                                setReceiptData(rec);
+                              } catch (e) {
+                                alert(e.message || 'Unable to open voucher');
+                              } finally {
+                                setLoadingVoucherCode(null);
+                              }
+                            }}
+                            className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-bold transition inline-flex items-center gap-1 active:scale-95 disabled:opacity-50"
+                            title="View Handover Voucher"
+                          >
+                            {loadingVoucherCode === p.sale_code ? (
+                              <><RefreshCw className="w-3 h-3 animate-spin text-slate-500" /> Opening...</>
+                            ) : (
+                              <><Eye className="w-3 h-3 text-slate-500" /> Voucher</>
+                            )}
+                          </button>
+                          <button
+                            disabled={loadingBillCode === p.sale_code}
+                            onClick={async () => {
+                              try {
+                                setLoadingBillCode(p.sale_code);
+                                await api.downloadInvoicePdf(p.sale_code);
+                              } catch (_) {
+                              } finally {
+                                setLoadingBillCode(null);
+                              }
+                            }}
+                            className="px-2.5 py-1 bg-[#65A30D] hover:bg-[#4d7c0f] text-white rounded-lg text-[11px] font-bold transition inline-flex items-center gap-1 shadow-sm active:scale-95 disabled:opacity-50"
+                            title="Download Official Tax Invoice PDF"
+                          >
+                            {loadingBillCode === p.sale_code ? (
+                              <><RefreshCw className="w-3 h-3 animate-spin text-white" /> Downloading...</>
+                            ) : (
+                              <><Download className="w-3 h-3" /> Download Bill</>
+                            )}
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-[10px] font-semibold text-slate-400">Billing disabled</span>
+                      )}
                     </td>
                   </tr>
                 ))}

@@ -113,6 +113,7 @@ class AppNotificationService extends ChangeNotifier {
       debugPrint('Error loading notifications: $e');
     }
 
+    await ApiService.loadCachedBillingEnabled();
     await _initLocalNotifications();
     _initialized = true;
     _startPeriodicSync();
@@ -345,6 +346,9 @@ class AppNotificationService extends ChangeNotifier {
       final dismissedList = prefs.getStringList('dolly_dismissed_notif_ids_v1') ?? [];
       final dismissedSet = dismissedList.toSet();
       final res = await ApiService().getNotifications();
+      if (res.containsKey('billing_enabled')) {
+        await ApiService.setBillingEnabled(res['billing_enabled'] != false);
+      }
       final remoteEnabled = res['notifications_enabled'] != false;
       if (!remoteEnabled) {
         if (_notificationsEnabled || _notifications.isNotEmpty) {

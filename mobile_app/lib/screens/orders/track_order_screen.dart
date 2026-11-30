@@ -1022,38 +1022,44 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
             ),
           ],
           const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0E3255),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                elevation: 0,
-              ),
-              icon: _loadingBill
-                  ? const SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                    )
-                  : const Icon(Icons.download_rounded, size: 16),
-              label: Text(
-                _loadingBill ? 'Downloading...' : 'Download Bill',
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-              ),
-              onPressed: _loadingBill
-                  ? null
-                  : () async {
-                      setState(() => _loadingBill = true);
-                      try {
-                        await NativeBillViewerModal.downloadBillPdf(context, order.saleCode);
-                      } finally {
-                        if (mounted) setState(() => _loadingBill = false);
-                      }
-                    },
-            ),
+          ValueListenableBuilder<bool>(
+            valueListenable: ApiService.billingEnabledNotifier,
+            builder: (context, billingEnabled, _) {
+              if (!billingEnabled) return const SizedBox.shrink();
+              return SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF0E3255),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    elevation: 0,
+                  ),
+                  icon: _loadingBill
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        )
+                      : const Icon(Icons.download_rounded, size: 16),
+                  label: Text(
+                    _loadingBill ? 'Downloading...' : 'Download Bill',
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                  ),
+                  onPressed: _loadingBill
+                      ? null
+                      : () async {
+                          setState(() => _loadingBill = true);
+                          try {
+                            await NativeBillViewerModal.downloadBillPdf(context, order.saleCode);
+                          } finally {
+                            if (mounted) setState(() => _loadingBill = false);
+                          }
+                        },
+                ),
+              );
+            },
           ),
         ],
       ),

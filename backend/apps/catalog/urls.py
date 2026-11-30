@@ -9,7 +9,8 @@ from .views import (
     catalog_bulk_delete_view, catalog_sync_bundle_view,
     catalog_stats_view, catalog_versions_view,
     dev_smtp_unlock_view, dev_smtp_save_view, dev_smtp_test_view,
-    dev_sms_save_view, dev_sms_test_view, dev_notifications_toggle_view
+    dev_sms_save_view, dev_sms_test_view, dev_notifications_toggle_view,
+    dev_billing_toggle_view
 )
 
 urlpatterns = [
@@ -55,4 +56,5 @@ urlpatterns = [
     path('dev-sms/save/', dev_sms_save_view, name='catalog-dev-sms-save'),
     path('dev-sms/test/', dev_sms_test_view, name='catalog-dev-sms-test'),
     path('dev-notifications/toggle/', dev_notifications_toggle_view, name='catalog-dev-notifications-toggle'),
+    path('dev-billing/toggle/', dev_billing_toggle_view, name='catalog-dev-billing-toggle'),
 ]

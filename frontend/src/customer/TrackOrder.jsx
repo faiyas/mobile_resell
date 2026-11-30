@@ -20,6 +20,20 @@ export default function TrackOrder({ initialSaleCode, currentUser }) {
   // Receipt modal state
   const [receiptData, setReceiptData] = useState(null);
   const [loadingReceipt, setLoadingReceipt] = useState(false);
+  const [billingEnabled, setBillingEnabled] = useState(true);
+
+  useEffect(() => {
+    api.getSystemSettings().then((res) => {
+      setBillingEnabled(res?.billing_enabled !== false);
+    }).catch(() => {});
+    const onBillingToggled = (e) => {
+      const enabled = e?.detail?.enabled !== false;
+      setBillingEnabled(enabled);
+      if (!enabled) setReceiptData(null);
+    };
+    window.addEventListener('zuno:billing-toggled', onBillingToggled);
+    return () => window.removeEventListener('zuno:billing-toggled', onBillingToggled);
+  }, []);
 
   // Zoom lightbox state
   const [zoomViewer, setZoomViewer] = useState(null);
@@ -424,14 +438,14 @@ export default function TrackOrder({ initialSaleCode, currentUser }) {
                     Cancel Order
                   </button>
                 )}
-                {selectedSale.status === 'PAYMENT_COMPLETED' && (
+                {billingEnabled && selectedSale.status === 'PAYMENT_COMPLETED' && (
                   <button
                     onClick={() => handleViewReceipt(selectedSale.sale_code)}
                     disabled={loadingReceipt}
                     className="px-4 py-2 rounded-xl text-xs font-bold bg-[#65A30D] hover:bg-[#111315] text-white shadow transition flex items-center gap-1.5"
                   >
                     <FileText className="w-3.5 h-3.5" />
-                    {loadingReceipt ? 'Loading...' : 'Download Invoice'}
+                    {loadingReceipt ? 'Loading...' : 'Download Bill'}
                   </button>
                 )}
               </div>

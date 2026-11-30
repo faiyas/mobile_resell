@@ -54,6 +54,8 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
   bool _devEmailOtpTesting = false;
   bool _notificationsEnabled = true;
   bool _notifToggling = false;
+  bool _billingEnabled = true;
+  bool _billingToggling = false;
 
   Map<String, dynamic> _loadedSettings = {};
 
@@ -678,6 +680,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                                   _devSmsPhoneCtrl.text = sms['default_test_phone']?.toString() ?? _devSmsPhoneCtrl.text;
                                   _devSmsApiKeyCtrl.clear();
                                   _notificationsEnabled = res['notifications_enabled'] != false;
+                                  _billingEnabled = res['billing_enabled'] != false;
 
                                   _devLoading = false;
                                 });
@@ -1058,6 +1061,46 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                             }
                           } finally {
                             if (mounted) setState(() => _notifToggling = false);
+                          }
+                        },
+                ),
+                const Divider(),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  activeThumbColor: AppTheme.primaryGreen,
+                  title: const Text(
+                    'Enable Billing & Invoices Across App & Web',
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: AppTheme.textPrimary),
+                  ),
+                  subtitle: const Text(
+                    'Master switch for Customer & Admin bill downloads, vouchers, and automated invoice emails.',
+                    style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+                  ),
+                  value: _billingEnabled,
+                  onChanged: _billingToggling
+                      ? null
+                      : (val) async {
+                          setState(() => _billingToggling = true);
+                          try {
+                            final res = await _api.toggleDevBilling({
+                              'pin': _devUnlockedPin,
+                              'billing_enabled': val,
+                            });
+                            if (!mounted) return;
+                            final nextEnabled = res['billing_enabled'] != false;
+                            setState(() {
+                              _billingEnabled = nextEnabled;
+                            });
+                            await ApiService.setBillingEnabled(nextEnabled);
+                            if (mounted) {
+                              AppToast.show(context, res['message']?.toString() ?? 'Billing setting updated', backgroundColor: AppTheme.darkGreen);
+                            }
+                          } catch (e) {
+                            if (mounted) {
+                              AppToast.show(context, e.toString().replaceFirst('Exception: ', ''), backgroundColor: Colors.red);
+                            }
+                          } finally {
+                            if (mounted) setState(() => _billingToggling = false);
                           }
                         },
                 ),

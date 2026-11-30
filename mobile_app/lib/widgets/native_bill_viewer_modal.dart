@@ -10,6 +10,10 @@ import '../utils/app_toast.dart';
 
 class NativeBillViewerModal {
   static void show(BuildContext context, SaleOrderModel order) {
+    if (!ApiService.billingEnabledNotifier.value) {
+      AppToast.error(context, 'Billing feature is currently disabled by administrator.');
+      return;
+    }
     final price = order.finalPrice ?? order.estimatedPrice;
     final rawUtr = order.payment?.utrNumber ?? '';
     final isCash = order.beneficiaryType == 'CASH' ||
@@ -283,6 +287,12 @@ class NativeBillViewerModal {
   /// Securely downloads the authenticated customer/admin PDF bill directly to device storage.
   /// Shows progress with Cancel, saved location with Open button, or "Download cancelled".
   static Future<void> downloadBillPdf(BuildContext context, String saleCode) async {
+    if (!ApiService.billingEnabledNotifier.value) {
+      if (context.mounted) {
+        AppToast.error(context, 'Billing feature is currently disabled by administrator.');
+      }
+      return;
+    }
     final client = http.Client();
     bool cancelled = false;
     final fileName = 'ZUNO_Bill_$saleCode.pdf';

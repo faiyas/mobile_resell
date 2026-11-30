@@ -11,6 +11,24 @@ class ApiService {
   ApiService._internal();
 
   static final ValueNotifier<String?> serverUnavailableNotifier = ValueNotifier<String?>(null);
+  static final ValueNotifier<bool> billingEnabledNotifier = ValueNotifier<bool>(true);
+
+  static Future<void> setBillingEnabled(bool enabled) async {
+    if (billingEnabledNotifier.value != enabled) {
+      billingEnabledNotifier.value = enabled;
+    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('dolly_billing_enabled_v1', enabled);
+    } catch (_) {}
+  }
+
+  static Future<void> loadCachedBillingEnabled() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      billingEnabledNotifier.value = prefs.getBool('dolly_billing_enabled_v1') ?? true;
+    } catch (_) {}
+  }
 
   /// User-friendly error message transformer
   static String formatErrorMessage(dynamic error) {
@@ -518,8 +536,13 @@ class ApiService {
       final res = await http.get(url, headers: _headers);
       if (res.statusCode == 200) {
         final decoded = jsonDecode(res.body);
-        if (decoded is Map<String, dynamic>) return decoded;
-        if (decoded is Map) return Map<String, dynamic>.from(decoded);
+        if (decoded is Map) {
+          final map = Map<String, dynamic>.from(decoded);
+          if (map.containsKey('billing_enabled')) {
+            setBillingEnabled(map['billing_enabled'] != false);
+          }
+          return map;
+        }
       }
     } catch (_) {}
     return {};
@@ -611,6 +634,18 @@ class ApiService {
     final decoded = jsonDecode(res.body);
     if (res.statusCode == 200) return Map<String, dynamic>.from(decoded);
     throw Exception(decoded['detail'] ?? 'Failed to toggle notifications');
+  }
+
+  Future<Map<String, dynamic>> toggleDevBilling(Map<String, dynamic> data) async {
+    final url = Uri.parse('${ApiConfig.baseUrl}/catalog/dev-billing/toggle/');
+    final res = await http.post(
+      url,
+      headers: _headers,
+      body: jsonEncode(data),
+    );
+    final decoded = jsonDecode(res.body);
+    if (res.statusCode == 200) return Map<String, dynamic>.from(decoded);
+    throw Exception(decoded['detail'] ?? 'Failed to toggle billing');
   }
 
   // ================= 3. CATALOG & DEVICES =================

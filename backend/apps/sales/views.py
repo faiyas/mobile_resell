@@ -390,33 +390,38 @@ def mark_device_collected_view(request, pk):
             sale.admin_notes = (sale.admin_notes + '\n' + audit).strip() if sale.admin_notes else audit
             sale.save()
 
-            # Trigger Automated Email Receipt (if customer has email)
-            try:
-                from apps.payments.invoice_generator import dispatch_receipt_email
-                dispatch_receipt_email(sale.sale_code)
-            except Exception:
-                pass
+            # Trigger Automated Email Receipt (async after transaction commits, if billing enabled)
+            from apps.catalog.dev_smtp import is_billing_enabled
+            billing_on = is_billing_enabled()
+            if billing_on:
+                from apps.payments.invoice_generator import dispatch_receipt_email_async
+                transaction.on_commit(lambda code=sale.sale_code: dispatch_receipt_email_async(code))
 
-            # Trigger Cash Payout Milestone Notification (Admin WhatsApp Action only)
-            create_system_notification(
-                title=f"Cash Handover Done: Send WhatsApp Bill for #{sale.sale_code}",
-                message=f"Cash payment of ₹{final_amt} completed for {sale.customer_name}. Tap to dispatch WhatsApp receipt.",
-                category='PAYOUTS',
-                recipient=None,
-                target_audience='ADMINS',
-                related_order=sale,
-                redirect_route=f"/admin/receipt-wa?code={sale.sale_code}",
-                action_type='SEND_WHATSAPP'
-            )
+            # Trigger Cash Payout Milestone Notification
+            if billing_on:
+                create_system_notification(
+                    title=f"Cash Handover Done: Send WhatsApp Bill for #{sale.sale_code}",
+                    message=f"Cash payment of ₹{final_amt} completed for {sale.customer_name}. Tap to download bill.",
+                    category='PAYOUTS',
+                    recipient=None,
+                    target_audience='ADMINS',
+                    related_order=sale,
+                    redirect_route=f"/admin/receipt-wa?code={sale.sale_code}",
+                    action_type='SEND_WHATSAPP'
+                )
             create_system_notification(
                 title=f"Cash Handover Verified: ₹{final_amt} Paid",
-                message=f"Cash payment of ₹{final_amt} verified & paid by field agent {agent_name} for order #{sale.sale_code}. Tap to view your bill.",
+                message=(
+                    f"Cash payment of ₹{final_amt} verified & paid by field agent {agent_name} for order #{sale.sale_code}. Tap to download your bill."
+                    if billing_on
+                    else f"Cash payment of ₹{final_amt} verified & paid by field agent {agent_name} for order #{sale.sale_code}."
+                ),
                 category='PAYOUTS',
                 recipient=sale.customer,
                 target_audience='ORDER',
                 related_order=sale,
                 redirect_route=f"/track?code={sale.sale_code}",
-                action_type='VIEW_BILL'
+                action_type='VIEW_BILL' if billing_on else 'VIEW_ORDER'
             )
 
         return Response({
@@ -853,10 +858,11 @@ def _is_notif_read_for_user(notif, user):
 def notifications_list_view(request):
     """Get active notifications for current user/audience or send a new notification (Admin)"""
     if request.method == 'GET':
-        from apps.catalog.dev_smtp import is_notifications_enabled
+        from apps.catalog.dev_smtp import is_notifications_enabled, is_billing_enabled
         user = request.user if request.user.is_authenticated else None
         phone = request.GET.get('phone', '').strip()
         enabled = is_notifications_enabled()
+        billing_enabled = is_billing_enabled()
 
         active_notifs = _get_visible_notifications(user, phone) if enabled else []
         unread_count = sum(1 for n in active_notifs if not _is_notif_read_for_user(n, user))
@@ -864,6 +870,7 @@ def notifications_list_view(request):
 
         return Response({
             'notifications_enabled': enabled,
+            'billing_enabled': billing_enabled,
             'unread_count': unread_count,
             'results': UserNotificationSerializer(notifs, many=True, context={'request': request}).data
         })

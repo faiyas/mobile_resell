@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../config/theme.dart';
+import '../services/api_service.dart';
 import '../services/app_notification_service.dart';
 import '../screens/orders/track_order_screen.dart';
 import '../utils/direct_whatsapp_service.dart';
@@ -285,6 +286,14 @@ class _NotificationCenterSheetState extends State<NotificationCenterSheet> {
         if (match != null) saleCode = match.group(1);
       }
       if (saleCode != null && saleCode.isNotEmpty && context.mounted) {
+        if (!ApiService.billingEnabledNotifier.value) {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => TrackOrderScreen(initialSaleCode: saleCode),
+            ),
+          );
+          return;
+        }
         await NativeBillViewerModal.downloadBillPdf(context, saleCode);
         return;
       }
@@ -439,7 +448,7 @@ class _NotificationCenterSheetState extends State<NotificationCenterSheet> {
                             ],
                           ),
                         )
-                      else if (item.actionType == 'VIEW_BILL')
+                      else if (item.actionType == 'VIEW_BILL' && ApiService.billingEnabledNotifier.value)
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(

@@ -10,6 +10,7 @@ export default function NotificationCenterModal({ isOpen, onClose, onSelectOrder
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const [billingEnabled, setBillingEnabled] = useState(true);
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('ALL'); // 'ALL' | 'ORDERS' | 'PAYOUTS' | 'SYSTEM'
 
@@ -23,6 +24,7 @@ export default function NotificationCenterModal({ isOpen, onClose, onSelectOrder
     setLoading(true);
     try {
       const res = await api.getNotifications(currentUser?.phone || '');
+      setBillingEnabled(res?.billing_enabled !== false);
       if (res && res.notifications_enabled === false) {
         setNotificationsEnabled(false);
         setNotifications([]);
@@ -228,7 +230,7 @@ export default function NotificationCenterModal({ isOpen, onClose, onSelectOrder
                     </p>
 
                     {/* Quick 1-Click Secure Bill Download */}
-                    {orderCode && (item.action_type === 'SEND_WHATSAPP' || item.action_type === 'VIEW_BILL' || item.category === 'PAYOUTS') && (
+                    {billingEnabled && orderCode && (item.action_type === 'SEND_WHATSAPP' || item.action_type === 'VIEW_BILL' || item.category === 'PAYOUTS') && (
                       <div className="mt-2 flex items-center gap-2">
                         <button
                           type="button"

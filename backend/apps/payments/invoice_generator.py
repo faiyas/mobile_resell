@@ -145,7 +145,7 @@ def get_invoice_context(sale_code):
         'has_gst': has_gst,
         'customer_name': (sale.customer_name or 'Valued Customer').strip(),
         'customer_phone': (sale.customer_phone or '-').strip(),
-        'customer_email': (sale.customer_email or '').strip(),
+        'customer_email': (sale.customer_email or (getattr(sale.customer, 'email', '') if sale.customer_id else '') or '').strip(),
         'payment_mode': pay_mode,
         'utr_number': utr_no,
         'device_desc': dev_desc,
@@ -803,9 +803,13 @@ def generate_invoice_pdf_bytes(sale_code, ctx=None):
 
 
 def dispatch_receipt_email(sale_code):
-    """Emails the dynamic invoice to the customer if customer_email is available."""
+    """Emails the dynamic invoice to the customer if billing is enabled & customer_email is available."""
+    import logging
+    logger = logging.getLogger(__name__)
     try:
-        from apps.catalog.dev_smtp import build_smtp_connection
+        from apps.catalog.dev_smtp import build_smtp_connection, is_billing_enabled
+        if not is_billing_enabled():
+            return {'success': False, 'detail': 'Billing is disabled by administrator.'}
         from django.core.mail import EmailMultiAlternatives
         ctx = get_invoice_context(sale_code)
         target = ctx.get('customer_email')
@@ -839,12 +843,20 @@ Customer Helpline: {ctx['helpline']}
             pdf_bytes = generate_invoice_pdf_bytes(sale_code)
             msg.attach(f"ZUNO_Bill_{ctx['sale_code']}.pdf", pdf_bytes, 'application/pdf')
         except Exception:
-            pass
+            logger.exception("Failed to attach PDF invoice for %s", sale_code)
 
-        msg.send(fail_silently=True)
+        msg.send(fail_silently=False)
         return {'success': True, 'email': target}
     except Exception as e:
+        logger.exception("Automated payout email failed for %s", sale_code)
         return {'success': False, 'detail': str(e)}
+
+
+def dispatch_receipt_email_async(sale_code):
+    """Runs dispatch_receipt_email in a background daemon thread so payout responses stay fast."""
+    import threading
+    t = threading.Thread(target=dispatch_receipt_email, args=(sale_code,), daemon=True)
+    t.start()
 
 
 def generate_whatsapp_receipt_data(sale_code):

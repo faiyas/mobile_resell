@@ -123,25 +123,29 @@ def record_payout_view(request):
             sale.final_price = data['amount']
         sale.save()
 
-        # Automated Email Delivery (if customer has email)
-        try:
-            from .invoice_generator import dispatch_receipt_email
-            dispatch_receipt_email(sale.sale_code)
-        except Exception:
-            pass
+        # Automated Email Delivery (async after transaction commits, if billing enabled)
+        from apps.catalog.dev_smtp import is_billing_enabled
+        billing_on = is_billing_enabled()
+        if billing_on:
+            from .invoice_generator import dispatch_receipt_email_async
+            transaction.on_commit(lambda code=sale.sale_code: dispatch_receipt_email_async(code))
 
-        # 1. Trigger Customer Notification: Payment Received (View Bill)
+        # 1. Trigger Customer Notification: Payment Received
         try:
             from apps.sales.views import create_system_notification
             create_system_notification(
                 title=f"Payment Received: ₹{data['amount']} Paid",
-                message=f"₹{data['amount']} payout completed for your device #{sale.sale_code}. Tap to view your official bill.",
+                message=(
+                    f"₹{data['amount']} payout completed for your device #{sale.sale_code}. Tap to download your official bill."
+                    if billing_on
+                    else f"₹{data['amount']} payout completed for your device #{sale.sale_code}."
+                ),
                 category='PAYOUTS',
                 recipient=sale.customer,
                 target_audience='ORDER',
                 related_order=sale,
                 redirect_route=f"/track?code={sale.sale_code}",
-                action_type='VIEW_BILL'
+                action_type='VIEW_BILL' if billing_on else 'VIEW_ORDER'
             )
         except Exception:
             pass
@@ -245,6 +249,9 @@ def payments_list_view(request):
 @permission_classes([IsAuthenticated])
 def payment_receipt_view(request, sale_code):
     """Authenticated receipt endpoint for viewing and printing payment voucher"""
+    from apps.catalog.dev_smtp import is_billing_enabled
+    if not is_billing_enabled():
+        return Response({'detail': 'Billing feature is currently disabled by administrator.'}, status=status.HTTP_403_FORBIDDEN)
     sale = get_object_or_404(PhoneSale, sale_code=sale_code)
     user = request.user
     is_privileged = getattr(user, 'is_admin_role', False) or getattr(user, 'is_agent_role', False)
@@ -309,11 +316,15 @@ from django.conf import settings
 def _verify_invoice_access(request, sale_code):
     """
     Cryptographic & ownership verification to prevent scraping and cross-customer access:
+    0. Global billing toggle check.
     1. Authorized Admin/Agent/Staff JWT/Session check.
     2. Authenticated Customer ownership check (sale.customer_id, phone, or email).
     3. Valid HMAC-SHA256 ephemeral token check (?token=...&expires=...).
     Returns True if allowed, False otherwise.
     """
+    from apps.catalog.dev_smtp import is_billing_enabled
+    if not is_billing_enabled():
+        return False
     user = getattr(request, 'user', None)
     if user and user.is_authenticated:
         if (
@@ -459,6 +470,9 @@ def receipt_html_view(request, sale_code):
 @permission_classes([IsAuthenticated])
 def whatsapp_receipt_api_view(request, sale_code):
     """Admin-only endpoint to generate the formatted WhatsApp redirect message & live bill link"""
+    from apps.catalog.dev_smtp import is_billing_enabled
+    if not is_billing_enabled():
+        return Response({'detail': 'Billing feature is currently disabled by administrator.'}, status=status.HTTP_403_FORBIDDEN)
     user = request.user
     if not (getattr(user, 'is_admin_role', False) or getattr(user, 'is_agent_role', False) or user.is_staff):
         return Response({'detail': 'Only authorized administrators can generate WhatsApp receipts.'}, status=status.HTTP_403_FORBIDDEN)

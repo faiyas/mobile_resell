@@ -26,6 +26,8 @@ export default function SystemSettingsView({ mode = 'settings' }) {
   const [emailOtpTesting, setEmailOtpTesting] = useState(false);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [notifToggling, setNotifToggling] = useState(false);
+  const [billingEnabled, setBillingEnabled] = useState(true);
+  const [billingToggling, setBillingToggling] = useState(false);
   const [devMsg, setDevMsg] = useState({ type: '', text: '' });
   const [devForm, setDevForm] = useState({
     sender_email: '',
@@ -69,6 +71,7 @@ export default function SystemSettingsView({ mode = 'settings' }) {
         api_key: '',
       }));
       setNotificationsEnabled(res.notifications_enabled !== false);
+      setBillingEnabled(res.billing_enabled !== false);
       setDevUnlocked(true);
     } catch (err) {
       setDevMsg({ type: 'error', text: err.message || 'Invalid Developer PIN' });
@@ -135,6 +138,29 @@ export default function SystemSettingsView({ mode = 'settings' }) {
       setDevMsg({ type: 'error', text: err.message || 'Failed to toggle notifications.' });
     } finally {
       setNotifToggling(false);
+    }
+  };
+
+  const handleToggleBilling = async () => {
+    const nextVal = !billingEnabled;
+    setBillingToggling(true);
+    setDevMsg({ type: '', text: '' });
+    try {
+      const res = await api.toggleDevBilling({
+        pin: devPin,
+        billing_enabled: nextVal,
+      });
+      const nextEnabled = res.billing_enabled !== false;
+      setBillingEnabled(nextEnabled);
+      window.dispatchEvent(new CustomEvent('zuno:billing-toggled', { detail: { enabled: nextEnabled } }));
+      setDevMsg({
+        type: 'success',
+        text: res.message || `Billing & Invoices ${nextVal ? 'enabled' : 'disabled'} across App & Web.`,
+      });
+    } catch (err) {
+      setDevMsg({ type: 'error', text: err.message || 'Failed to toggle billing.' });
+    } finally {
+      setBillingToggling(false);
     }
   };
 
@@ -832,6 +858,35 @@ export default function SystemSettingsView({ mode = 'settings' }) {
                 <span
                   className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ${
                     notificationsEnabled ? 'translate-x-5' : 'translate-x-0'
+                  }`}
+                />
+              </button>
+            </div>
+
+            {/* Global Billing & Invoices Master Toggle across App & Web */}
+            <div className="pt-4 mt-4 border-t border-slate-200 flex items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900">
+                  <IndianRupee className="w-4 h-4 text-[#65A30D]" />
+                  <span>Enable Billing &amp; Invoices Across App &amp; Web</span>
+                </div>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Master switch for Customer &amp; Admin bill downloads, handover vouchers, and automated invoice emails.
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={billingEnabled}
+                disabled={billingToggling}
+                onClick={handleToggleBilling}
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none disabled:opacity-50 ${
+                  billingEnabled ? 'bg-[#65A30D]' : 'bg-slate-300'
+                }`}
+              >
+                <span
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ${
+                    billingEnabled ? 'translate-x-5' : 'translate-x-0'
                   }`}
                 />
               </button>

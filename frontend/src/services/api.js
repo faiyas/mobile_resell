@@ -187,6 +187,7 @@ export const api = {
   saveDevSms: (data) => request('/catalog/dev-sms/save/', { method: 'POST', body: JSON.stringify(data) }),
   testDevSms: (data) => request('/catalog/dev-sms/test/', { method: 'POST', body: JSON.stringify(data) }),
   toggleDevNotifications: (data) => request('/catalog/dev-notifications/toggle/', { method: 'POST', body: JSON.stringify(data) }),
+  toggleDevBilling: (data) => request('/catalog/dev-billing/toggle/', { method: 'POST', body: JSON.stringify(data) }),
 
   getVariants: (modelId, all = false, brandId = null, seriesId = null) => 
     request(`/catalog/variants/?${modelId ? `model=${modelId}&` : ''}${brandId ? `brand=${brandId}&` : ''}${seriesId ? `series=${seriesId}&` : ''}all=${all}`).then(res => (res && Array.isArray(res.results)) ? res.results : res),

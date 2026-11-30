@@ -491,7 +491,11 @@ def system_settings_view(request):
                 }
             }
         )
-        return Response(section.data_json or {})
+        from .dev_smtp import is_notifications_enabled, is_billing_enabled
+        payload = dict(section.data_json or {})
+        payload['notifications_enabled'] = is_notifications_enabled()
+        payload['billing_enabled'] = is_billing_enabled()
+        return Response(payload)
 
     if not is_admin_user(request.user):
         return Response({'detail': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
@@ -868,6 +872,24 @@ def dev_notifications_toggle_view(request):
     return Response({
         'message': f'Notifications {state_label} across App & Web.',
         'notifications_enabled': saved,
+    })
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def dev_billing_toggle_view(request):
+    if not is_admin_user(request.user):
+        return Response({'detail': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+    from .dev_smtp import verify_dev_pin, save_billing_enabled
+    data = request.data if isinstance(request.data, dict) else {}
+    if not verify_dev_pin(data.get('pin', '')):
+        return Response({'detail': 'Invalid Developer PIN.'}, status=status.HTTP_403_FORBIDDEN)
+    enabled = bool(data.get('billing_enabled', True))
+    saved = save_billing_enabled(enabled)
+    state_label = 'enabled' if saved else 'disabled'
+    return Response({
+        'message': f'Billing & Invoices {state_label} across App & Web.',
+        'billing_enabled': saved,
     })
 
 
