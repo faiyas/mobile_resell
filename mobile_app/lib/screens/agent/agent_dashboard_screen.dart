@@ -62,9 +62,11 @@ class _AgentDashboardScreenState extends State<AgentDashboardScreen> with Single
           _loading = false;
         });
       }
-      // Proactively sync milestone & remote notifications for this agent
-      AppNotificationService().syncRemoteNotifications();
-      AppNotificationService().syncOrderNotifications(list, isAgent: true);
+      // Proactively sync remote flag/notifications first so disabled state is respected before local milestone sync
+      await AppNotificationService().syncRemoteNotifications();
+      if (AppNotificationService().notificationsEnabled) {
+        await AppNotificationService().syncOrderNotifications(list, isAgent: true);
+      }
     } catch (e) {
       if (mounted) {
         setState(() => _loading = false);

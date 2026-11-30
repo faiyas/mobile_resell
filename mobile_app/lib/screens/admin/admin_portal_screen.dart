@@ -72,7 +72,10 @@ class _AdminPortalScreenState extends State<AdminPortalScreen> {
           _brands = brands;
           _isLoading = false;
         });
-        AppNotificationService().syncOrderNotifications(orders);
+        await AppNotificationService().syncRemoteNotifications();
+        if (AppNotificationService().notificationsEnabled) {
+          await AppNotificationService().syncOrderNotifications(orders);
+        }
       }
     } catch (_) {
       if (mounted) setState(() => _isLoading = false);

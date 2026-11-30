@@ -87,6 +87,9 @@ class AppNotificationService extends ChangeNotifier {
     if (!enabled) {
       _notifications.clear();
       await _save();
+      try {
+        await _localNotifications.cancelAll();
+      } catch (_) {}
     }
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -191,6 +194,7 @@ class AppNotificationService extends ChangeNotifier {
     bool showSystemNotification = true,
   }) async {
     await init();
+    if (!_notificationsEnabled) return false;
 
     // Deduplication check: if id already exists or was previously dismissed, do not re-add
     final exists = _notifications.any((n) => n.id == id);
@@ -230,6 +234,7 @@ class AppNotificationService extends ChangeNotifier {
   }
 
   Future<void> _showNativePopup(AppNotificationItem item) async {
+    if (!_notificationsEnabled) return;
     try {
       const androidDetails = AndroidNotificationDetails(
         'dolly_alerts_channel',
@@ -481,14 +486,18 @@ class AppNotificationService extends ChangeNotifier {
           body = 'Physical QC passed for $model (#$code). Device is in custody.';
           break;
         case 'OWNERSHIP_TRANSFERRED':
-          title = 'Transfer Receipt Generated';
-          body = 'Ownership transfer complete for $model (#$code). Payout is queued.';
+          if (!isAgent) {
+            title = 'Transfer Receipt Generated';
+            body = 'Ownership transfer complete for $model (#$code). Payout is queued.';
+          }
           break;
         case 'PAYMENT_COMPLETED':
-          category = 'PAYOUTS';
-          final amt = (order.finalPrice ?? order.estimatedPrice).toStringAsFixed(0);
-          title = 'Payout Disbursed (₹$amt)';
-          body = 'Payment for $model (#$code) has been disbursed successfully to the registered UPI.';
+          if (!isAgent) {
+            category = 'PAYOUTS';
+            final amt = (order.finalPrice ?? order.estimatedPrice).toStringAsFixed(0);
+            title = 'Payout Disbursed (₹$amt)';
+            body = 'Payment for $model (#$code) has been disbursed successfully to the registered UPI.';
+          }
           break;
         case 'CANCELLED':
           title = 'Order Cancelled';
