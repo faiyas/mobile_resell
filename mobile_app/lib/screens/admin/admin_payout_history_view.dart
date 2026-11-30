@@ -224,72 +224,74 @@ class _AdminPayoutHistoryViewState extends State<AdminPayoutHistoryView> {
 
                       const SizedBox(height: 12),
 
-                      // Actions Row: Voucher & Download Bill (hidden when billing disabled)
-                      ValueListenableBuilder<bool>(
-                        valueListenable: ApiService.billingEnabledNotifier,
-                        builder: (context, billingEnabled, _) {
-                          if (!billingEnabled) return const SizedBox.shrink();
-                          return Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              OutlinedButton.icon(
-                                style: OutlinedButton.styleFrom(
-                                  minimumSize: const Size(80, 32),
-                                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                                  side: BorderSide(color: Colors.grey.shade300),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                ),
-                                icon: const Icon(Icons.receipt_outlined, size: 12, color: AppTheme.textSecondary),
-                                label: const Text(
-                                  'Voucher',
-                                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.textSecondary),
-                                ),
-                                onPressed: () => _showDigitalReceipt(context, order),
-                              ),
-                              const SizedBox(width: 6),
-                              ElevatedButton.icon(
-                                style: ElevatedButton.styleFrom(
-                                  minimumSize: const Size(110, 32),
-                                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                                  backgroundColor: AppTheme.primaryGreen,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                  elevation: 0,
-                                ),
-                                icon: (_loadingSaleCode == order.saleCode && _loadingAction == 'bill')
-                                    ? const SizedBox(
-                                        width: 12,
-                                        height: 12,
-                                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                      )
-                                    : const Icon(Icons.download_rounded, size: 13, color: Colors.white),
-                                label: Text(
-                                  (_loadingSaleCode == order.saleCode && _loadingAction == 'bill')
-                                      ? 'Downloading...'
-                                      : 'Download Bill',
-                                  style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.white),
-                                ),
-                                onPressed: (_loadingSaleCode != null)
-                                    ? null
-                                    : () async {
-                                        setState(() {
-                                          _loadingSaleCode = order.saleCode;
-                                          _loadingAction = 'bill';
-                                        });
-                                        try {
-                                          await NativeBillViewerModal.downloadBillPdf(context, order.saleCode);
-                                        } finally {
-                                          if (mounted) {
-                                            setState(() {
-                                              _loadingSaleCode = null;
-                                              _loadingAction = null;
-                                            });
+                      // Actions Row: Always show Voucher (trace/proof); hide only Download Bill when billing disabled
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(80, 32),
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              side: BorderSide(color: Colors.grey.shade300),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            ),
+                            icon: const Icon(Icons.receipt_outlined, size: 12, color: AppTheme.textSecondary),
+                            label: const Text(
+                              'Voucher',
+                              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.textSecondary),
+                            ),
+                            onPressed: () => _showDigitalReceipt(context, order),
+                          ),
+                          ValueListenableBuilder<bool>(
+                            valueListenable: ApiService.billingEnabledNotifier,
+                            builder: (context, billingEnabled, _) {
+                              if (!billingEnabled) return const SizedBox.shrink();
+                              return Padding(
+                                padding: const EdgeInsets.only(left: 6),
+                                child: ElevatedButton.icon(
+                                  style: ElevatedButton.styleFrom(
+                                    minimumSize: const Size(110, 32),
+                                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                                    backgroundColor: AppTheme.primaryGreen,
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                    elevation: 0,
+                                  ),
+                                  icon: (_loadingSaleCode == order.saleCode && _loadingAction == 'bill')
+                                      ? const SizedBox(
+                                          width: 12,
+                                          height: 12,
+                                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                        )
+                                      : const Icon(Icons.download_rounded, size: 13, color: Colors.white),
+                                  label: Text(
+                                    (_loadingSaleCode == order.saleCode && _loadingAction == 'bill')
+                                        ? 'Downloading...'
+                                        : 'Download Bill',
+                                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.white),
+                                  ),
+                                  onPressed: (_loadingSaleCode != null)
+                                      ? null
+                                      : () async {
+                                          setState(() {
+                                            _loadingSaleCode = order.saleCode;
+                                            _loadingAction = 'bill';
+                                          });
+                                          try {
+                                            await NativeBillViewerModal.downloadBillPdf(context, order.saleCode);
+                                          } finally {
+                                            if (mounted) {
+                                              setState(() {
+                                                _loadingSaleCode = null;
+                                                _loadingAction = null;
+                                              });
+                                            }
                                           }
-                                        }
-                                      },
-                              ),
-                            ],
-                          );
-                        },
+                                        },
+                                ),
+                              );
+                            },
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -411,39 +413,47 @@ class _AdminPayoutHistoryViewState extends State<AdminPayoutHistoryView> {
               ),
               const SizedBox(height: 18),
 
-              Row(
-                children: [
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primaryGreen,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        elevation: 0,
-                      ),
-                      icon: isOpeningBill
-                          ? const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                          : const Icon(Icons.download_rounded, size: 15),
-                      label: Text(
-                        isOpeningBill ? 'Downloading...' : 'Download Bill',
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-                      ),
-                      onPressed: isOpeningBill
-                          ? null
-                          : () async {
-                              setModalState(() => isOpeningBill = true);
-                              try {
-                                await NativeBillViewerModal.downloadBillPdf(context, order.saleCode);
-                              } finally {
-                                setModalState(() => isOpeningBill = false);
-                              }
-                            },
+              ValueListenableBuilder<bool>(
+                valueListenable: ApiService.billingEnabledNotifier,
+                builder: (context, billingEnabled, _) {
+                  if (!billingEnabled) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppTheme.primaryGreen,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              elevation: 0,
+                            ),
+                            icon: isOpeningBill
+                                ? const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                : const Icon(Icons.download_rounded, size: 15),
+                            label: Text(
+                              isOpeningBill ? 'Downloading...' : 'Download Bill',
+                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                            ),
+                            onPressed: isOpeningBill
+                                ? null
+                                : () async {
+                                    setModalState(() => isOpeningBill = true);
+                                    try {
+                                      await NativeBillViewerModal.downloadBillPdf(context, order.saleCode);
+                                    } finally {
+                                      setModalState(() => isOpeningBill = false);
+                                    }
+                                  },
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
+                  );
+                },
               ),
-              const SizedBox(height: 8),
 
               SizedBox(
                 width: double.infinity,
