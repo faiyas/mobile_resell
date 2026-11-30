@@ -779,10 +779,14 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
 
   Widget _buildPayoutProofCard(SaleOrderModel order) {
     final pay = order.payment;
-    final upiId = (order.beneficiaryUpiId != null && order.beneficiaryUpiId!.isNotEmpty)
-        ? order.beneficiaryUpiId!
-        : (pay?.beneficiaryUpiId ?? '');
     final utr = pay?.utrNumber ?? '';
+    final payMethod = (pay?.paymentMethod ?? order.beneficiaryType ?? '').toUpperCase();
+    final isCash = payMethod.contains('CASH') || utr.toUpperCase().startsWith('CASH');
+    final upiId = isCash
+        ? ''
+        : ((order.beneficiaryUpiId != null && order.beneficiaryUpiId!.isNotEmpty)
+            ? order.beneficiaryUpiId!
+            : (pay?.beneficiaryUpiId ?? ''));
     final amount = pay?.amount != null && pay!.amount > 0
         ? pay.amount
         : (order.finalPrice ?? order.estimatedPrice);
@@ -847,8 +851,33 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
           Divider(height: 1, color: Colors.grey.shade300),
           const SizedBox(height: 12),
 
-          // UPI ID Row
-          if (upiId.isNotEmpty)
+          // Payment Mode / UPI ID Row (Dynamic: Cash vs UPI)
+          if (isCash)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              margin: const EdgeInsets.only(bottom: 8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.grey.shade200),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.payments_rounded, size: 18, color: AppTheme.primaryGreen),
+                  SizedBox(width: 8),
+                  Text('Payment Mode:', style: TextStyle(fontSize: 11, color: AppTheme.textSecondary, fontWeight: FontWeight.w700)),
+                  SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'CASH (Doorstep Handover)',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: AppTheme.darkGreen),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else if (upiId.isNotEmpty)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
               margin: const EdgeInsets.only(bottom: 8),
@@ -1011,7 +1040,11 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Doorstep collection verified. Funds sent directly to $upiId.',
+                          isCash
+                              ? 'Doorstep cash handover verified. Instant cash paid directly by field executive.'
+                              : (upiId.isNotEmpty
+                                  ? 'Doorstep collection verified. Funds sent directly to $upiId.'
+                                  : 'Doorstep collection verified. Funds disbursed to your registered account.'),
                           style: TextStyle(fontSize: 11, color: Colors.grey.shade700),
                         ),
                       ],

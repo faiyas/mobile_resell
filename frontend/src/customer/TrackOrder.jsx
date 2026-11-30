@@ -613,30 +613,38 @@ export default function TrackOrder({ initialSaleCode, currentUser }) {
 
               <div className="flex items-center justify-between">
                 <span className="text-slate-500">Payout Mode:</span>
-                <strong className="text-slate-800 font-mono font-bold">{selectedSale.beneficiary_type || 'UPI'}</strong>
+                <strong className="text-slate-800 font-mono font-bold">
+                  {(selectedSale.payment?.payment_method || selectedSale.beneficiary_type || '').toUpperCase().includes('CASH') ||
+                   String(selectedSale.payment?.utr_number || '').toUpperCase().startsWith('CASH')
+                    ? 'CASH (Doorstep Handover)'
+                    : (selectedSale.payment?.payment_method || selectedSale.beneficiary_type || 'UPI')}
+                </strong>
               </div>
 
-              <div className="flex items-center justify-between">
-                <span className="text-slate-500">Beneficiary UPI ID:</span>
-                <div className="flex items-center gap-1.5">
-                  <strong className="text-slate-900 font-mono font-bold">
-                    {selectedSale.beneficiary_upi_id || (selectedSale.beneficiary_type === 'UPI' ? selectedSale.beneficiary_upi_id : selectedSale.beneficiary_account_no) || 'Not provided'}
-                  </strong>
-                  {selectedSale.beneficiary_upi_id && (
-                    <button
-                      onClick={() => {
-                        navigator.clipboard.writeText(selectedSale.beneficiary_upi_id);
-                        setCopiedKey('upi');
-                        setTimeout(() => setCopiedKey(null), 2000);
-                      }}
-                      className="text-slate-400 hover:text-emerald-600 p-0.5 rounded transition"
-                      title="Copy UPI ID"
-                    >
-                      {copiedKey === 'upi' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                    </button>
-                  )}
+              {!((selectedSale.payment?.payment_method || selectedSale.beneficiary_type || '').toUpperCase().includes('CASH') ||
+                 String(selectedSale.payment?.utr_number || '').toUpperCase().startsWith('CASH')) && (
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-500">Beneficiary UPI ID:</span>
+                  <div className="flex items-center gap-1.5">
+                    <strong className="text-slate-900 font-mono font-bold">
+                      {selectedSale.beneficiary_upi_id || (selectedSale.beneficiary_type === 'UPI' ? selectedSale.beneficiary_upi_id : selectedSale.beneficiary_account_no) || 'Not provided'}
+                    </strong>
+                    {selectedSale.beneficiary_upi_id && (
+                      <button
+                        onClick={() => {
+                          navigator.clipboard.writeText(selectedSale.beneficiary_upi_id);
+                          setCopiedKey('upi');
+                          setTimeout(() => setCopiedKey(null), 2000);
+                        }}
+                        className="text-slate-400 hover:text-emerald-600 p-0.5 rounded transition"
+                        title="Copy UPI ID"
+                      >
+                        {copiedKey === 'upi' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
+              )}
 
               {selectedSale.payment?.utr_number && (
                 <div className="flex items-center justify-between pt-1 border-t border-emerald-200/50">
