@@ -416,6 +416,9 @@ class _AgentDashboardScreenState extends State<AgentDashboardScreen> with Single
           ListenableBuilder(
             listenable: AppNotificationService(),
             builder: (context, _) {
+              if (!AppNotificationService().notificationsEnabled) {
+                return const SizedBox.shrink();
+              }
               final unread = AppNotificationService().unreadCount;
               return IconButton(
                 icon: Stack(

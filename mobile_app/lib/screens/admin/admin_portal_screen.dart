@@ -285,10 +285,18 @@ class _AdminPortalScreenState extends State<AdminPortalScreen> {
           tooltip: 'Open navigation',
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.notifications_none_rounded, color: AppTheme.primaryGreen),
-            onPressed: () => NotificationCenterSheet.show(context),
-            tooltip: 'Notifications',
+          ListenableBuilder(
+            listenable: AppNotificationService(),
+            builder: (context, _) {
+              if (!AppNotificationService().notificationsEnabled) {
+                return const SizedBox.shrink();
+              }
+              return IconButton(
+                icon: const Icon(Icons.notifications_none_rounded, color: AppTheme.primaryGreen),
+                onPressed: () => NotificationCenterSheet.show(context),
+                tooltip: 'Notifications',
+              );
+            },
           ),
           IconButton(
             icon: const Icon(Icons.refresh_rounded, color: AppTheme.primaryGreen),

@@ -64,6 +64,7 @@ class AppNotificationService extends ChangeNotifier {
   AppNotificationService._internal();
 
   static const String _storageKey = 'dolly_in_app_notifications_v1';
+  static const String _enabledPrefKey = 'dolly_notifications_enabled_v1';
   static final ValueNotifier<Map<String, dynamic>?> tapPayloadNotifier = ValueNotifier<Map<String, dynamic>?>(null);
   final FlutterLocalNotificationsPlugin _localNotifications = FlutterLocalNotificationsPlugin();
 
@@ -81,10 +82,27 @@ class AppNotificationService extends ChangeNotifier {
   int get unreadCount =>
       _notificationsEnabled ? _notifications.where((n) => !n.isRead).length : 0;
 
+  Future<void> setNotificationsEnabled(bool enabled) async {
+    _notificationsEnabled = enabled;
+    if (!enabled) {
+      _notifications.clear();
+      await _save();
+    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_enabledPrefKey, enabled);
+    } catch (_) {}
+    notifyListeners();
+    if (enabled) {
+      syncRemoteNotifications();
+    }
+  }
+
   Future<void> init() async {
     if (_initialized) return;
     try {
       final prefs = await SharedPreferences.getInstance();
+      _notificationsEnabled = prefs.getBool(_enabledPrefKey) ?? true;
       final raw = prefs.getString(_storageKey);
       if (raw != null && raw.isNotEmpty) {
         final List decoded = jsonDecode(raw);
@@ -130,12 +148,6 @@ class AppNotificationService extends ChangeNotifier {
         Future.delayed(const Duration(milliseconds: 800), () {
           _handleNotificationTapPayload(launchDetails!.notificationResponse!.payload);
         });
-      }
-
-      // Request Android 13+ runtime notification permission
-      final androidPlatform = _localNotifications.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-      if (androidPlatform != null) {
-        await androidPlatform.requestNotificationsPermission();
       }
 
       _localNotificationsReady = true;
@@ -336,15 +348,16 @@ class AppNotificationService extends ChangeNotifier {
       final remoteEnabled = res['notifications_enabled'] != false;
       if (!remoteEnabled) {
         if (_notificationsEnabled || _notifications.isNotEmpty) {
-          _notificationsEnabled = false;
-          _notifications.clear();
-          await _save();
-          notifyListeners();
+          await setNotificationsEnabled(false);
         }
         return;
       }
       if (!_notificationsEnabled) {
         _notificationsEnabled = true;
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setBool(_enabledPrefKey, true);
+        } catch (_) {}
         notifyListeners();
       }
       final results = res['results'];

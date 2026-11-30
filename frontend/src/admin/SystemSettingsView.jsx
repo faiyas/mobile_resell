@@ -124,7 +124,9 @@ export default function SystemSettingsView({ mode = 'settings' }) {
         pin: devPin,
         notifications_enabled: nextVal,
       });
-      setNotificationsEnabled(res.notifications_enabled !== false);
+      const nextEnabled = res.notifications_enabled !== false;
+      setNotificationsEnabled(nextEnabled);
+      window.dispatchEvent(new CustomEvent('zuno:notifications-toggled', { detail: { enabled: nextEnabled } }));
       setDevMsg({
         type: 'success',
         text: res.message || `Notifications ${nextVal ? 'enabled' : 'disabled'} across App & Web.`,

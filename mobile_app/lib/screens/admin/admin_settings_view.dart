@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../config/theme.dart';
 import '../../services/api_service.dart';
+import '../../services/app_notification_service.dart';
 import '../../utils/contact_launcher.dart';
 import '../../widgets/glass_container.dart';
 
@@ -1090,9 +1091,11 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                               'notifications_enabled': val,
                             });
                             if (!mounted) return;
+                            final nextEnabled = res['notifications_enabled'] != false;
                             setState(() {
-                              _notificationsEnabled = res['notifications_enabled'] != false;
+                              _notificationsEnabled = nextEnabled;
                             });
+                            await AppNotificationService().setNotificationsEnabled(nextEnabled);
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(res['message']?.toString() ?? 'Notification setting updated'),

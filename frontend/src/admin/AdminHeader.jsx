@@ -3,6 +3,7 @@ import {
   Menu, Smartphone, Search, Bell, Crown, LogOut, ChevronDown, 
   X, CheckCircle2, AlertTriangle, Truck, UserCheck, ArrowRight, KeyRound
 } from 'lucide-react';
+import { api } from '../services/api';
 
 export default function AdminHeader({
   currentUser,
@@ -18,7 +19,31 @@ export default function AdminHeader({
   const [searchQuery, setSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [profileOpen, setProfileOpen] = useState(false);
+
+  useEffect(() => {
+    const checkStatus = async () => {
+      try {
+        const res = await api.getNotifications(currentUser?.phone || '');
+        const enabled = res?.notifications_enabled !== false;
+        setNotificationsEnabled(enabled);
+        if (!enabled) setNotificationsOpen(false);
+      } catch (_) {}
+    };
+    const handleToggleEvent = (e) => {
+      const enabled = e?.detail?.enabled !== false;
+      setNotificationsEnabled(enabled);
+      if (!enabled) setNotificationsOpen(false);
+    };
+    checkStatus();
+    window.addEventListener('zuno:notifications-toggled', handleToggleEvent);
+    const interval = setInterval(checkStatus, 30000);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('zuno:notifications-toggled', handleToggleEvent);
+    };
+  }, [currentUser]);
 
   const searchRef = useRef(null);
   const notifRef = useRef(null);
@@ -231,47 +256,49 @@ export default function AdminHeader({
       {/* Right: Notifications & Profile Pill */}
       <div className="flex items-center gap-3 shrink-0">
         
-        {/* Notification Bell */}
-        <div ref={notifRef} className="relative">
-          <button
-            type="button"
-            onClick={() => setNotificationsOpen(!notificationsOpen)}
-            className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition relative"
-            title="System Notifications"
-          >
-            <Bell className="w-4 h-4" />
-            <span className="w-2 h-2 rounded-full bg-[#65A30D] absolute top-2 right-2 ring-2 ring-white" />
-          </button>
+        {/* Notification Bell (hidden when disabled in Developer Option) */}
+        {notificationsEnabled && (
+          <div ref={notifRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setNotificationsOpen(!notificationsOpen)}
+              className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition relative"
+              title="System Notifications"
+            >
+              <Bell className="w-4 h-4" />
+              <span className="w-2 h-2 rounded-full bg-[#65A30D] absolute top-2 right-2 ring-2 ring-white" />
+            </button>
 
-          {notificationsOpen && (
-            <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden z-50 animate-zoom-in">
-              <div className="p-3 border-b border-slate-150 flex items-center justify-between bg-slate-50">
-                <span className="font-extrabold text-xs text-slate-900">System Activity</span>
-                <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
-                  Live
-                </span>
-              </div>
-              <div className="p-2 space-y-1 max-h-72 overflow-y-auto">
-                {recentOrders.length > 0 ? (
-                  recentOrders.map((ord) => (
-                    <div key={ord.id} className="p-2 rounded-xl hover:bg-slate-50 text-xs flex items-start gap-2.5 transition">
-                      <div className="w-7 h-7 rounded-lg bg-emerald-50 text-[#65A30D] flex items-center justify-center shrink-0 mt-0.5">
-                        <Truck className="w-3.5 h-3.5" />
+            {notificationsOpen && (
+              <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden z-50 animate-zoom-in">
+                <div className="p-3 border-b border-slate-150 flex items-center justify-between bg-slate-50">
+                  <span className="font-extrabold text-xs text-slate-900">System Activity</span>
+                  <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
+                    Live
+                  </span>
+                </div>
+                <div className="p-2 space-y-1 max-h-72 overflow-y-auto">
+                  {recentOrders.length > 0 ? (
+                    recentOrders.map((ord) => (
+                      <div key={ord.id} className="p-2 rounded-xl hover:bg-slate-50 text-xs flex items-start gap-2.5 transition">
+                        <div className="w-7 h-7 rounded-lg bg-emerald-50 text-[#65A30D] flex items-center justify-center shrink-0 mt-0.5">
+                          <Truck className="w-3.5 h-3.5" />
+                        </div>
+                        <div className="flex-1 truncate">
+                          <p className="font-bold text-slate-900 truncate">{ord.phone_model_name}</p>
+                          <p className="text-[10px] text-slate-500">Order #{ord.sale_code} · {ord.status}</p>
+                        </div>
+                        <span className="text-[9px] font-mono text-slate-400">Recently</span>
                       </div>
-                      <div className="flex-1 truncate">
-                        <p className="font-bold text-slate-900 truncate">{ord.phone_model_name}</p>
-                        <p className="text-[10px] text-slate-500">Order #{ord.sale_code} · {ord.status}</p>
-                      </div>
-                      <span className="text-[9px] font-mono text-slate-400">Recently</span>
-                    </div>
-                  ))
-                ) : (
-                  <p className="p-4 text-center text-xs text-slate-400">No new alerts.</p>
-                )}
+                    ))
+                  ) : (
+                    <p className="p-4 text-center text-xs text-slate-400">No new alerts.</p>
+                  )}
+                </div>
               </div>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        )}
 
         {/* Super Admin Profile Pill */}
         <div ref={profileRef} className="relative">
