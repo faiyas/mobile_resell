@@ -670,12 +670,15 @@ def catalog_sync_bundle_view(request):
 def catalog_stats_view(request):
     """Fast endpoint returning entity counts for admin dashboard sidebar without serializing heavy models."""
     from apps.valuation.models import ConditionOption
+    hero_sec = CMSHomeSection.objects.filter(section_type='HERO_CAROUSEL').first()
+    slides = hero_sec.data_json.get('slides', []) if (hero_sec and isinstance(hero_sec.data_json, dict)) else []
+    hero_count = len(slides) if isinstance(slides, list) and len(slides) > 0 else (1 if hero_sec else 0)
     return Response({
         'deviceCategories': DeviceCategory.objects.count(),
         'brands': Brand.objects.count(),
         'models': PhoneModel.objects.count(),
         'variants': StorageVariant.objects.count(),
-        'cms': CMSHomeSection.objects.count(),
+        'cms': hero_count,
         'options': ConditionOption.objects.count(),
     })
 
