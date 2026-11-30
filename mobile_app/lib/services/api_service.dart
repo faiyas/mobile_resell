@@ -601,6 +601,18 @@ class ApiService {
     throw Exception(decoded['detail'] ?? 'Failed to dispatch test OTP');
   }
 
+  Future<Map<String, dynamic>> toggleDevNotifications(Map<String, dynamic> data) async {
+    final url = Uri.parse('${ApiConfig.baseUrl}/catalog/dev-notifications/toggle/');
+    final res = await http.post(
+      url,
+      headers: _headers,
+      body: jsonEncode(data),
+    );
+    final decoded = jsonDecode(res.body);
+    if (res.statusCode == 200) return Map<String, dynamic>.from(decoded);
+    throw Exception(decoded['detail'] ?? 'Failed to toggle notifications');
+  }
+
   // ================= 3. CATALOG & DEVICES =================
   Future<List<DeviceCategoryModel>> getDeviceCategories({bool forceRefresh = false}) async {
     if (!forceRefresh && _cachedCategories != null && _cachedCategories!.isNotEmpty) {

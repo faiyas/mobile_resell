@@ -23,7 +23,11 @@ class BackgroundNotificationRunner {
 
   static Future<void> runBackgroundSyncCycle() async {
     try {
-      // 1. Check for order status changes if logged in
+      // 1. Sync remote notifications first (also updates global notificationsEnabled flag & prevents local duplicates)
+      await AppNotificationService().syncRemoteNotifications();
+      if (!AppNotificationService().notificationsEnabled) return;
+
+      // 2. Check for order status changes if logged in
       final api = ApiService();
       if (api.currentUser != null) {
         final sales = await api.getSales();
@@ -32,9 +36,6 @@ class BackgroundNotificationRunner {
           await AppNotificationService().syncOrderNotifications(sales, isAgent: isAgent);
         }
       }
-
-      // 3. Sync remote broadcast notifications from backend API
-      await AppNotificationService().syncRemoteNotifications();
     } catch (e) {
       debugPrint('Notification sync cycle: $e');
     }

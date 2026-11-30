@@ -50,6 +50,8 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
   bool _devSmsSaving = false;
   bool _devSmsTesting = false;
   bool _devEmailOtpTesting = false;
+  bool _notificationsEnabled = true;
+  bool _notifToggling = false;
 
   Map<String, dynamic> _loadedSettings = {};
 
@@ -693,6 +695,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                                   _devSmsSenderIdCtrl.text = sms['sender_id']?.toString() ?? '';
                                   _devSmsPhoneCtrl.text = sms['default_test_phone']?.toString() ?? _devSmsPhoneCtrl.text;
                                   _devSmsApiKeyCtrl.clear();
+                                  _notificationsEnabled = res['notifications_enabled'] != false;
 
                                   _devLoading = false;
                                 });
@@ -1062,6 +1065,53 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                       ),
                     ),
                   ],
+                ),
+                const SizedBox(height: 14),
+                const Divider(),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  activeThumbColor: AppTheme.primaryGreen,
+                  title: const Text(
+                    'Enable Notifications Across App & Web',
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: AppTheme.textPrimary),
+                  ),
+                  subtitle: const Text(
+                    'Master switch for Customer, Agent, and Admin notifications (in-app & background alerts).',
+                    style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+                  ),
+                  value: _notificationsEnabled,
+                  onChanged: _notifToggling
+                      ? null
+                      : (val) async {
+                          setState(() => _notifToggling = true);
+                          try {
+                            final res = await _api.toggleDevNotifications({
+                              'pin': _devUnlockedPin,
+                              'notifications_enabled': val,
+                            });
+                            if (!mounted) return;
+                            setState(() {
+                              _notificationsEnabled = res['notifications_enabled'] != false;
+                            });
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(res['message']?.toString() ?? 'Notification setting updated'),
+                                backgroundColor: AppTheme.darkGreen,
+                              ),
+                            );
+                          } catch (e) {
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(e.toString().replaceFirst('Exception: ', '')),
+                                  backgroundColor: Colors.red,
+                                ),
+                              );
+                            }
+                          } finally {
+                            if (mounted) setState(() => _notifToggling = false);
+                          }
+                        },
                 ),
               ],
             ],

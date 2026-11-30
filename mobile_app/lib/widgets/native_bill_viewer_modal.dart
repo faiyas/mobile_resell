@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 import '../config/theme.dart';
 import '../models/models.dart';
 import '../services/api_service.dart';
@@ -248,11 +247,11 @@ class NativeBillViewerModal {
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                           elevation: 0,
                         ),
-                        icon: const Icon(Icons.share_rounded, size: 13, color: Colors.white),
-                        label: const Text('Share PDF', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white)),
+                        icon: const Icon(Icons.download_rounded, size: 14, color: Colors.white),
+                        label: const Text('Download Bill', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white)),
                         onPressed: () async {
                           Navigator.pop(ctx);
-                          await _sharePdfInvoice(context, order);
+                          await downloadBillPdf(context, order.saleCode);
                         },
                       ),
                     ),
@@ -266,20 +265,41 @@ class NativeBillViewerModal {
     );
   }
 
-  static Future<void> _sharePdfInvoice(BuildContext context, SaleOrderModel order) async {
+  /// Securely downloads the authenticated customer/admin PDF bill directly to device storage.
+  static Future<void> downloadBillPdf(BuildContext context, String saleCode) async {
     try {
-      final pdfBytes = await ApiService().getInvoicePdfBytes(order.saleCode);
-      final tempDir = await getTemporaryDirectory();
-      final file = File('${tempDir.path}/ZUNO_Bill_${order.saleCode}.pdf');
+      final pdfBytes = await ApiService().getInvoicePdfBytes(saleCode);
+      Directory? targetDir;
+      if (Platform.isAndroid) {
+        final downloadsDir = Directory('/storage/emulated/0/Download');
+        if (await downloadsDir.exists()) {
+          targetDir = downloadsDir;
+        } else {
+          targetDir = await getExternalStorageDirectory();
+        }
+      }
+      targetDir ??= await getApplicationDocumentsDirectory();
+
+      final fileName = 'ZUNO_Bill_$saleCode.pdf';
+      final file = File('${targetDir.path}/$fileName');
       await file.writeAsBytes(pdfBytes, flush: true);
 
-      await Share.shareXFiles(
-        [XFile(file.path, mimeType: 'application/pdf', name: 'ZUNO_Bill_${order.saleCode}.pdf')],
-        text: 'Official Bill for Order #${order.saleCode} from ZUNO BuyBack.',
-      );
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Bill downloaded: $fileName'),
+            backgroundColor: AppTheme.darkGreen,
+          ),
+        );
+      }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not share bill: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not download bill: ${e.toString().replaceFirst('Exception: ', '')}'),
+            backgroundColor: Colors.red,
+          ),
+        );
       }
     }
   }

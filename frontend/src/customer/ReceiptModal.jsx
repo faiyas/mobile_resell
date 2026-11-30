@@ -15,37 +15,15 @@ export default function ReceiptModal({ receiptData, onClose }) {
     window.print();
   };
 
-  const handleViewBill = async () => {
+  const handleDownloadBill = async () => {
     if (!receiptData.sale_code) return;
     try {
       setLoadingBill(true);
-      await api.viewInvoicePdf(receiptData.sale_code);
+      await api.downloadInvoicePdf(receiptData.sale_code);
     } catch (err) {
-      alert(err.message || 'Failed to open bill');
+      alert(err.message || 'Failed to download bill');
     } finally {
       setLoadingBill(false);
-    }
-  };
-
-  const handleShareWhatsApp = async () => {
-    if (!receiptData.sale_code) return;
-    try {
-      setSharingWa(true);
-      try {
-        await api.downloadInvoicePdf(receiptData.sale_code);
-      } catch (dlErr) {
-        console.warn('PDF direct download note:', dlErr);
-      }
-      const res = await api.getWhatsAppReceipt(receiptData.sale_code);
-      if (res && res.whatsapp_url) {
-        window.open(res.whatsapp_url, '_blank', 'noopener,noreferrer');
-      } else {
-        alert('Could not generate WhatsApp receipt link.');
-      }
-    } catch (err) {
-      alert(err.message || 'Failed to share receipt via WhatsApp.');
-    } finally {
-      setSharingWa(false);
     }
   };
 
@@ -61,22 +39,13 @@ export default function ReceiptModal({ receiptData, onClose }) {
           </div>
           <div className="flex items-center gap-1.5 sm:gap-2">
             <button
-              onClick={handleViewBill}
+              onClick={handleDownloadBill}
               disabled={loadingBill}
-              className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 transition shadow-sm active:scale-95 disabled:opacity-50"
-              title="View Official Dynamic Tax Invoice"
+              className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#65A30D] hover:bg-[#4d7c0f] text-white text-xs font-bold flex items-center gap-1.5 transition shadow-sm active:scale-95 disabled:opacity-50"
+              title="Download Official Tax Invoice PDF"
             >
-              {loadingBill ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <FileText className="w-3.5 h-3.5" />}
-              <span className="hidden sm:inline">{loadingBill ? 'Opening...' : 'View Bill'}</span>
-            </button>
-            <button
-              onClick={handleShareWhatsApp}
-              disabled={sharingWa}
-              className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition shadow-sm disabled:opacity-50 active:scale-95"
-              title="Share Bill via WhatsApp"
-            >
-              {sharingWa ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <MessageSquare className="w-3.5 h-3.5" />}
-              <span className="hidden sm:inline">{sharingWa ? 'Sharing...' : 'Share Bill'}</span>
+              {loadingBill ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+              <span className="hidden sm:inline">{loadingBill ? 'Downloading...' : 'Download Bill'}</span>
             </button>
             <button
               onClick={handlePrint}
@@ -216,20 +185,12 @@ export default function ReceiptModal({ receiptData, onClose }) {
           </div>
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <button
-              onClick={handleViewBill}
+              onClick={handleDownloadBill}
               disabled={loadingBill}
-              className="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl bg-[#0E3255] hover:bg-[#16426d] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-sm active:scale-98 disabled:opacity-50"
+              className="flex-1 sm:flex-initial px-4 py-2 rounded-xl bg-[#0E3255] hover:bg-[#16426d] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-sm active:scale-98 disabled:opacity-50"
             >
-              {loadingBill ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <FileText className="w-3.5 h-3.5" />}
-              <span>{loadingBill ? 'Opening Invoice...' : 'View Official Invoice'}</span>
-            </button>
-            <button
-              onClick={handleShareWhatsApp}
-              disabled={sharingWa}
-              className="flex-1 sm:flex-initial px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-sm active:scale-98 disabled:opacity-50"
-            >
-              {sharingWa ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <MessageSquare className="w-3.5 h-3.5" />}
-              <span>{sharingWa ? 'Opening WhatsApp...' : 'Share on WhatsApp'}</span>
+              {loadingBill ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+              <span>{loadingBill ? 'Downloading Bill...' : 'Download Bill'}</span>
             </button>
           </div>
         </div>

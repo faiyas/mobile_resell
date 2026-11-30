@@ -308,18 +308,33 @@ from django.conf import settings
 
 def _verify_invoice_access(request, sale_code):
     """
-    Cryptographic verification to prevent scraping and reverse-engineering enumeration:
-    1. Authorized Admin/Agent JWT/Session check.
-    2. Valid HMAC-SHA256 ephemeral token check (?token=...&expires=...).
+    Cryptographic & ownership verification to prevent scraping and cross-customer access:
+    1. Authorized Admin/Agent/Staff JWT/Session check.
+    2. Authenticated Customer ownership check (sale.customer_id, phone, or email).
+    3. Valid HMAC-SHA256 ephemeral token check (?token=...&expires=...).
     Returns True if allowed, False otherwise.
     """
     user = getattr(request, 'user', None)
-    if user and user.is_authenticated and (
-        getattr(user, 'is_admin_role', False) or 
-        getattr(user, 'is_agent_role', False) or 
-        user.is_staff
-    ):
-        return True
+    if user and user.is_authenticated:
+        if (
+            getattr(user, 'is_admin_role', False) or
+            getattr(user, 'is_agent_role', False) or
+            user.is_staff
+        ):
+            return True
+
+        sale = Sale.objects.filter(sale_code=sale_code).first()
+        if sale:
+            user_phone = ''.join(filter(str.isdigit, getattr(user, 'phone', '') or ''))[-10:]
+            sale_phone = ''.join(filter(str.isdigit, sale.customer_phone or ''))[-10:]
+            user_email = (getattr(user, 'email', '') or '').strip().lower()
+            sale_email = (sale.customer_email or '').strip().lower()
+            if (
+                sale.customer_id == user.id or
+                (user_phone and sale_phone and user_phone == sale_phone) or
+                (user_email and sale_email and user_email == sale_email)
+            ):
+                return True
 
     # Check ephemeral HMAC token
     token = request.GET.get('token', '').strip()
@@ -394,7 +409,7 @@ def download_invoice_pdf_view(request, sale_code):
         raise Http404(f"Invoice PDF not found or payment pending: {str(e)}")
 
     filename = f"ZUNO_Bill_{cleaned_code}.pdf"
-    disposition = 'attachment' if request.GET.get('download') == '1' else 'inline'
+    disposition = 'attachment'
 
     response = HttpResponse(pdf_bytes, content_type='application/pdf')
     response['Content-Disposition'] = f'{disposition}; filename="{filename}"'

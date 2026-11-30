@@ -1071,13 +1071,13 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 elevation: 0,
               ),
-              icon: const Icon(Icons.description_outlined, size: 16),
+              icon: const Icon(Icons.download_rounded, size: 16),
               label: const Text(
-                'View Bill',
+                'Download Bill',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
               ),
-              onPressed: () {
-                NativeBillViewerModal.show(context, order);
+              onPressed: () async {
+                await NativeBillViewerModal.downloadBillPdf(context, order.saleCode);
               },
             ),
           ),

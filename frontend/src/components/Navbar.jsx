@@ -14,7 +14,9 @@ export default function Navbar({ activeTab, setActiveTab, currentUser, onOpenAut
     const fetchUnread = async () => {
       try {
         const res = await api.getNotifications(currentUser?.phone || '');
-        if (res && res.unread_count !== undefined) {
+        if (res && res.notifications_enabled === false) {
+          setUnreadNotifCount(0);
+        } else if (res && res.unread_count !== undefined) {
           setUnreadNotifCount(res.unread_count);
         }
       } catch (_) {}

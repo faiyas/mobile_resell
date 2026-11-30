@@ -4,6 +4,7 @@ import '../config/theme.dart';
 import '../services/app_notification_service.dart';
 import '../screens/orders/track_order_screen.dart';
 import '../utils/direct_whatsapp_service.dart';
+import 'native_bill_viewer_modal.dart';
 
 class NotificationCenterSheet extends StatefulWidget {
   const NotificationCenterSheet({super.key});
@@ -294,11 +295,7 @@ class _NotificationCenterSheetState extends State<NotificationCenterSheet> {
         if (match != null) saleCode = match.group(1);
       }
       if (saleCode != null && saleCode.isNotEmpty && context.mounted) {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => TrackOrderScreen(initialSaleCode: saleCode),
-          ),
-        );
+        await NativeBillViewerModal.downloadBillPdf(context, saleCode);
         return;
       }
     }
@@ -463,9 +460,9 @@ class _NotificationCenterSheetState extends State<NotificationCenterSheet> {
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.description_outlined, size: 10, color: Color(0xFF0E3255)),
+                              Icon(Icons.download_rounded, size: 10, color: Color(0xFF0E3255)),
                               SizedBox(width: 4),
-                              Text('View Bill →', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF0E3255))),
+                              Text('Download Bill →', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF0E3255))),
                             ],
                           ),
                         )

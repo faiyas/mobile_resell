@@ -9,6 +9,7 @@ import { api } from '../services/api';
 export default function NotificationCenterModal({ isOpen, onClose, onSelectOrder, currentUser }) {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState('ALL'); // 'ALL' | 'ORDERS' | 'PAYOUTS' | 'SYSTEM'
 
@@ -22,6 +23,13 @@ export default function NotificationCenterModal({ isOpen, onClose, onSelectOrder
     setLoading(true);
     try {
       const res = await api.getNotifications(currentUser?.phone || '');
+      if (res && res.notifications_enabled === false) {
+        setNotificationsEnabled(false);
+        setNotifications([]);
+        setUnreadCount(0);
+        return;
+      }
+      setNotificationsEnabled(true);
       const incoming = res && Array.isArray(res.results) ? res.results : (Array.isArray(res) ? res : []);
       const sorted = [...incoming].sort(
         (a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)
@@ -147,6 +155,13 @@ export default function NotificationCenterModal({ isOpen, onClose, onSelectOrder
             <div className="text-center py-16 text-slate-400 text-xs font-medium">
               Checking notifications...
             </div>
+          ) : !notificationsEnabled ? (
+            <div className="text-center py-16 space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                <Bell className="w-6 h-6" />
+              </div>
+              <p className="text-xs font-bold text-slate-600">Notifications are currently disabled by administrator</p>
+            </div>
           ) : filtered.length === 0 ? (
             <div className="text-center py-16 space-y-3">
               <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
@@ -212,47 +227,22 @@ export default function NotificationCenterModal({ isOpen, onClose, onSelectOrder
                       {item.message}
                     </p>
 
-                    {/* Quick 1-Click WhatsApp Receipt Dispatch for Admins */}
-                    {orderCode && (item.action_type === 'SEND_WHATSAPP' || item.category === 'PAYOUTS') && (
+                    {/* Quick 1-Click Secure Bill Download */}
+                    {orderCode && (item.action_type === 'SEND_WHATSAPP' || item.action_type === 'VIEW_BILL' || item.category === 'PAYOUTS') && (
                       <div className="mt-2 flex items-center gap-2">
                         <button
                           type="button"
                           onClick={async (e) => {
                             e.stopPropagation();
                             try {
-                              try {
-                                await api.downloadInvoicePdf(orderCode);
-                              } catch (dlErr) {
-                                console.warn('PDF download note:', dlErr);
-                              }
-                              const res = await api.getWhatsAppReceipt(orderCode);
-                              if (res?.whatsapp_url) {
-                                window.open(res.whatsapp_url, '_blank');
-                              } else {
-                                window.open(api.getReceiptViewUrl(orderCode), '_blank');
-                              }
-                            } catch (_) {
-                              window.open(api.getReceiptViewUrl(orderCode), '_blank');
+                              await api.downloadInvoicePdf(orderCode);
+                            } catch (err) {
+                              alert(err.message || 'Could not download bill');
                             }
                           }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#25D366] hover:bg-[#1ebd59] text-white text-[10px] font-black shadow-xs transition"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#65A30D] hover:bg-[#4d7c0f] text-white text-[10px] font-black shadow-xs transition"
                         >
-                          <span>💬 Send WhatsApp Receipt</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={async (e) => {
-                            e.stopPropagation();
-                            try {
-                              await api.viewInvoicePdf(orderCode);
-                            } catch (_) {
-                              window.open(api.getReceiptViewUrl(orderCode), '_blank');
-                            }
-                          }}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold transition"
-                        >
-                          <span>📄 View Invoice</span>
+                          <span>⬇ Download Bill</span>
                         </button>
                       </div>
                     )}

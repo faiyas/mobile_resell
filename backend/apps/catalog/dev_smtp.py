@@ -70,6 +70,28 @@ def _mask_secret(secret: str) -> str:
     return '•' * (len(secret) - 4) + secret[-4:]
 
 
+def is_notifications_enabled() -> bool:
+    sec = CMSHomeSection.objects.filter(section_type=DEV_SMTP_SECTION_TYPE).first()
+    data = sec.data_json if (sec and isinstance(sec.data_json, dict)) else {}
+    val = data.get('notifications_enabled')
+    if val is None:
+        return True
+    return bool(val)
+
+
+def save_notifications_enabled(enabled: bool) -> bool:
+    sec, _ = CMSHomeSection.objects.get_or_create(
+        section_type=DEV_SMTP_SECTION_TYPE,
+        defaults={'title': 'Developer SMTP Settings', 'is_active': False, 'data_json': {}},
+    )
+    data = dict(sec.data_json) if isinstance(sec.data_json, dict) else {}
+    data['notifications_enabled'] = bool(enabled)
+    sec.is_active = False
+    sec.data_json = data
+    sec.save()
+    return bool(enabled)
+
+
 def get_dev_smtp_public_status() -> dict:
     sec = CMSHomeSection.objects.filter(section_type=DEV_SMTP_SECTION_TYPE).first()
     data = sec.data_json if (sec and isinstance(sec.data_json, dict)) else {}
@@ -84,6 +106,7 @@ def get_dev_smtp_public_status() -> dict:
         'smtp_port': smtp_port,
         'is_configured': bool(sender_email and dec_pw),
         'masked_password': _mask_secret(dec_pw),
+        'notifications_enabled': is_notifications_enabled(),
         'sms': get_dev_sms_public_status(),
     }
 

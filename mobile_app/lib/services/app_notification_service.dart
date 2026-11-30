@@ -70,11 +70,16 @@ class AppNotificationService extends ChangeNotifier {
   List<AppNotificationItem> _notifications = [];
   bool _initialized = false;
   bool _localNotificationsReady = false;
+  bool _notificationsEnabled = true;
   Timer? _pollTimer;
 
-  List<AppNotificationItem> get notifications => List.unmodifiable(_notifications);
+  List<AppNotificationItem> get notifications =>
+      _notificationsEnabled ? List.unmodifiable(_notifications) : const [];
 
-  int get unreadCount => _notifications.where((n) => !n.isRead).length;
+  bool get notificationsEnabled => _notificationsEnabled;
+
+  int get unreadCount =>
+      _notificationsEnabled ? _notifications.where((n) => !n.isRead).length : 0;
 
   Future<void> init() async {
     if (_initialized) return;
@@ -328,6 +333,20 @@ class AppNotificationService extends ChangeNotifier {
       final dismissedList = prefs.getStringList('dolly_dismissed_notif_ids_v1') ?? [];
       final dismissedSet = dismissedList.toSet();
       final res = await ApiService().getNotifications();
+      final remoteEnabled = res['notifications_enabled'] != false;
+      if (!remoteEnabled) {
+        if (_notificationsEnabled || _notifications.isNotEmpty) {
+          _notificationsEnabled = false;
+          _notifications.clear();
+          await _save();
+          notifyListeners();
+        }
+        return;
+      }
+      if (!_notificationsEnabled) {
+        _notificationsEnabled = true;
+        notifyListeners();
+      }
       final results = res['results'];
       if (results is List) {
         bool changed = false;
@@ -402,10 +421,22 @@ class AppNotificationService extends ChangeNotifier {
 
   /// Syncs order status changes into notifications for Customer or Field Agent
   Future<void> syncOrderNotifications(List<SaleOrderModel> orders, {bool isAgent = false}) async {
+    if (!_notificationsEnabled) return;
     for (final order in orders) {
       final code = order.saleCode;
       final status = order.status;
       final model = '${order.brandName} ${order.modelName}'.trim();
+
+      // Skip local fallback generation if backend already delivered a remote notification for this order & milestone
+      final hasRemoteForOrder = _notifications.any(
+        (n) =>
+            n.id.startsWith('remote_') &&
+            (n.title.contains(code) || n.body.contains(code)) &&
+            ((status == 'PICKUP_SCHEDULED' && n.title.toLowerCase().contains('pickup')) ||
+                (status == 'OWNERSHIP_TRANSFERRED' && (n.title.toLowerCase().contains('complete') || n.title.toLowerCase().contains('collected') || n.title.toLowerCase().contains('handover'))) ||
+                (status == 'PAYMENT_COMPLETED' && (n.title.toLowerCase().contains('paid') || n.title.toLowerCase().contains('payout') || n.title.toLowerCase().contains('bill')))),
+      );
+      if (hasRemoteForOrder) continue;
 
       String notifId = 'order_${code}_$status';
       String title = '';

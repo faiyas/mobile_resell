@@ -853,3 +853,21 @@ def dev_sms_test_view(request):
         return Response(res)
 
 
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def dev_notifications_toggle_view(request):
+    if not is_admin_user(request.user):
+        return Response({'detail': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+    from .dev_smtp import verify_dev_pin, save_notifications_enabled
+    data = request.data if isinstance(request.data, dict) else {}
+    if not verify_dev_pin(data.get('pin', '')):
+        return Response({'detail': 'Invalid Developer PIN.'}, status=status.HTTP_403_FORBIDDEN)
+    enabled = bool(data.get('notifications_enabled', True))
+    saved = save_notifications_enabled(enabled)
+    state_label = 'enabled' if saved else 'disabled'
+    return Response({
+        'message': f'Notifications {state_label} across App & Web.',
+        'notifications_enabled': saved,
+    })
+
+

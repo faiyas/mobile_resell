@@ -440,7 +440,7 @@ def mark_device_collected_view(request, pk):
                 message=f"Device #{sale.sale_code} collected from {sale.customer_name}. Handover successfully completed.",
                 category='ORDERS',
                 recipient=request.user if getattr(request.user, 'is_agent_role', False) else sale.assigned_agent,
-                target_audience='AGENTS',
+                target_audience='ORDER',
                 related_order=sale,
                 redirect_route=f"/orders/{sale.sale_code}",
                 action_type='VIEW_ORDER'
@@ -619,7 +619,7 @@ def assign_pickup_view(request, pk):
                 message=f"Pickup assigned for {sale.customer_name} at {sale.pickup_address}, {sale.pickup_city} on {sale.pickup_date.strftime('%d %b %Y')} ({sale.pickup_slot}).",
                 category='ORDERS',
                 recipient=sale.assigned_agent,
-                target_audience='AGENTS',
+                target_audience='ORDER',
                 related_order=sale,
                 redirect_route=f"/orders/{sale.sale_code}",
                 action_type='VIEW_ORDER'
@@ -761,6 +761,32 @@ def pincode_lookup_view(request):
 # ================= NOTIFICATIONS ENGINE =================
 def create_system_notification(title, message, category='ORDERS', recipient=None, target_audience='ORDER', related_order=None, redirect_route='', action_type=''):
     try:
+        from apps.catalog.dev_smtp import is_notifications_enabled
+        if not is_notifications_enabled():
+            return None
+
+        # Prevent duplicate/redundant notifications for the same order milestone or recent repeat
+        from django.utils import timezone
+        from datetime import timedelta
+        dedup_qs = UserNotification.objects.filter(
+            title=title,
+            category=category,
+            recipient=recipient,
+            target_audience=target_audience,
+            related_order=related_order,
+            action_type=action_type,
+            is_dismissed=False,
+        )
+        if related_order is not None:
+            existing = dedup_qs.order_by('-created_at').first()
+            if existing:
+                return existing
+        else:
+            cutoff = timezone.now() - timedelta(minutes=5)
+            existing = dedup_qs.filter(created_at__gte=cutoff).order_by('-created_at').first()
+            if existing:
+                return existing
+
         return UserNotification.objects.create(
             title=title,
             message=message,
@@ -777,6 +803,10 @@ def create_system_notification(title, message, category='ORDERS', recipient=None
 
 def _get_visible_notifications(user, phone=''):
     from django.db.models import Q
+    from apps.catalog.dev_smtp import is_notifications_enabled
+    if not is_notifications_enabled():
+        return []
+
     role = getattr(user, 'role', '') if user else ''
     q_filter = Q(target_audience='ALL')
 
@@ -788,8 +818,8 @@ def _get_visible_notifications(user, phone=''):
         if role in ['ADMIN', 'SUPER_ADMIN']:
             q_filter |= Q(target_audience__in=['CUSTOMERS', 'AGENTS', 'ADMINS'])
         elif role == 'COLLECTION_AGENT':
-            # Field agents only see their personal assigned alerts and agent broadcasts
-            q_filter |= Q(target_audience='AGENTS')
+            # Field agents only see their personal assigned alerts and true agent-wide broadcasts
+            q_filter |= Q(target_audience='AGENTS', recipient__isnull=True)
         else:
             q_filter |= Q(target_audience='CUSTOMERS')
     else:
@@ -823,14 +853,17 @@ def _is_notif_read_for_user(notif, user):
 def notifications_list_view(request):
     """Get active notifications for current user/audience or send a new notification (Admin)"""
     if request.method == 'GET':
+        from apps.catalog.dev_smtp import is_notifications_enabled
         user = request.user if request.user.is_authenticated else None
         phone = request.GET.get('phone', '').strip()
+        enabled = is_notifications_enabled()
 
-        active_notifs = _get_visible_notifications(user, phone)
+        active_notifs = _get_visible_notifications(user, phone) if enabled else []
         unread_count = sum(1 for n in active_notifs if not _is_notif_read_for_user(n, user))
         notifs = active_notifs[:50]
 
         return Response({
+            'notifications_enabled': enabled,
             'unread_count': unread_count,
             'results': UserNotificationSerializer(notifs, many=True, context={'request': request}).data
         })

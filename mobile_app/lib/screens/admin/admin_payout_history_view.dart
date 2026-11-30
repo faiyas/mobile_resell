@@ -9,6 +9,7 @@ import '../../services/api_service.dart';
 import '../../utils/image_helper.dart';
 import '../../utils/direct_whatsapp_service.dart';
 import '../../widgets/glass_container.dart';
+import '../../widgets/native_bill_viewer_modal.dart';
 
 class AdminPayoutHistoryView extends StatefulWidget {
   final List<SaleOrderModel> orders;
@@ -243,38 +244,18 @@ class _AdminPayoutHistoryViewState extends State<AdminPayoutHistoryView> {
                           const SizedBox(width: 6),
                           ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
-                              minimumSize: const Size(85, 32),
-                              padding: const EdgeInsets.symmetric(horizontal: 8),
-                              backgroundColor: const Color(0xFF0E3255),
+                              minimumSize: const Size(105, 32),
+                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                              backgroundColor: AppTheme.primaryGreen,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                               elevation: 0,
                             ),
-                            icon: const Icon(Icons.description_outlined, size: 12, color: Colors.white),
+                            icon: const Icon(Icons.download_rounded, size: 13, color: Colors.white),
                             label: const Text(
-                              'View Bill',
+                              'Download Bill',
                               style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.white),
                             ),
-                            onPressed: () => _showNativeTaxInvoiceBill(context, order),
-                          ),
-                          const SizedBox(width: 6),
-                          ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(
-                              minimumSize: const Size(90, 32),
-                              padding: const EdgeInsets.symmetric(horizontal: 8),
-                              backgroundColor: const Color(0xFF25D366),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                              elevation: 0,
-                            ),
-                            icon: (_loadingSaleCode == order.saleCode && _loadingAction == 'share')
-                                ? const SizedBox(width: 11, height: 11, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                                : const Icon(Icons.share_rounded, size: 12, color: Colors.white),
-                            label: Text(
-                              (_loadingSaleCode == order.saleCode && _loadingAction == 'share') ? 'Sharing...' : 'Share Bill',
-                              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.white),
-                            ),
-                            onPressed: (_loadingSaleCode != null)
-                                ? null
-                                : () => _sharePdfInvoice(context, order),
+                            onPressed: () => NativeBillViewerModal.downloadBillPdf(context, order.saleCode),
                           ),
                         ],
                       ),
@@ -403,7 +384,7 @@ class _AdminPayoutHistoryViewState extends State<AdminPayoutHistoryView> {
                   Expanded(
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF0E3255),
+                        backgroundColor: AppTheme.primaryGreen,
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         padding: const EdgeInsets.symmetric(vertical: 10),
@@ -411,70 +392,19 @@ class _AdminPayoutHistoryViewState extends State<AdminPayoutHistoryView> {
                       ),
                       icon: isOpeningBill
                           ? const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                          : const Icon(Icons.description_outlined, size: 14),
+                          : const Icon(Icons.download_rounded, size: 15),
                       label: Text(
-                        isOpeningBill ? 'Opening...' : 'View Bill',
+                        isOpeningBill ? 'Downloading...' : 'Download Bill',
                         style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
                       ),
-                      onPressed: (isOpeningBill || isSharingWa)
+                      onPressed: isOpeningBill
                           ? null
                           : () async {
                               setModalState(() => isOpeningBill = true);
                               try {
-                                final billUrl = ApiService().getReceiptViewUrl(order.saleCode);
-                                final uri = Uri.parse(billUrl);
-                                final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
-                                if (!launched) {
-                                  await launchUrl(uri, mode: LaunchMode.platformDefault);
-                                }
-                              } catch (_) {
+                                await NativeBillViewerModal.downloadBillPdf(context, order.saleCode);
                               } finally {
                                 setModalState(() => isOpeningBill = false);
-                              }
-                            },
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF25D366),
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        elevation: 0,
-                      ),
-                      icon: isSharingWa
-                          ? const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                          : const Icon(Icons.chat_bubble_outline_rounded, size: 14),
-                      label: Text(
-                        isSharingWa ? 'Preparing...' : 'Share Bill',
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-                      ),
-                      onPressed: (isOpeningBill || isSharingWa)
-                          ? null
-                          : () async {
-                              setModalState(() => isSharingWa = true);
-                              try {
-                                final data = await ApiService().getWhatsAppReceipt(order.saleCode);
-                                final waUrl = data['whatsapp_url']?.toString();
-                                if (waUrl != null && waUrl.isNotEmpty) {
-                                  final uri = Uri.parse(waUrl);
-                                  final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
-                                  if (!launched) {
-                                    await launchUrl(uri, mode: LaunchMode.platformDefault);
-                                  }
-                                  return;
-                                }
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Customer phone number not available for WhatsApp sharing')));
-                                }
-                              } catch (e) {
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Share error: $e')));
-                                }
-                              } finally {
-                                setModalState(() => isSharingWa = false);
                               }
                             },
                     ),

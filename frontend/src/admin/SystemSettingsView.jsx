@@ -24,6 +24,8 @@ export default function SystemSettingsView({ mode = 'settings' }) {
   const [smsSaving, setSmsSaving] = useState(false);
   const [smsTesting, setSmsTesting] = useState(false);
   const [emailOtpTesting, setEmailOtpTesting] = useState(false);
+  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const [notifToggling, setNotifToggling] = useState(false);
   const [devMsg, setDevMsg] = useState({ type: '', text: '' });
   const [devForm, setDevForm] = useState({
     sender_email: '',
@@ -66,6 +68,7 @@ export default function SystemSettingsView({ mode = 'settings' }) {
         test_phone: sms.default_test_phone || prev.test_phone || '9025232453',
         api_key: '',
       }));
+      setNotificationsEnabled(res.notifications_enabled !== false);
       setDevUnlocked(true);
     } catch (err) {
       setDevMsg({ type: 'error', text: err.message || 'Invalid Developer PIN' });
@@ -109,6 +112,27 @@ export default function SystemSettingsView({ mode = 'settings' }) {
       setDevMsg({ type: 'error', text: err.message || 'Failed to send email.' });
     } finally {
       setDevTesting(false);
+    }
+  };
+
+  const handleToggleNotifications = async () => {
+    const nextVal = !notificationsEnabled;
+    setNotifToggling(true);
+    setDevMsg({ type: '', text: '' });
+    try {
+      const res = await api.toggleDevNotifications({
+        pin: devPin,
+        notifications_enabled: nextVal,
+      });
+      setNotificationsEnabled(res.notifications_enabled !== false);
+      setDevMsg({
+        type: 'success',
+        text: res.message || `Notifications ${nextVal ? 'enabled' : 'disabled'} across App & Web.`,
+      });
+    } catch (err) {
+      setDevMsg({ type: 'error', text: err.message || 'Failed to toggle notifications.' });
+    } finally {
+      setNotifToggling(false);
     }
   };
 
@@ -780,6 +804,35 @@ export default function SystemSettingsView({ mode = 'settings' }) {
                   {emailOtpTesting ? 'Sending Email OTP...' : 'Send Test OTP Email'}
                 </button>
               </div>
+            </div>
+
+            {/* Global Notifications Master Toggle across App & Web */}
+            <div className="pt-4 mt-4 border-t border-slate-200 flex items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900">
+                  <Bell className="w-4 h-4 text-[#65A30D]" />
+                  <span>Enable Notifications Across App &amp; Web</span>
+                </div>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Master switch for Customer, Agent, and Admin notifications (in-app bells, popups &amp; background alerts).
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={notificationsEnabled}
+                disabled={notifToggling}
+                onClick={handleToggleNotifications}
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none disabled:opacity-50 ${
+                  notificationsEnabled ? 'bg-[#65A30D]' : 'bg-slate-300'
+                }`}
+              >
+                <span
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ${
+                    notificationsEnabled ? 'translate-x-5' : 'translate-x-0'
+                  }`}
+                />
+              </button>
             </div>
           </div>
         )}

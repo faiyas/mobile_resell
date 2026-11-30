@@ -5,7 +5,7 @@ import {
   Search, Filter, QrCode, Upload, Eye, UserPlus, RefreshCw, 
   Layers, ShieldAlert, Award, FileText, ChevronRight, Sparkles,
   Truck, X, MapPin, Calendar, UserCheck, User, Users, Phone, Mail, Edit3, Building, ShieldCheck, Trash2, KeyRound,
-  MessageSquare
+  MessageSquare, Download
 } from 'lucide-react';
 import { api } from '../services/api';
 import PayoutModal from './PayoutModal';
@@ -884,15 +884,15 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                           <button
                             onClick={async () => {
                               try {
-                                await api.viewInvoicePdf(s.sale_code);
+                                await api.downloadInvoicePdf(s.sale_code);
                               } catch (err) {
-                                alert(err.message || 'Failed to open bill');
+                                alert(err.message || 'Failed to download bill');
                               }
                             }}
-                            className="px-2 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[11px] font-bold transition shadow-sm"
-                            title="View Official Tax Invoice"
+                            className="px-2.5 py-1 bg-[#65A30D] hover:bg-[#4d7c0f] text-white rounded-lg text-[11px] font-bold transition inline-flex items-center gap-1 shadow-sm"
+                            title="Download Official Tax Invoice PDF"
                           >
-                            Bill
+                            <Download className="w-3 h-3" /> Download Bill
                           </button>
                         </div>
                       )}
@@ -1043,51 +1043,20 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                           onClick={async () => {
                             try {
                               setLoadingBillCode(p.sale_code);
-                              await api.viewInvoicePdf(p.sale_code);
+                              await api.downloadInvoicePdf(p.sale_code);
                             } catch (err) {
-                              alert(err.message || 'Failed to open bill');
+                              alert(err.message || 'Failed to download bill');
                             } finally {
                               setLoadingBillCode(null);
                             }
                           }}
-                          className="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[11px] font-bold transition inline-flex items-center gap-1 shadow-sm active:scale-95 disabled:opacity-50"
-                          title="View Dynamic In-Memory Tax Invoice"
+                          className="px-2.5 py-1 bg-[#65A30D] hover:bg-[#4d7c0f] text-white rounded-lg text-[11px] font-bold transition inline-flex items-center gap-1 shadow-sm active:scale-95 disabled:opacity-50"
+                          title="Download Official Tax Invoice PDF"
                         >
                           {loadingBillCode === p.sale_code ? (
-                            <><RefreshCw className="w-3 h-3 animate-spin text-white" /> Opening...</>
+                            <><RefreshCw className="w-3 h-3 animate-spin text-white" /> Downloading...</>
                           ) : (
-                            <><FileText className="w-3 h-3" /> View Bill</>
-                          )}
-                        </button>
-                        <button
-                          disabled={sharingWaCode === p.sale_code}
-                          onClick={async () => {
-                            try {
-                              setSharingWaCode(p.sale_code);
-                              try {
-                                await api.downloadInvoicePdf(p.sale_code);
-                              } catch (dlErr) {
-                                console.warn('PDF direct download note:', dlErr);
-                              }
-                              const res = await api.getWhatsAppReceipt(p.sale_code);
-                              if (res && res.whatsapp_url) {
-                                window.open(res.whatsapp_url, '_blank', 'noopener,noreferrer');
-                              } else {
-                                alert('Could not get WhatsApp receipt link.');
-                              }
-                            } catch (e) {
-                              alert(e.message || 'Failed to open WhatsApp');
-                            } finally {
-                              setSharingWaCode(null);
-                            }
-                          }}
-                          className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold transition inline-flex items-center gap-1 shadow-sm active:scale-95 disabled:opacity-50"
-                          title="Download PDF & Share via WhatsApp"
-                        >
-                          {sharingWaCode === p.sale_code ? (
-                            <><RefreshCw className="w-3 h-3 animate-spin text-white" /> Preparing...</>
-                          ) : (
-                            <><MessageSquare className="w-3 h-3" /> Share Bill</>
+                            <><Download className="w-3 h-3" /> Download Bill</>
                           )}
                         </button>
                       </div>
