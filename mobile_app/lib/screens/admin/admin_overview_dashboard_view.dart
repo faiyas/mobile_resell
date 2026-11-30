@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../../config/theme.dart';
 import '../../models/models.dart';
+import '../../services/api_service.dart';
 import '../../widgets/glass_container.dart';
 import 'admin_sidebar_drawer.dart';
 
@@ -25,6 +27,24 @@ class AdminOverviewDashboardView extends StatefulWidget {
 
 class _AdminOverviewDashboardViewState extends State<AdminOverviewDashboardView> {
   String _trendMetric = 'sales'; // 'sales' | 'payouts'
+  List<DeviceCategoryModel> _activeCategories = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadActiveCategories();
+  }
+
+  Future<void> _loadActiveCategories() async {
+    try {
+      final cats = await ApiService().getDeviceCategories();
+      if (mounted) {
+        setState(() {
+          _activeCategories = cats.where((c) => c.isActive).toList();
+        });
+      }
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -35,30 +55,79 @@ class _AdminOverviewDashboardViewState extends State<AdminOverviewDashboardView>
     final awaitingPayout = orders.where((o) => ['OWNERSHIP_TRANSFERRED', 'CUSTOMER_ACCEPTED'].contains(o.status)).length;
     final pendingPickups = orders.where((o) => ['SUBMITTED', 'PICKUP_SCHEDULED', 'PICKED_UP', 'INSPECTION_PENDING'].contains(o.status)).length;
 
-    // Category breakdown
-    int mobileCount = 0;
-    int tabletCount = 0;
-    int laptopCount = 0;
-    int watchCount = 0;
+    // Dynamic 7-day trend buckets ending today
+    final now = DateTime.now();
+    final dayBuckets = List.generate(7, (idx) {
+      final d = DateTime(now.year, now.month, now.day).subtract(Duration(days: 6 - idx));
+      return d;
+    });
+    final salesDaily = List<double>.filled(7, 0.0);
+    final payoutsDaily = List<double>.filled(7, 0.0);
 
-    for (var o in orders) {
-      final name = '${o.brandName} ${o.modelName}'.toLowerCase();
-      if (name.contains('tab') || name.contains('pad')) {
-        tabletCount++;
-      } else if (name.contains('mac') || name.contains('book') || name.contains('laptop')) {
-        laptopCount++;
-      } else if (name.contains('watch')) {
-        watchCount++;
-      } else {
-        mobileCount++;
+    for (final o in orders) {
+      final dt = DateTime.tryParse(o.createdAt)?.toLocal();
+      if (dt == null) continue;
+      final d = DateTime(dt.year, dt.month, dt.day);
+      final idx = dayBuckets.indexWhere((b) => b.year == d.year && b.month == d.month && b.day == d.day);
+      if (idx != -1) {
+        salesDaily[idx] += 1.0;
+        if (o.status == 'PAYMENT_COMPLETED') {
+          payoutsDaily[idx] += 1.0;
+        }
       }
     }
 
-    final totalCat = math.max(1, totalSales);
-    final mobilePct = (mobileCount / totalCat * 100).round();
-    final tabletPct = (tabletCount / totalCat * 100).round();
-    final laptopPct = (laptopCount / totalCat * 100).round();
-    final watchPct = math.max(0, 100 - (mobilePct + tabletPct + laptopPct));
+    final fmt = DateFormat('d MMM');
+    final axisLabels = [
+      fmt.format(dayBuckets[0]),
+      fmt.format(dayBuckets[2]),
+      fmt.format(dayBuckets[4]),
+      'Today',
+    ];
+
+    // Dynamic active category breakdown
+    final palette = [
+      AppTheme.primaryGreen,
+      const Color(0xFF10B981),
+      Colors.blue.shade500,
+      Colors.amber.shade600,
+      Colors.purple.shade400,
+      Colors.pink.shade400,
+    ];
+    final slices = <_CategorySlice>[];
+    for (var i = 0; i < _activeCategories.length; i++) {
+      final cat = _activeCategories[i];
+      final catLower = cat.name.trim().toLowerCase();
+      int count = 0;
+      for (final o in orders) {
+        final sCat = (o.customDeviceCategory ?? '').trim().toLowerCase();
+        if (sCat.isNotEmpty) {
+          if (sCat == catLower || sCat.contains(catLower) || catLower.contains(sCat)) {
+            count++;
+          }
+        } else {
+          final mName = '${o.brandName} ${o.modelName}'.toLowerCase();
+          if (catLower.contains('tab') && (mName.contains('tab') || mName.contains('pad'))) {
+            count++;
+          } else if (catLower.contains('lap') && (mName.contains('mac') || mName.contains('laptop') || mName.contains('book'))) {
+            count++;
+          } else if (catLower.contains('watch') && mName.contains('watch')) {
+            count++;
+          } else if ((catLower.contains('mobile') || catLower.contains('phone')) &&
+              !mName.contains('tab') && !mName.contains('pad') && !mName.contains('mac') &&
+              !mName.contains('laptop') && !mName.contains('book') && !mName.contains('watch')) {
+            count++;
+          }
+        }
+      }
+      final pct = totalSales > 0 ? (count / totalSales * 100).round() : 0;
+      slices.add(_CategorySlice(
+        label: cat.name.trim(),
+        count: count,
+        pct: pct,
+        color: palette[i % palette.length],
+      ));
+    }
 
     return RefreshIndicator(
       onRefresh: () async => widget.onRefresh(),
@@ -211,9 +280,7 @@ class _AdminOverviewDashboardViewState extends State<AdminOverviewDashboardView>
                   width: double.infinity,
                   child: CustomPaint(
                     painter: _TrendLinePainter(
-                      dataPoints: _trendMetric == 'sales'
-                          ? [2.0, 1.0, 3.0, 4.0, 3.0, 5.0, math.max(3.0, totalSales.toDouble())]
-                          : [0.0, 0.0, 1.0, 2.0, 1.0, 3.0, paidOrders.length.toDouble()],
+                      dataPoints: _trendMetric == 'sales' ? salesDaily : payoutsDaily,
                       lineColor: _trendMetric == 'sales' ? AppTheme.primaryGreen : Colors.teal.shade700,
                     ),
                   ),
@@ -221,11 +288,11 @@ class _AdminOverviewDashboardViewState extends State<AdminOverviewDashboardView>
                 const SizedBox(height: 6),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: const [
-                    Text('17 Nov', style: TextStyle(fontSize: 10, color: AppTheme.textSecondary)),
-                    Text('19 Nov', style: TextStyle(fontSize: 10, color: AppTheme.textSecondary)),
-                    Text('21 Nov', style: TextStyle(fontSize: 10, color: AppTheme.textSecondary)),
-                    Text('Today', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTheme.primaryGreen)),
+                  children: [
+                    Text(axisLabels[0], style: const TextStyle(fontSize: 10, color: AppTheme.textSecondary)),
+                    Text(axisLabels[1], style: const TextStyle(fontSize: 10, color: AppTheme.textSecondary)),
+                    Text(axisLabels[2], style: const TextStyle(fontSize: 10, color: AppTheme.textSecondary)),
+                    Text(axisLabels[3], style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTheme.primaryGreen)),
                   ],
                 ),
               ],
@@ -262,12 +329,7 @@ class _AdminOverviewDashboardViewState extends State<AdminOverviewDashboardView>
                       width: 110,
                       height: 110,
                       child: CustomPaint(
-                        painter: _CategoryDonutPainter(
-                          mobilePct: mobilePct / 100.0,
-                          tabletPct: tabletPct / 100.0,
-                          laptopPct: laptopPct / 100.0,
-                          watchPct: watchPct / 100.0,
-                        ),
+                        painter: _CategoryDonutPainter(slices: slices),
                         child: Center(
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
@@ -286,20 +348,27 @@ class _AdminOverviewDashboardViewState extends State<AdminOverviewDashboardView>
                       ),
                     ),
                     const SizedBox(width: 20),
-                    // Legend
+                    // Dynamic Active Categories Legend
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildCategoryLegend('Mobile', '$mobilePct%', AppTheme.primaryGreen, mobileCount),
-                          const SizedBox(height: 8),
-                          _buildCategoryLegend('Tablet', '$tabletPct%', const Color(0xFF10B981), tabletCount),
-                          const SizedBox(height: 8),
-                          _buildCategoryLegend('Laptop', '$laptopPct%', Colors.blueGrey.shade400, laptopCount),
-                          const SizedBox(height: 8),
-                          _buildCategoryLegend('Smartwatch', '$watchPct%', Colors.grey.shade400, watchCount),
-                        ],
-                      ),
+                      child: slices.isEmpty
+                          ? const Text(
+                              'No active categories',
+                              style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+                            )
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                for (var i = 0; i < slices.length; i++) ...[
+                                  if (i > 0) const SizedBox(height: 8),
+                                  _buildCategoryLegend(
+                                    slices[i].label,
+                                    '${slices[i].pct}%',
+                                    slices[i].count > 0 ? slices[i].color : Colors.grey.shade400,
+                                    slices[i].count,
+                                  ),
+                                ],
+                              ],
+                            ),
                     ),
                   ],
                 ),
@@ -666,18 +735,24 @@ class _TrendLinePainter extends CustomPainter {
   bool shouldRepaint(covariant _TrendLinePainter oldDelegate) => true;
 }
 
-class _CategoryDonutPainter extends CustomPainter {
-  final double mobilePct;
-  final double tabletPct;
-  final double laptopPct;
-  final double watchPct;
+class _CategorySlice {
+  final String label;
+  final int count;
+  final int pct;
+  final Color color;
 
-  _CategoryDonutPainter({
-    required this.mobilePct,
-    required this.tabletPct,
-    required this.laptopPct,
-    required this.watchPct,
+  const _CategorySlice({
+    required this.label,
+    required this.count,
+    required this.pct,
+    required this.color,
   });
+}
+
+class _CategoryDonutPainter extends CustomPainter {
+  final List<_CategorySlice> slices;
+
+  _CategoryDonutPainter({required this.slices});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -712,10 +787,9 @@ class _CategoryDonutPainter extends CustomPainter {
       startAngle += sweepAngle;
     }
 
-    drawSegment(mobilePct, AppTheme.primaryGreen);
-    drawSegment(tabletPct, const Color(0xFF10B981));
-    drawSegment(laptopPct, Colors.blueGrey.shade400);
-    drawSegment(watchPct, Colors.grey.shade400);
+    for (final s in slices) {
+      drawSegment(s.pct / 100.0, s.color);
+    }
   }
 
   @override
