@@ -1,5 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import '../config/theme.dart';
 import '../models/models.dart';
@@ -266,32 +268,112 @@ class NativeBillViewerModal {
     );
   }
 
-  /// Securely downloads the authenticated customer/admin PDF bill directly to device storage.
-  static Future<void> downloadBillPdf(BuildContext context, String saleCode) async {
+  static const MethodChannel _fileChannel = MethodChannel('com.zuno.buyback/whatsapp');
+
+  static Future<void> openPdfFile(BuildContext context, String filePath) async {
     try {
-      final pdfBytes = await ApiService().getInvoicePdfBytes(saleCode);
-      Directory? targetDir;
+      await _fileChannel.invokeMethod('openPdfFile', {'filePath': filePath});
+    } catch (e) {
+      if (context.mounted) {
+        AppToast.error(context, 'No PDF viewer available: ${e.toString().replaceFirst('Exception: ', '')}');
+      }
+    }
+  }
+
+  /// Securely downloads the authenticated customer/admin PDF bill directly to device storage.
+  /// Shows progress with Cancel, saved location with Open button, or "Download cancelled".
+  static Future<void> downloadBillPdf(BuildContext context, String saleCode) async {
+    final client = http.Client();
+    bool cancelled = false;
+    final fileName = 'ZUNO_Bill_$saleCode.pdf';
+
+    if (context.mounted) {
+      AppToast.show(
+        context,
+        'Downloading $fileName...',
+        actionLabel: 'Cancel',
+        onAction: () {
+          cancelled = true;
+          client.close();
+        },
+        duration: const Duration(seconds: 25),
+      );
+    }
+
+    try {
+      final pdfBytes = await ApiService().getInvoicePdfBytes(saleCode, client: client);
+      if (cancelled) {
+        if (context.mounted) {
+          AppToast.show(context, 'Download cancelled');
+        }
+        return;
+      }
+
+      File? savedFile;
+      String locationLabel = fileName;
+
       if (Platform.isAndroid) {
         final downloadsDir = Directory('/storage/emulated/0/Download');
         if (await downloadsDir.exists()) {
-          targetDir = downloadsDir;
-        } else {
-          targetDir = await getExternalStorageDirectory();
+          try {
+            final f = File('${downloadsDir.path}/$fileName');
+            await f.writeAsBytes(pdfBytes, flush: true);
+            savedFile = f;
+            locationLabel = 'Downloads/$fileName';
+          } catch (_) {
+            // Fallback if Android Scoped Storage restricts direct /Download write
+          }
+        }
+        if (savedFile == null) {
+          final extDir = await getExternalStorageDirectory();
+          if (extDir != null) {
+            final f = File('${extDir.path}/$fileName');
+            await f.writeAsBytes(pdfBytes, flush: true);
+            savedFile = f;
+            locationLabel = 'Android/data/.../files/$fileName';
+          }
         }
       }
-      targetDir ??= await getApplicationDocumentsDirectory();
 
-      final fileName = 'ZUNO_Bill_$saleCode.pdf';
-      final file = File('${targetDir.path}/$fileName');
-      await file.writeAsBytes(pdfBytes, flush: true);
+      if (savedFile == null) {
+        final docsDir = await getApplicationDocumentsDirectory();
+        final f = File('${docsDir.path}/$fileName');
+        await f.writeAsBytes(pdfBytes, flush: true);
+        savedFile = f;
+        locationLabel = 'Documents/$fileName';
+      }
+
+      if (cancelled) {
+        if (context.mounted) {
+          AppToast.show(context, 'Download cancelled');
+        }
+        return;
+      }
 
       if (context.mounted) {
-        AppToast.show(context, 'Bill downloaded: $fileName', backgroundColor: AppTheme.darkGreen);
+        final targetPath = savedFile.path;
+        AppToast.show(
+          context,
+          'Bill saved: $locationLabel',
+          backgroundColor: AppTheme.darkGreen,
+          actionLabel: 'Open',
+          onAction: () => openPdfFile(context, targetPath),
+        );
       }
     } catch (e) {
       if (context.mounted) {
-        AppToast.show(context, 'Could not download bill: ${e.toString().replaceFirst('Exception: ', '')}', backgroundColor: Colors.red);
+        if (cancelled) {
+          AppToast.show(context, 'Download cancelled');
+        } else {
+          AppToast.show(
+            context,
+            'Could not download bill: ${e.toString().replaceFirst('Exception: ', '')}',
+            backgroundColor: Colors.red,
+          );
+        }
       }
+    } finally {
+      client.close();
     }
   }
 }

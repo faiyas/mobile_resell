@@ -1,3 +1,5 @@
+import { showWebToast } from '../components/WebToast';
+
 // Auto-normalize API URL: Production always uses same-origin /api/v1 proxy; DEV uses local backend
 const getApiBase = () => {
   if (!import.meta.env.DEV) {
@@ -299,26 +301,85 @@ export const api = {
   },
 
   downloadInvoicePdf: async (saleCode) => {
-    const token = getAuthToken();
-    const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
-    const res = await fetch(`${API_BASE}/payments/download-pdf/${saleCode}/?download=1`, {
-      headers,
-      cache: 'no-store',
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.detail || `Invoice download failed (${res.status})`);
+    const fileName = `ZUNO_Bill_${saleCode}.pdf`;
+    const controller = new AbortController();
+    let userCancelled = false;
+    let fileHandle = null;
+
+    if (typeof window.showSaveFilePicker === 'function') {
+      try {
+        fileHandle = await window.showSaveFilePicker({
+          suggestedName: fileName,
+          types: [{ description: 'PDF Document', accept: { 'application/pdf': ['.pdf'] } }],
+        });
+      } catch (pickerErr) {
+        if (pickerErr?.name === 'AbortError') {
+          showWebToast({ message: 'Download cancelled', type: 'info' });
+          return false;
+        }
+        // Fallback to standard browser download if picker is blocked/unsupported
+        fileHandle = null;
+      }
     }
-    const blob = await res.blob();
-    const blobUrl = window.URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
-    const link = document.createElement('a');
-    link.href = blobUrl;
-    link.download = `ZUNO_Bill_${saleCode}.pdf`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    setTimeout(() => window.URL.revokeObjectURL(blobUrl), 30000);
-    return true;
+
+    showWebToast({
+      message: `Downloading ${fileName}...`,
+      type: 'info',
+      duration: 25000,
+      actionLabel: 'Cancel',
+      onAction: () => {
+        userCancelled = true;
+        controller.abort();
+      },
+    });
+
+    try {
+      const token = getAuthToken();
+      const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+      const res = await fetch(`${API_BASE}/payments/download-pdf/${saleCode}/?download=1`, {
+        headers,
+        cache: 'no-store',
+        signal: controller.signal,
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || `Invoice download failed (${res.status})`);
+      }
+      const blob = await res.blob();
+      const pdfBlob = new Blob([blob], { type: 'application/pdf' });
+      const blobUrl = window.URL.createObjectURL(pdfBlob);
+
+      let savedLocation = `Downloads/${fileName}`;
+      if (fileHandle) {
+        const writable = await fileHandle.createWritable();
+        await writable.write(pdfBlob);
+        await writable.close();
+        savedLocation = fileHandle.name || fileName;
+      } else {
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
+
+      showWebToast({
+        message: `Bill saved: ${savedLocation}`,
+        type: 'success',
+        actionLabel: 'Open',
+        onAction: () => window.open(blobUrl, '_blank', 'noopener,noreferrer'),
+      });
+      setTimeout(() => window.URL.revokeObjectURL(blobUrl), 60000);
+      return true;
+    } catch (err) {
+      if (userCancelled || err?.name === 'AbortError') {
+        showWebToast({ message: 'Download cancelled', type: 'info' });
+        return false;
+      }
+      showWebToast({ message: err?.message || 'Could not download bill', type: 'error' });
+      throw err;
+    }
   },
 
   getReceiptViewUrl: (saleCode) => {

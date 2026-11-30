@@ -885,9 +885,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                             onClick={async () => {
                               try {
                                 await api.downloadInvoicePdf(s.sale_code);
-                              } catch (err) {
-                                alert(err.message || 'Failed to download bill');
-                              }
+                              } catch (_) {}
                             }}
                             className="px-2.5 py-1 bg-[#65A30D] hover:bg-[#4d7c0f] text-white rounded-lg text-[11px] font-bold transition inline-flex items-center gap-1 shadow-sm"
                             title="Download Official Tax Invoice PDF"
@@ -1044,8 +1042,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                             try {
                               setLoadingBillCode(p.sale_code);
                               await api.downloadInvoicePdf(p.sale_code);
-                            } catch (err) {
-                              alert(err.message || 'Failed to download bill');
+                            } catch (_) {
                             } finally {
                               setLoadingBillCode(null);
                             }

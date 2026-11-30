@@ -236,9 +236,7 @@ export default function NotificationCenterModal({ isOpen, onClose, onSelectOrder
                             e.stopPropagation();
                             try {
                               await api.downloadInvoicePdf(orderCode);
-                            } catch (err) {
-                              alert(err.message || 'Could not download bill');
-                            }
+                            } catch (_) {}
                           }}
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#65A30D] hover:bg-[#4d7c0f] text-white text-[10px] font-black shadow-xs transition"
                         >

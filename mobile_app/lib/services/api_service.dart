@@ -1735,14 +1735,21 @@ class ApiService {
   }
 
   /// Securely downloads official Tax Invoice binary PDF into memory (Zero URL exposure)
-  Future<List<int>> getInvoicePdfBytes(String saleCode) async {
+  Future<List<int>> getInvoicePdfBytes(String saleCode, {http.Client? client}) async {
     final url = Uri.parse('${ApiConfig.baseUrl}/payments/download-pdf/$saleCode/');
-    final res = await http.get(url, headers: _headers).timeout(const Duration(seconds: 15));
-    if (res.statusCode == 200) {
-      return res.bodyBytes;
+    final httpClient = client ?? http.Client();
+    try {
+      final res = await httpClient.get(url, headers: _headers).timeout(const Duration(seconds: 20));
+      if (res.statusCode == 200) {
+        return res.bodyBytes;
+      }
+      final err = safeDecode(res.body);
+      throw Exception(err['detail'] ?? 'Unable to fetch invoice PDF from secure backend');
+    } finally {
+      if (client == null) {
+        httpClient.close();
+      }
     }
-    final err = safeDecode(res.body);
-    throw Exception(err['detail'] ?? 'Unable to fetch invoice PDF from secure backend');
   }
 
   void clearCatalogCache() {

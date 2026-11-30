@@ -20,8 +20,8 @@ export default function ReceiptModal({ receiptData, onClose }) {
     try {
       setLoadingBill(true);
       await api.downloadInvoicePdf(receiptData.sale_code);
-    } catch (err) {
-      alert(err.message || 'Failed to download bill');
+    } catch (_) {
+      // Error toast already shown by api.downloadInvoicePdf
     } finally {
       setLoadingBill(false);
     }

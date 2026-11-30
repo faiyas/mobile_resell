@@ -4,6 +4,7 @@ import Footer from './components/Footer';
 import AuthModal from './components/AuthModal';
 import PrivacyPolicyModal from './components/PrivacyPolicyModal';
 import ServerUnavailableModal from './components/ServerUnavailableModal';
+import WebToast from './components/WebToast';
 import SellWizard from './customer/SellWizard';
 import TrackOrder from './customer/TrackOrder';
 import AdminDashboard from './admin/AdminDashboard';
@@ -471,6 +472,7 @@ export default function App() {
 
       {/* Global Server Unavailable / Contact Admin Modal */}
       <ServerUnavailableModal />
+      <WebToast />
 
     </div>
   );

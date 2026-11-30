@@ -73,6 +73,43 @@ class MainActivity : FlutterActivity() {
                 } catch (e: Exception) {
                     result.error("INTENT_ERROR", e.localizedMessage, null)
                 }
+            } else if (call.method == "openPdfFile") {
+                val filePath = call.argument<String>("filePath")
+                if (filePath.isNullOrBlank()) {
+                    result.error("INVALID_PATH", "File path is required", null)
+                    return@setMethodCallHandler
+                }
+                try {
+                    val file = File(filePath)
+                    if (!file.exists()) {
+                        result.error("FILE_NOT_FOUND", "PDF file not found at $filePath", null)
+                        return@setMethodCallHandler
+                    }
+                    val uri: Uri = try {
+                        FileProvider.getUriForFile(
+                            this,
+                            "${applicationContext.packageName}.flutter.share_provider",
+                            file
+                        )
+                    } catch (e: Exception) {
+                        FileProvider.getUriForFile(
+                            this,
+                            "${applicationContext.packageName}.fileprovider",
+                            file
+                        )
+                    }
+                    val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(uri, "application/pdf")
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    val chooser = Intent.createChooser(viewIntent, "Open Bill PDF")
+                    chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    startActivity(chooser)
+                    result.success(true)
+                } catch (e: Exception) {
+                    result.error("OPEN_FAILED", e.message, null)
+                }
             } else {
                 result.notImplemented()
             }
