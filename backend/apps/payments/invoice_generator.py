@@ -733,20 +733,28 @@ def _draw_invoice(c, ctx):
     y -= h
 
     # ================= 6. TERMS + E-SIGN =================
-    h = 135
     split = x0 + 310
-    box(x0, y - h, w, h, WHITE)
-    vline(split, y - h, y)
-
-    put(x0 + pad, y - 24, 'TERMS & CONDITIONS', BOLD, 10.5, BLACK)
     terms = (
         '1. CUSTOMER CONFIRMS SOLE LAWFUL OWNERSHIP OF DEVICE & IMEI.',
         '2. ALL OWNERSHIP & TITLE IRREVOCABLY TRANSFERRED UPON PAYMENT.',
         '3. CERTIFIED 100% PERMANENT DATA SANITIZATION (ISO/IEC 27001).',
         '4. SALE IS FINAL; CANNOT BE CANCELLED OR RECLAIMED BY CUSTOMER.',
     )
-    for i, term in enumerate(terms):
-        put(x0 + pad, y - 44 - i * 16, term, REG, 8.2, SLATE, max_w=split - x0 - 2 * pad)
+    term_max_w = split - x0 - 2 * pad
+    wrapped_terms = [wrap(t, REG, 8.0, term_max_w) for t in terms]
+    total_term_lines = sum(len(lines) for lines in wrapped_terms)
+    h = max(135, 48 + total_term_lines * 11 + len(wrapped_terms) * 4)
+
+    box(x0, y - h, w, h, WHITE)
+    vline(split, y - h, y)
+
+    put(x0 + pad, y - 24, 'TERMS & CONDITIONS', BOLD, 10.5, BLACK)
+    ty = y - 42
+    for lines in wrapped_terms:
+        for ln in lines:
+            put(x0 + pad, ty, ln, REG, 8.0, SLATE)
+            ty -= 11.5
+        ty -= 3.5
 
     cx = (split + x1) / 2.0
     put(cx, y - 24, f'FOR : {ctx["company_name"].upper()}', BOLD, 10.5, BLACK, 'c', max_w=x1 - split - 2 * pad)

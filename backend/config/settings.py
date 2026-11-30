@@ -43,6 +43,8 @@ SECRET_KEY = _get_or_generate_secret_key()
 DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 
 ALLOWED_HOSTS = ['*'] if DEBUG else [
+    'zuno.net.in',
+    'www.zuno.net.in',
     '50-6-206-122.sslip.io',
     '50.6.206.122',
     'mobile-resell.vercel.app',
@@ -200,6 +202,8 @@ if not DEBUG:
 
 # CSRF Trusted Origins
 CSRF_TRUSTED_ORIGINS = [
+    'https://zuno.net.in',
+    'https://www.zuno.net.in',
     'https://mobile-resell.vercel.app',
     'https://*.vercel.app',
     'https://50-6-206-122.sslip.io',
@@ -220,6 +224,8 @@ if DEBUG:
 else:
     CORS_ALLOW_ALL_ORIGINS = False
     CORS_ALLOWED_ORIGINS = [
+        'https://zuno.net.in',
+        'https://www.zuno.net.in',
         'https://mobile-resell.vercel.app',
         'http://localhost:5173',
         'http://127.0.0.1:5173',

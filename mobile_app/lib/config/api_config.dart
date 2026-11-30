@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 
 class ApiConfig {
-  // Live Server Backend URL (Hosted on Bluehost Ubuntu VPS)
-  static const String liveServerUrl = 'https://50-6-206-122.sslip.io/api/v1';
+  // Live Server Backend URL (Hosted on Ubuntu VPS behind zuno.net.in)
+  static const String liveServerUrl = 'https://zuno.net.in/api/v1';
 
   // Local Development URLs (override with --dart-define=LOCAL_API_URL=http://192.168.x.x:8000/api/v1)
   static const String localAndroidUrl = 'http://10.0.2.2:8000/api/v1';
