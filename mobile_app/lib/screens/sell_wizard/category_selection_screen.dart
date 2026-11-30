@@ -550,6 +550,7 @@ class _CategorySelectionScreenState extends State<CategorySelectionScreen> {
 
   Widget _buildCategoryStep() {
     return SingleChildScrollView(
+      key: const ValueKey('wizard_step_category'),
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -914,6 +915,7 @@ class _CategorySelectionScreenState extends State<CategorySelectionScreen> {
     final modelImgBytes = ImageHelper.decodeBase64(_model?.imageBase64);
 
     return ListView(
+      key: ValueKey('wizard_step_variant_${_model?.id}'),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
       children: [
         GlassContainer(

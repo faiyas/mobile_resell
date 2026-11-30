@@ -55,6 +55,17 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
   final Set<String> _selectedOptionCodes = {};
   final Map<String, TextEditingController> _stepControllers = {};
   final Map<String, String> _stepCustomNotes = {};
+  final ScrollController _scrollController = ScrollController();
+
+  void _scrollToTop() {
+    if (_scrollController.hasClients) {
+      _scrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+      );
+    }
+  }
 
   TextEditingController _getController(String stepName) {
     if (!_stepControllers.containsKey(stepName)) {
@@ -65,6 +76,7 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
 
   @override
   void dispose() {
+    _scrollController.dispose();
     for (var c in _stepControllers.values) {
       c.dispose();
     }
@@ -350,6 +362,7 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
 
     if (_currentStepIndex < _steps.length - 1) {
       setState(() => _currentStepIndex++);
+      _scrollToTop();
       _autoSaveDraft();
     } else {
       _autoSaveDraft(isCompleted: true);
@@ -384,6 +397,7 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
   void _previousStep() {
     if (_currentStepIndex > 0) {
       setState(() => _currentStepIndex--);
+      _scrollToTop();
       _autoSaveDraft();
     } else {
       Navigator.pop(context);
@@ -473,6 +487,7 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
         },
         child: GlassBackgroundMesh(
         child: SingleChildScrollView(
+          controller: _scrollController,
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

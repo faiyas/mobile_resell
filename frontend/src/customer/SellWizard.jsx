@@ -41,6 +41,11 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
   const [currentScreen, setCurrentScreen] = useState(1);
   const [questionStepIndex, setQuestionStepIndex] = useState(0);
 
+  // Smoothly scroll to top on every step/screen transition until order completion
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [currentScreen, questionStepIndex]);
+
   // Triage Health Check Questions (Dynamic DB-driven)
   const [triageQuestions, setTriageQuestions] = useState([]);
   const [triageAnswers, setTriageAnswers] = useState({}); // code -> 'YES' | 'NO'
@@ -1068,9 +1073,6 @@ return (
                           <p className="font-black text-sm">
                             {v.ram ? `${v.ram} / ` : ''}{v.storage}
                           </p>
-                          <span className={`text-[11px] font-bold ${isVarSelected ? 'text-[#F2FCE2]' : 'text-[#64748B]'}`}>
-                            Base Buyback: ₹{Number(v.base_price).toLocaleString('en-IN')}
-                          </span>
                         </div>
                         {isVarSelected && <CheckCircle2 className="w-5 h-5 text-white shrink-0" />}
                       </div>
@@ -1078,36 +1080,48 @@ return (
                   })}
                 </div>
 
-                <button
-                  onClick={async () => {
-                    const sourceSteps = rawQuestionSteps.length > 0 ? rawQuestionSteps : questionSteps;
-                    setQuestionSteps(buildFilteredQuestionSteps(sourceSteps, selectedModel, [], {}));
-                    setTriageLoading(true);
-                    try {
-                      const tqs = await api.getTriageQuestions(false);
-                      let safeTqs = Array.isArray(tqs) ? tqs : (tqs?.results || []);
-                      if (selectedModel?.has_warranty === false) {
-                        safeTqs = safeTqs.filter(q => !String(q.code || '').toUpperCase().includes('WARRANTY'));
+                <div className="mt-4 p-3 rounded-2xl bg-white/80 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  {selectedVariant && (
+                    <div>
+                      <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-wide">
+                        Estimated Base Value · {selectedVariant.storage}
+                      </p>
+                      <p className="text-lg font-black text-[#4D7C0F]">
+                        ₹{Number(selectedVariant.base_price).toLocaleString('en-IN')}
+                      </p>
+                    </div>
+                  )}
+                  <button
+                    onClick={async () => {
+                      const sourceSteps = rawQuestionSteps.length > 0 ? rawQuestionSteps : questionSteps;
+                      setQuestionSteps(buildFilteredQuestionSteps(sourceSteps, selectedModel, [], {}));
+                      setTriageLoading(true);
+                      try {
+                        const tqs = await api.getTriageQuestions(false);
+                        let safeTqs = Array.isArray(tqs) ? tqs : (tqs?.results || []);
+                        if (selectedModel?.has_warranty === false) {
+                          safeTqs = safeTqs.filter(q => !String(q.code || '').toUpperCase().includes('WARRANTY'));
+                        }
+                        if (safeTqs.length > 0) {
+                          setTriageQuestions(safeTqs);
+                          setTriageAnswers({});
+                          setCurrentScreen(3.5); // Open Triage Health Check Screen
+                          return;
+                        }
+                      } catch (err) {
+                        console.warn("Could not load triage questions, proceeding to detailed questionnaire", err);
+                      } finally {
+                        setTriageLoading(false);
                       }
-                      if (safeTqs.length > 0) {
-                        setTriageQuestions(safeTqs);
-                        setTriageAnswers({});
-                        setCurrentScreen(3.5); // Open Triage Health Check Screen
-                        return;
-                      }
-                    } catch (err) {
-                      console.warn("Could not load triage questions, proceeding to detailed questionnaire", err);
-                    } finally {
-                      setTriageLoading(false);
-                    }
-                    setQuestionStepIndex(0);
-                    setCurrentScreen(4); // Fallback to cosmetic questionnaire
-                  }}
-                  disabled={!selectedVariant || triageLoading}
-                  className="w-full bg-[#65A30D] hover:bg-[#111315] disabled:bg-slate-200 disabled:text-slate-400 text-white font-black py-3.5 rounded-2xl shadow-lg shadow-[#65A30D]/20 transition flex items-center justify-center gap-2 text-sm mt-4"
-                >
-                  {triageLoading ? 'Loading Checks...' : 'Start Device Evaluation'} <ArrowRight className="w-4 h-4" />
-                </button>
+                      setQuestionStepIndex(0);
+                      setCurrentScreen(4); // Fallback to cosmetic questionnaire
+                    }}
+                    disabled={!selectedVariant || triageLoading}
+                    className="sm:flex-1 bg-[#65A30D] hover:bg-[#111315] disabled:bg-slate-200 disabled:text-slate-400 text-white font-black py-3.5 px-5 rounded-2xl shadow-lg shadow-[#65A30D]/20 transition flex items-center justify-center gap-2 text-sm"
+                  >
+                    {triageLoading ? 'Loading Checks...' : 'Start Device Evaluation'} <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
             ) : (
               <div className="text-center py-16 text-[#64748B] text-xs">
