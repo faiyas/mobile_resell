@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../config/theme.dart';
 import '../../services/api_service.dart';
 import '../../widgets/glass_container.dart';
+import '../../utils/app_toast.dart';
 
 class AdminNotificationsView extends StatefulWidget {
   const AdminNotificationsView({super.key});
@@ -58,9 +59,7 @@ class _AdminNotificationsViewState extends State<AdminNotificationsView> {
     final title = _titleCtrl.text.trim();
     final msg = _messageCtrl.text.trim();
     if (title.isEmpty || msg.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter both Title and Message'), backgroundColor: Colors.red),
-      );
+      AppToast.show(context, 'Please enter both Title and Message', backgroundColor: Colors.red);
       return;
     }
 
@@ -77,18 +76,11 @@ class _AdminNotificationsViewState extends State<AdminNotificationsView> {
       _titleCtrl.clear();
       _messageCtrl.clear();
       _routeCtrl.clear();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('✓ Notification broadcast sent to mobile & web users!'),
-          backgroundColor: AppTheme.darkGreen,
-        ),
-      );
+      AppToast.show(context, '✓ Notification broadcast sent to mobile & web users!', backgroundColor: AppTheme.darkGreen);
       _loadHistory();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to send: $e'), backgroundColor: Colors.red),
-        );
+        AppToast.show(context, 'Failed to send: $e', backgroundColor: Colors.red);
       }
     } finally {
       if (mounted) setState(() => _sending = false);

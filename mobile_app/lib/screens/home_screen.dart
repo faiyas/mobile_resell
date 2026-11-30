@@ -28,6 +28,7 @@ import '../utils/contact_launcher.dart';
 import '../widgets/brand_logo.dart';
 import '../utils/image_helper.dart';
 import 'splash_screen.dart';
+import '../utils/app_toast.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -502,7 +503,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       onPressed: () {
                         final name = nameCtrl.text.trim();
                         if (name.isEmpty) {
-                          ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('Please enter device name')));
+                          AppToast.show(ctx, 'Please enter device name');
                           return;
                         }
                         final price = double.tryParse(priceCtrl.text.trim()) ?? 10000.0;
@@ -2283,12 +2284,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   await _api.changePassword(oldPassword: oldP, newPassword: newP);
                                   if (mounted) {
                                     Navigator.pop(ctx);
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        backgroundColor: AppTheme.primaryGreen,
-                                        content: Text('✓ Password changed successfully!'),
-                                      ),
-                                    );
+                                    AppToast.show(context, '✓ Password changed successfully!', backgroundColor: AppTheme.primaryGreen);
                                   }
                                 } catch (e) {
                                   setModalState(() {
@@ -2374,18 +2370,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   setState(() {
                     _currentIndex = 0;
                   });
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Your ZUNO account has been deleted successfully.'),
-                      backgroundColor: Colors.black87,
-                    ),
-                  );
+                  AppToast.show(context, 'Your ZUNO account has been deleted successfully.', backgroundColor: Colors.black87);
                 }
               } catch (e) {
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Failed to delete account: $e')),
-                  );
+                  AppToast.show(context, 'Failed to delete account: $e');
                 }
               }
             },
@@ -2635,24 +2624,11 @@ class _ProfileDetailsCardState extends State<_ProfileDetailsCard> {
       });
       widget.onSaved();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('✓ Profile & Doorstep Details saved to DB! Auto-applied to future bookings.'),
-            backgroundColor: AppTheme.primaryGreen,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-        );
+        AppToast.show(context, '✓ Profile & Doorstep Details saved to DB! Auto-applied to future bookings.', backgroundColor: AppTheme.primaryGreen);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to save profile: $e'),
-            backgroundColor: Colors.red.shade700,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        AppToast.show(context, 'Failed to save profile: $e', backgroundColor: Colors.red.shade700);
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);

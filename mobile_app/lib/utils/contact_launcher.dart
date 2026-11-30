@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/api_service.dart';
+import 'app_toast.dart';
 
 class ContactLauncher {
   static const String defaultPhone = '+91 90252 32453';
@@ -108,11 +109,6 @@ class ContactLauncher {
 
   static void _copyAndNotify(BuildContext context, String text, String message) {
     Clipboard.setData(ClipboardData(text: text));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('✓ $message! ($text)'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    AppToast.show(context, '✓ $message! ($text)');
   }
 }

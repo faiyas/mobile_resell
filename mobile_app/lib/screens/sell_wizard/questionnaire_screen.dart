@@ -5,6 +5,7 @@ import '../../config/theme.dart';
 import '../../models/models.dart';
 import '../../services/api_service.dart';
 import '../../services/draft_sell_service.dart';
+import '../../utils/app_toast.dart';
 import '../../widgets/glass_container.dart';
 import '../../widgets/brand_logo.dart';
 import 'quote_and_booking_screen.dart';
@@ -338,24 +339,10 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
     if (currentStep.isMandatory && currentStep.options.isNotEmpty) {
       final hasSelected = currentStep.options.any((o) => _selectedOptionCodes.contains(o.code));
       if (!hasSelected) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: Colors.red.shade700,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            content: Row(
-              children: [
-                const Icon(Icons.info_outline_rounded, color: Colors.white, size: 20),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Please complete: "${currentStep.name}" before proceeding.',
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                  ),
-                ),
-              ],
-            ),
-          ),
+        AppToast.show(
+          context,
+          'Please complete: "${currentStep.name}" before proceeding.',
+          backgroundColor: Colors.red.shade700,
         );
         return;
       }

@@ -7,6 +7,7 @@ import '../../models/models.dart';
 import '../../services/api_service.dart';
 import '../../widgets/glass_container.dart';
 import '../../utils/image_helper.dart';
+import '../../utils/app_toast.dart';
 
 class AdminCatalogPricingView extends StatefulWidget {
   final List<BrandModel> brands;
@@ -192,7 +193,7 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
                           } catch (e) {
                             setM(() => isSaving = false);
                             if (ctx.mounted) {
-                              ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text('Error: $e')));
+                              AppToast.show(ctx, 'Error: $e');
                             }
                           }
                         },
@@ -225,7 +226,7 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
                 await _api.deleteBrand(brand.id);
                 widget.onRefresh();
               } catch (e) {
-                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                if (mounted) AppToast.show(context, 'Error: $e');
               }
             },
             child: const Text('Delete', style: TextStyle(color: Colors.white)),
@@ -289,7 +290,7 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
                             widget.onRefresh();
                           } catch (e) {
                             setM(() => isSaving = false);
-                            if (ctx.mounted) ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text('Error: $e')));
+                            if (ctx.mounted) AppToast.show(ctx, 'Error: $e');
                           }
                         },
                   child: isSaving
@@ -359,7 +360,7 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
                             if (_selectedBrand != null) _loadModels(_selectedBrand!, page: _currentPage);
                           } catch (e) {
                             setM(() => isSaving = false);
-                            if (ctx.mounted) ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text('Error: $e')));
+                            if (ctx.mounted) AppToast.show(ctx, 'Error: $e');
                           }
                         },
                   child: isSaving
@@ -490,7 +491,7 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
                             if (_selectedBrand != null) _loadModels(_selectedBrand!, page: _currentPage);
                           } catch (e) {
                             setM(() => isSaving = false);
-                            if (ctx.mounted) ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text('Error: $e')));
+                            if (ctx.mounted) AppToast.show(ctx, 'Error: $e');
                           }
                         },
                   child: isSaving
@@ -522,7 +523,7 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
                 await _api.deletePhoneModel(model.id);
                 if (_selectedBrand != null) _loadModels(_selectedBrand!);
               } catch (e) {
-                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                if (mounted) AppToast.show(context, 'Error: $e');
               }
             },
             child: const Text('Delete', style: TextStyle(color: Colors.white)),
@@ -717,7 +718,7 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
                         await _api.deleteVariant(variant.id);
                         if (_selectedBrand != null) _loadModels(_selectedBrand!);
                       } catch (e) {
-                        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                        if (mounted) AppToast.show(context, 'Error: $e');
                       }
                     },
                   ),
@@ -800,12 +801,7 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
                             }
                             if (ctx.mounted) Navigator.pop(ctx);
                             if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text('Updated ${variant.storage}: Mint ₹${newMint.toStringAsFixed(0)} · Min ₹${newMin.toStringAsFixed(0)}'),
-                                  backgroundColor: AppTheme.darkGreen,
-                                ),
-                              );
+                              AppToast.show(context, 'Updated ${variant.storage}: Mint ₹${newMint.toStringAsFixed(0)} · Min ₹${newMin.toStringAsFixed(0)}', backgroundColor: AppTheme.darkGreen);
                             }
                           } catch (e) {
                             setMState(() {

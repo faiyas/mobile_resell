@@ -10,6 +10,7 @@ import '../auth/auth_modal_sheet.dart';
 import '../../utils/contact_launcher.dart';
 import '../../utils/image_helper.dart';
 import '../../widgets/brand_logo.dart';
+import '../../utils/app_toast.dart';
 
 class AgentInspectionScreen extends StatefulWidget {
   final SaleOrderModel? initialSale;
@@ -89,9 +90,7 @@ class _AgentInspectionScreenState extends State<AgentInspectionScreen> {
                         _capturedPhotos[label] = b64;
                       });
                       if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('✓ $label camera photo captured!'), backgroundColor: AppTheme.primaryGreen),
-                        );
+                        AppToast.show(context, '✓ $label camera photo captured!', backgroundColor: AppTheme.primaryGreen);
                       }
                     }
                   },
@@ -112,9 +111,7 @@ class _AgentInspectionScreenState extends State<AgentInspectionScreen> {
                         _capturedPhotos[label] = b64;
                       });
                       if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('✓ $label photo selected from gallery!'), backgroundColor: AppTheme.primaryGreen),
-                        );
+                        AppToast.show(context, '✓ $label photo selected from gallery!', backgroundColor: AppTheme.primaryGreen);
                       }
                     }
                   },
@@ -292,25 +289,13 @@ class _AgentInspectionScreenState extends State<AgentInspectionScreen> {
     if (_selectedSale == null) return;
 
     if (!_cloudLocksRemoved) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('CRITICAL: Apple iCloud / Google FRP lock must be removed before completing handover!'),
-          backgroundColor: Colors.red.shade700,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      AppToast.show(context, 'CRITICAL: Apple iCloud / Google FRP lock must be removed before completing handover!', backgroundColor: Colors.red.shade700);
       return;
     }
 
     final imei = _imeiController.text.trim();
     if (imei.length < 8) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Please enter verified 15-digit IMEI number (*#06#)'),
-          backgroundColor: Colors.red.shade700,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      AppToast.show(context, 'Please enter verified 15-digit IMEI number (*#06#)', backgroundColor: Colors.red.shade700);
       return;
     }
 
@@ -350,14 +335,7 @@ class _AgentInspectionScreenState extends State<AgentInspectionScreen> {
       final completedCode = _selectedSale?.saleCode ?? 'Device';
       final completedId = _selectedSale?.id;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('✓ QC Inspection Completed for $completedCode!\nFinal price ₹${price.toStringAsFixed(0)} sent to Customer for confirmation.'),
-          backgroundColor: AppTheme.primaryGreen,
-          duration: const Duration(seconds: 4),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      AppToast.show(context, '✓ QC Inspection Completed for $completedCode!\nFinal price ₹${price.toStringAsFixed(0)} sent to Customer for confirmation.', backgroundColor: AppTheme.primaryGreen);
 
       setState(() {
         _isSuccess = true;

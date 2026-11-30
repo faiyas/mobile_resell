@@ -11,6 +11,7 @@ import '../../utils/contact_launcher.dart';
 import '../../utils/time_helper.dart';
 import '../splash_screen.dart';
 import 'agent_inspection_screen.dart';
+import '../../utils/app_toast.dart';
 
 class AgentDashboardScreen extends StatefulWidget {
   final Function(SaleOrderModel)? onStartInspection;
@@ -67,9 +68,7 @@ class _AgentDashboardScreenState extends State<AgentDashboardScreen> with Single
     } catch (e) {
       if (mounted) {
         setState(() => _loading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to load agent orders: $e'), behavior: SnackBarBehavior.floating),
-        );
+        AppToast.show(context, 'Failed to load agent orders: $e');
       }
     }
   }
@@ -171,23 +170,11 @@ class _AgentDashboardScreenState extends State<AgentDashboardScreen> with Single
     try {
       await _api.assignPickup(order.id, {});
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Order #${order.saleCode} claimed! Assigned to your pickup queue.'),
-          backgroundColor: AppTheme.primaryGreen,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      AppToast.show(context, 'Order #${order.saleCode} claimed! Assigned to your pickup queue.', backgroundColor: AppTheme.primaryGreen);
       _loadAgentData();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Failed to claim order: $e'),
-          backgroundColor: Colors.redAccent,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      AppToast.show(context, 'Failed to claim order: $e', backgroundColor: Colors.redAccent);
     }
   }
 
@@ -317,24 +304,11 @@ class _AgentDashboardScreenState extends State<AgentDashboardScreen> with Single
       try {
         final res = await _api.markDeviceCollected(order.id, cashOtp: otpCtrl.text.trim());
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(res['message'] ?? '✓ Cash handover verified! Order marked as PAID.'),
-            backgroundColor: AppTheme.darkGreen,
-            duration: const Duration(seconds: 4),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        AppToast.show(context, res['message'] ?? '✓ Cash handover verified! Order marked as PAID.', backgroundColor: AppTheme.darkGreen);
         _loadAgentData();
       } catch (e) {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: $e'),
-            backgroundColor: Colors.redAccent,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        AppToast.show(context, 'Error: $e', backgroundColor: Colors.redAccent);
       }
       return;
     }
@@ -343,24 +317,11 @@ class _AgentDashboardScreenState extends State<AgentDashboardScreen> with Single
     try {
       await _api.markDeviceCollected(order.id);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('✓ Device ${order.saleCode} physically collected!\nUnlocked for Super Admin payout release.'),
-          backgroundColor: AppTheme.primaryGreen,
-          duration: const Duration(seconds: 4),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      AppToast.show(context, '✓ Device ${order.saleCode} physically collected!\nUnlocked for Super Admin payout release.', backgroundColor: AppTheme.primaryGreen);
       _loadAgentData();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error: $e'),
-          backgroundColor: Colors.redAccent,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      AppToast.show(context, 'Error: $e', backgroundColor: Colors.redAccent);
     }
   }
 

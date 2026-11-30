@@ -14,6 +14,7 @@ import '../../utils/contact_launcher.dart';
 import '../../utils/image_helper.dart';
 import '../../widgets/brand_logo.dart';
 import '../../widgets/native_bill_viewer_modal.dart';
+import '../../utils/app_toast.dart';
 
 class TrackOrderScreen extends StatefulWidget {
   final String? initialSaleCode;
@@ -139,21 +140,12 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
     try {
       await _api.acceptFinalOffer(order.id);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('✓ Final buyback offer accepted! Please hand over device to agent.'),
-          backgroundColor: AppTheme.primaryGreen,
-          duration: Duration(seconds: 4),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      AppToast.show(context, '✓ Final buyback offer accepted! Please hand over device to agent.', backgroundColor: AppTheme.primaryGreen);
       _lookupOrder(order.saleCode);
     } catch (e) {
       if (!mounted) return;
       setState(() => _loading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.redAccent, behavior: SnackBarBehavior.floating),
-      );
+      AppToast.show(context, 'Error: $e', backgroundColor: Colors.redAccent);
     }
   }
 
@@ -179,21 +171,12 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
     try {
       await _api.rejectFinalOffer(order.id);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Offer declined. Device return initiated.'),
-          backgroundColor: Colors.orange,
-          duration: Duration(seconds: 4),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      AppToast.show(context, 'Offer declined. Device return initiated.', backgroundColor: Colors.orange);
       _lookupOrder(order.saleCode);
     } catch (e) {
       if (!mounted) return;
       setState(() => _loading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.redAccent, behavior: SnackBarBehavior.floating),
-      );
+      AppToast.show(context, 'Error: $e', backgroundColor: Colors.redAccent);
     }
   }
 
@@ -282,21 +265,12 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
     try {
       await _api.cancelOrder(order.id, reason: selectedReason);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('✓ Selling order has been cancelled successfully.'),
-          backgroundColor: Colors.black87,
-          duration: Duration(seconds: 4),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      AppToast.show(context, '✓ Selling order has been cancelled successfully.', backgroundColor: Colors.black87);
       _lookupOrder(order.saleCode);
     } catch (e) {
       if (!mounted) return;
       setState(() => _loading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to cancel order: $e'), backgroundColor: Colors.redAccent, behavior: SnackBarBehavior.floating),
-      );
+      AppToast.show(context, 'Failed to cancel order: $e', backgroundColor: Colors.redAccent);
     }
   }
 
@@ -385,21 +359,12 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
     try {
       await _api.cancelOrder(order.id, reason: '[ADMIN] $selectedReason');
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('✓ Order ${order.saleCode} cancelled by Admin ($selectedReason).'),
-          backgroundColor: AppTheme.darkGreen,
-          duration: const Duration(seconds: 4),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      AppToast.show(context, '✓ Order ${order.saleCode} cancelled by Admin ($selectedReason).', backgroundColor: AppTheme.darkGreen);
       _lookupOrder(order.saleCode);
     } catch (e) {
       if (!mounted) return;
       setState(() => _loading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Admin cancel error: $e'), backgroundColor: Colors.redAccent, behavior: SnackBarBehavior.floating),
-      );
+      AppToast.show(context, 'Admin cancel error: $e', backgroundColor: Colors.redAccent);
     }
   }
 
@@ -908,9 +873,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                   InkWell(
                     onTap: () {
                       Clipboard.setData(ClipboardData(text: upiId));
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('UPI ID copied to clipboard'), duration: Duration(seconds: 2), behavior: SnackBarBehavior.floating),
-                      );
+                      AppToast.show(context, 'UPI ID copied to clipboard');
                     },
                     child: const Padding(
                       padding: EdgeInsets.all(4),
@@ -952,9 +915,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                   InkWell(
                     onTap: () {
                       Clipboard.setData(ClipboardData(text: utr));
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Transaction ID copied to clipboard'), duration: Duration(seconds: 2), behavior: SnackBarBehavior.floating),
-                      );
+                      AppToast.show(context, 'Transaction ID copied to clipboard');
                     },
                     child: const Padding(
                       padding: EdgeInsets.all(4),
@@ -1071,14 +1032,27 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 elevation: 0,
               ),
-              icon: const Icon(Icons.download_rounded, size: 16),
-              label: const Text(
-                'Download Bill',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+              icon: _loadingBill
+                  ? const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                  : const Icon(Icons.download_rounded, size: 16),
+              label: Text(
+                _loadingBill ? 'Downloading...' : 'Download Bill',
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
               ),
-              onPressed: () async {
-                await NativeBillViewerModal.downloadBillPdf(context, order.saleCode);
-              },
+              onPressed: _loadingBill
+                  ? null
+                  : () async {
+                      setState(() => _loadingBill = true);
+                      try {
+                        await NativeBillViewerModal.downloadBillPdf(context, order.saleCode);
+                      } finally {
+                        if (mounted) setState(() => _loadingBill = false);
+                      }
+                    },
             ),
           ),
         ],

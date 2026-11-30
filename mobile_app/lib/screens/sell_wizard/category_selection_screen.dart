@@ -9,6 +9,7 @@ import '../../services/customer_cache_service.dart';
 import '../../widgets/brand_logo.dart';
 import '../../utils/image_helper.dart';
 import 'device_health_check_screen.dart';
+import '../../utils/app_toast.dart';
 
 class CategorySelectionScreen extends StatefulWidget {
   final DeviceCategoryModel? selectedCategory;
@@ -370,7 +371,7 @@ class _CategorySelectionScreenState extends State<CategorySelectionScreen> {
                       onPressed: () {
                         final name = nameCtrl.text.trim();
                         if (name.isEmpty) {
-                          ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('Please enter device name')));
+                          AppToast.show(ctx, 'Please enter device name');
                           return;
                         }
                         final price = double.tryParse(priceCtrl.text.trim()) ?? 8000.0;
@@ -1425,19 +1426,11 @@ class _CategorySelectionScreenState extends State<CategorySelectionScreen> {
                               });
 
                               if (ctx.mounted) Navigator.pop(ctx);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text('Updated ${variant.storage}: Mint ₹${newMint.toStringAsFixed(0)} · Min ₹${newMin.toStringAsFixed(0)}'),
-                                  backgroundColor: AppTheme.darkGreen,
-                                  behavior: SnackBarBehavior.floating,
-                                ),
-                              );
+                              AppToast.show(context, 'Updated ${variant.storage}: Mint ₹${newMint.toStringAsFixed(0)} · Min ₹${newMin.toStringAsFixed(0)}', backgroundColor: AppTheme.darkGreen);
                             } catch (e) {
                               setModalState(() => isSaving = false);
                               if (ctx.mounted) {
-                                ScaffoldMessenger.of(ctx).showSnackBar(
-                                  SnackBar(content: Text('Error updating price: $e'), backgroundColor: Colors.red),
-                                );
+                                AppToast.show(ctx, 'Error updating price: $e', backgroundColor: Colors.red);
                               }
                             }
                           },

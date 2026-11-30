@@ -4,6 +4,7 @@ import '../../services/api_service.dart';
 import '../../services/app_notification_service.dart';
 import '../../utils/contact_launcher.dart';
 import '../../widgets/glass_container.dart';
+import '../../utils/app_toast.dart';
 
 class AdminSettingsView extends StatefulWidget {
   const AdminSettingsView({super.key});
@@ -93,17 +94,10 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
       });
       await ContactLauncher.refreshFromServer();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('✓ Support Mail ID & Phone Number updated across Web & Mobile!'),
-          backgroundColor: AppTheme.darkGreen,
-        ),
-      );
+      AppToast.show(context, '✓ Support Mail ID & Phone Number updated across Web & Mobile!', backgroundColor: AppTheme.darkGreen);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to save support contacts: $e'), backgroundColor: Colors.red),
-        );
+        AppToast.show(context, 'Failed to save support contacts: $e', backgroundColor: Colors.red);
       }
     } finally {
       if (mounted) setState(() => _isSavingBiz = false);
@@ -134,17 +128,10 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
       final updated = await _api.updateSystemSettings(payload);
       if (!mounted) return;
       setState(() => _loadedSettings = updated);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('✓ Serviceable pincodes & pricing safeguards saved!'),
-          backgroundColor: AppTheme.darkGreen,
-        ),
-      );
+      AppToast.show(context, '✓ Serviceable pincodes & pricing safeguards saved!', backgroundColor: AppTheme.darkGreen);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to save operational settings: $e'), backgroundColor: Colors.red),
-        );
+        AppToast.show(context, 'Failed to save operational settings: $e', backgroundColor: Colors.red);
       }
     } finally {
       if (mounted) setState(() => _isSavingOps = false);
@@ -211,9 +198,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
     final newPass = _newPassCtrl.text;
 
     if (oldPass.isEmpty || newPass.length < 6) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter current password and a new password (min 6 chars)')),
-      );
+      AppToast.show(context, 'Please enter current password and a new password (min 6 chars)');
       return;
     }
 
@@ -223,14 +208,10 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
       if (!mounted) return;
       _oldPassCtrl.clear();
       _newPassCtrl.clear();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('✓ Admin password updated successfully!'), backgroundColor: AppTheme.darkGreen),
-      );
+      AppToast.show(context, '✓ Admin password updated successfully!', backgroundColor: AppTheme.darkGreen);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Password update failed: $e'), backgroundColor: Colors.red),
-      );
+      AppToast.show(context, 'Password update failed: $e', backgroundColor: Colors.red);
     } finally {
       if (mounted) setState(() => _isSavingPass = false);
     }
@@ -703,9 +684,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                               } catch (e) {
                                 if (!mounted) return;
                                 setState(() => _devLoading = false);
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: Colors.red),
-                                );
+                                AppToast.show(context, e.toString().replaceFirst('Exception: ', ''), backgroundColor: Colors.red);
                               }
                             },
                       child: _devLoading
@@ -796,15 +775,11 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                                 _devAppPassCtrl.clear();
                                 _devSaving = false;
                               });
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(res['message']?.toString() ?? 'SMTP settings saved!'), backgroundColor: AppTheme.darkGreen),
-                              );
+                              AppToast.show(context, res['message']?.toString() ?? 'SMTP settings saved!', backgroundColor: AppTheme.darkGreen);
                             } catch (e) {
                               if (!mounted) return;
                               setState(() => _devSaving = false);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: Colors.red),
-                              );
+                              AppToast.show(context, e.toString().replaceFirst('Exception: ', ''), backgroundColor: Colors.red);
                             }
                           },
                     icon: _devSaving
@@ -825,15 +800,11 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                                 try {
                                   final res = await _api.testDevSmtp({'pin': _devUnlockedPin, 'run_report': false});
                                   if (mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text(res['message']?.toString() ?? 'Test email sent!'), backgroundColor: AppTheme.darkGreen),
-                                    );
+                                    AppToast.show(context, res['message']?.toString() ?? 'Test email sent!', backgroundColor: AppTheme.darkGreen);
                                   }
                                 } catch (e) {
                                   if (mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: Colors.red),
-                                    );
+                                    AppToast.show(context, e.toString().replaceFirst('Exception: ', ''), backgroundColor: Colors.red);
                                   }
                                 } finally {
                                   if (mounted) setState(() => _devTesting = false);
@@ -852,15 +823,11 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                                 try {
                                   final res = await _api.testDevSmtp({'pin': _devUnlockedPin, 'run_report': true});
                                   if (mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text(res['message']?.toString() ?? 'Daily report sent!'), backgroundColor: AppTheme.darkGreen),
-                                    );
+                                    AppToast.show(context, res['message']?.toString() ?? 'Daily report sent!', backgroundColor: AppTheme.darkGreen);
                                   }
                                 } catch (e) {
                                   if (mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: Colors.red),
-                                    );
+                                    AppToast.show(context, e.toString().replaceFirst('Exception: ', ''), backgroundColor: Colors.red);
                                   }
                                 } finally {
                                   if (mounted) setState(() => _devTesting = false);
@@ -972,15 +939,11 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                                 _devSmsApiKeyCtrl.clear();
                                 _devSmsSaving = false;
                               });
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(res['message']?.toString() ?? 'SMS Settings saved!'), backgroundColor: AppTheme.darkGreen),
-                              );
+                              AppToast.show(context, res['message']?.toString() ?? 'SMS Settings saved!', backgroundColor: AppTheme.darkGreen);
                             } catch (e) {
                               if (!mounted) return;
                               setState(() => _devSmsSaving = false);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: Colors.red),
-                              );
+                              AppToast.show(context, e.toString().replaceFirst('Exception: ', ''), backgroundColor: Colors.red);
                             }
                           },
                     icon: _devSmsSaving
@@ -1011,15 +974,11 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                                     'type': 'sms',
                                   });
                                   if (mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text('✓ ${res['message']} (Code: ${res['otp_code']})'), backgroundColor: AppTheme.darkGreen),
-                                    );
+                                    AppToast.show(context, '✓ ${res['message']} (Code: ${res['otp_code']})', backgroundColor: AppTheme.darkGreen);
                                   }
                                 } catch (e) {
                                   if (mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: Colors.red),
-                                    );
+                                    AppToast.show(context, e.toString().replaceFirst('Exception: ', ''), backgroundColor: Colors.red);
                                   }
                                 } finally {
                                   if (mounted) setState(() => _devSmsTesting = false);
@@ -1045,15 +1004,11 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                                     'target_email': _devEmailCtrl.text.trim(),
                                   });
                                   if (mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text('✓ ${res['message']} (Code: ${res['otp_code']})'), backgroundColor: AppTheme.darkGreen),
-                                    );
+                                    AppToast.show(context, '✓ ${res['message']} (Code: ${res['otp_code']})', backgroundColor: AppTheme.darkGreen);
                                   }
                                 } catch (e) {
                                   if (mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: Colors.red),
-                                    );
+                                    AppToast.show(context, e.toString().replaceFirst('Exception: ', ''), backgroundColor: Colors.red);
                                   }
                                 } finally {
                                   if (mounted) setState(() => _devEmailOtpTesting = false);
@@ -1096,20 +1051,10 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                               _notificationsEnabled = nextEnabled;
                             });
                             await AppNotificationService().setNotificationsEnabled(nextEnabled);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(res['message']?.toString() ?? 'Notification setting updated'),
-                                backgroundColor: AppTheme.darkGreen,
-                              ),
-                            );
+                            AppToast.show(context, res['message']?.toString() ?? 'Notification setting updated', backgroundColor: AppTheme.darkGreen);
                           } catch (e) {
                             if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(e.toString().replaceFirst('Exception: ', '')),
-                                  backgroundColor: Colors.red,
-                                ),
-                              );
+                              AppToast.show(context, e.toString().replaceFirst('Exception: ', ''), backgroundColor: Colors.red);
                             }
                           } finally {
                             if (mounted) setState(() => _notifToggling = false);

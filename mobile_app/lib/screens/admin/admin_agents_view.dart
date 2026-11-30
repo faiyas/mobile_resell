@@ -3,6 +3,7 @@ import '../../config/theme.dart';
 import '../../models/models.dart';
 import '../../services/api_service.dart';
 import '../../widgets/glass_container.dart';
+import '../../utils/app_toast.dart';
 
 class AdminAgentsView extends StatefulWidget {
   final List<AgentUserModel> agents;
@@ -331,9 +332,7 @@ class _AdminAgentsViewState extends State<AdminAgentsView> {
                             final pass = passCtrl.text;
 
                             if (name.isEmpty || phone.length != 10 || email.isEmpty || pass.length < 6) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Please enter valid agent details (10-digit phone, 6+ char password)')),
-                              );
+                              AppToast.show(context, 'Please enter valid agent details (10-digit phone, 6+ char password)');
                               return;
                             }
 
@@ -348,14 +347,10 @@ class _AdminAgentsViewState extends State<AdminAgentsView> {
                               if (!mounted) return;
                               Navigator.pop(ctx);
                               widget.onRefresh();
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('✓ Agent $name created successfully!'), backgroundColor: AppTheme.darkGreen),
-                              );
+                              AppToast.show(context, '✓ Agent $name created successfully!', backgroundColor: AppTheme.darkGreen);
                             } catch (e) {
                               setSheetState(() => isSaving = false);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
-                              );
+                              AppToast.show(context, 'Error: $e', backgroundColor: Colors.red);
                             }
                           },
                     child: isSaving
@@ -412,9 +407,7 @@ class _AdminAgentsViewState extends State<AdminAgentsView> {
                   : () async {
                       final newPass = passCtrl.text;
                       if (newPass.length < 6) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Password must be at least 6 characters')),
-                        );
+                        AppToast.show(context, 'Password must be at least 6 characters');
                         return;
                       }
 
@@ -423,14 +416,10 @@ class _AdminAgentsViewState extends State<AdminAgentsView> {
                         await _api.adminResetAgentPassword(agentId: agent.id, newPassword: newPass);
                         if (!mounted) return;
                         Navigator.pop(ctx);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('✓ Password reset for ${agent.fullName}'), backgroundColor: AppTheme.darkGreen),
-                        );
+                        AppToast.show(context, '✓ Password reset for ${agent.fullName}', backgroundColor: AppTheme.darkGreen);
                       } catch (e) {
                         setDlgState(() => isSaving = false);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
-                        );
+                        AppToast.show(context, 'Error: $e', backgroundColor: Colors.red);
                       }
                     },
               child: isSaving
@@ -519,9 +508,7 @@ class _AdminAgentsViewState extends State<AdminAgentsView> {
                             final email = emailCtrl.text.trim();
 
                             if (name.isEmpty || phone.isEmpty || email.isEmpty) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Please enter valid agent details')),
-                              );
+                              AppToast.show(context, 'Please enter valid agent details');
                               return;
                             }
 
@@ -535,14 +522,10 @@ class _AdminAgentsViewState extends State<AdminAgentsView> {
                               if (!mounted) return;
                               Navigator.pop(ctx);
                               widget.onRefresh();
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('✓ Specialist $name updated!'), backgroundColor: AppTheme.darkGreen),
-                              );
+                              AppToast.show(context, '✓ Specialist $name updated!', backgroundColor: AppTheme.darkGreen);
                             } catch (e) {
                               setSheetState(() => isSaving = false);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
-                              );
+                              AppToast.show(context, 'Error: $e', backgroundColor: Colors.red);
                             }
                           },
                     child: isSaving
@@ -584,15 +567,11 @@ class _AdminAgentsViewState extends State<AdminAgentsView> {
                 await _api.deleteAgent(agent.id);
                 widget.onRefresh();
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('✓ Agent ${agent.fullName} removed successfully!'), backgroundColor: Colors.red),
-                  );
+                  AppToast.show(context, '✓ Agent ${agent.fullName} removed successfully!', backgroundColor: Colors.red);
                 }
               } catch (e) {
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Error deleting agent: $e'), backgroundColor: Colors.red),
-                  );
+                  AppToast.show(context, 'Error deleting agent: $e', backgroundColor: Colors.red);
                 }
               }
             },

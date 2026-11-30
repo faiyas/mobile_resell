@@ -18,6 +18,7 @@ import 'admin_notifications_view.dart';
 import 'admin_settings_view.dart';
 import '../../widgets/notification_center_sheet.dart';
 import '../../services/app_notification_service.dart';
+import '../../utils/app_toast.dart';
 
 class AdminPortalScreen extends StatefulWidget {
   final AdminNavSection initialSection;
@@ -83,18 +84,11 @@ class _AdminPortalScreenState extends State<AdminPortalScreen> {
       await _api.updateSaleStatus(order.id, newStatus);
       _loadAllAdminData();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Order ${order.saleCode.isNotEmpty ? order.saleCode : "#${order.id}"} marked as $newStatus'),
-            backgroundColor: AppTheme.darkGreen,
-          ),
-        );
+        AppToast.show(context, 'Order ${order.saleCode.isNotEmpty ? order.saleCode : "#${order.id}"} marked as $newStatus', backgroundColor: AppTheme.darkGreen);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Status update error: $e'), backgroundColor: Colors.red),
-        );
+        AppToast.show(context, 'Status update error: $e', backgroundColor: Colors.red);
       }
     }
   }
@@ -104,15 +98,11 @@ class _AdminPortalScreenState extends State<AdminPortalScreen> {
       await _api.assignPickup(order.id, {'agent_id': agentId});
       _loadAllAdminData();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Field Agent assigned successfully'), backgroundColor: AppTheme.darkGreen),
-        );
+        AppToast.show(context, 'Field Agent assigned successfully', backgroundColor: AppTheme.darkGreen);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Assignment error: $e'), backgroundColor: Colors.red),
-        );
+        AppToast.show(context, 'Assignment error: $e', backgroundColor: Colors.red);
       }
     }
   }
@@ -136,18 +126,11 @@ class _AdminPortalScreenState extends State<AdminPortalScreen> {
       await _api.recordPayment(order.id, payload);
       _loadAllAdminData();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(isCash ? 'Cash payout verified via Customer OTP!' : 'Order payout recorded with UTR $codeOrUtr'),
-            backgroundColor: AppTheme.darkGreen,
-          ),
-        );
+        AppToast.show(context, isCash ? 'Cash payout verified via Customer OTP!' : 'Order payout recorded with UTR $codeOrUtr', backgroundColor: AppTheme.darkGreen);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Payout error: $e'), backgroundColor: Colors.red),
-        );
+        AppToast.show(context, 'Payout error: $e', backgroundColor: Colors.red);
       }
       rethrow;
     }

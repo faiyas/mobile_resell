@@ -10,6 +10,7 @@ import '../../utils/image_helper.dart';
 import '../../utils/direct_whatsapp_service.dart';
 import '../../widgets/glass_container.dart';
 import '../../widgets/native_bill_viewer_modal.dart';
+import '../../utils/app_toast.dart';
 
 class AdminPayoutHistoryView extends StatefulWidget {
   final List<SaleOrderModel> orders;
@@ -244,18 +245,43 @@ class _AdminPayoutHistoryViewState extends State<AdminPayoutHistoryView> {
                           const SizedBox(width: 6),
                           ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
-                              minimumSize: const Size(105, 32),
+                              minimumSize: const Size(110, 32),
                               padding: const EdgeInsets.symmetric(horizontal: 10),
                               backgroundColor: AppTheme.primaryGreen,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                               elevation: 0,
                             ),
-                            icon: const Icon(Icons.download_rounded, size: 13, color: Colors.white),
-                            label: const Text(
-                              'Download Bill',
-                              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.white),
+                            icon: (_loadingSaleCode == order.saleCode && _loadingAction == 'bill')
+                                ? const SizedBox(
+                                    width: 12,
+                                    height: 12,
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                  )
+                                : const Icon(Icons.download_rounded, size: 13, color: Colors.white),
+                            label: Text(
+                              (_loadingSaleCode == order.saleCode && _loadingAction == 'bill')
+                                  ? 'Downloading...'
+                                  : 'Download Bill',
+                              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.white),
                             ),
-                            onPressed: () => NativeBillViewerModal.downloadBillPdf(context, order.saleCode),
+                            onPressed: (_loadingSaleCode != null)
+                                ? null
+                                : () async {
+                                    setState(() {
+                                      _loadingSaleCode = order.saleCode;
+                                      _loadingAction = 'bill';
+                                    });
+                                    try {
+                                      await NativeBillViewerModal.downloadBillPdf(context, order.saleCode);
+                                    } finally {
+                                      if (mounted) {
+                                        setState(() {
+                                          _loadingSaleCode = null;
+                                          _loadingAction = null;
+                                        });
+                                      }
+                                    }
+                                  },
                           ),
                         ],
                       ),
@@ -444,13 +470,11 @@ class _AdminPayoutHistoryViewState extends State<AdminPayoutHistoryView> {
         customerName: order.customerName,
       );
       if (!ok && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not open WhatsApp for customer')),
-        );
+        AppToast.show(context, 'Could not open WhatsApp for customer');
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Share error: $e')));
+        AppToast.show(context, 'Share error: $e');
       }
     } finally {
       if (mounted) {

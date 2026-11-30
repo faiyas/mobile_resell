@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../config/theme.dart';
 import '../services/api_service.dart';
+import '../utils/app_toast.dart';
 
 class ServerUnavailableSheet extends StatefulWidget {
   final String contextTag;
@@ -64,9 +65,7 @@ class _ServerUnavailableSheetState extends State<ServerUnavailableSheet> {
     if (!mounted) return;
     if (ok) {
       Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('✓ Connected! You can proceed now.'), backgroundColor: AppTheme.darkGreen),
-      );
+      AppToast.show(context, '✓ Connected! You can proceed now.', backgroundColor: AppTheme.darkGreen);
     } else {
       setState(() {
         _retrying = false;

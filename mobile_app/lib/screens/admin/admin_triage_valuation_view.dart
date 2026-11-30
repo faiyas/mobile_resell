@@ -6,6 +6,7 @@ import '../../models/models.dart';
 import '../../services/api_service.dart';
 import '../../widgets/glass_container.dart';
 import '../../utils/image_helper.dart';
+import '../../utils/app_toast.dart';
 
 class AdminTriageValuationView extends StatefulWidget {
   final VoidCallback onRefresh;
@@ -260,7 +261,7 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
                               _loadAllValuationData();
                             } catch (e) {
                               setM(() => isSaving = false);
-                              if (ctx.mounted) ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text('Error: $e')));
+                              if (ctx.mounted) AppToast.show(ctx, 'Error: $e');
                             }
                           },
                     child: isSaving
@@ -293,7 +294,7 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
                 await _api.deleteTriageQuestion(q.id);
                 _loadAllValuationData();
               } catch (e) {
-                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                if (mounted) AppToast.show(context, 'Error: $e');
               }
             },
             child: const Text('Delete', style: TextStyle(color: Colors.white)),
@@ -494,7 +495,7 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
                                 _loadAllValuationData();
                               } catch (e) {
                                 setM(() => isSaving = false);
-                                if (ctx.mounted) ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text('Error: $e')));
+                                if (ctx.mounted) AppToast.show(ctx, 'Error: $e');
                               }
                             },
                       child: isSaving
@@ -528,7 +529,7 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
                 await _api.deleteConditionCategory(step.id);
                 _loadAllValuationData();
               } catch (e) {
-                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                if (mounted) AppToast.show(context, 'Error: $e');
               }
             },
             child: const Text('Delete', style: TextStyle(color: Colors.white)),
@@ -598,7 +599,7 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
                             _loadAllValuationData();
                           } catch (e) {
                             setM(() => isCloning = false);
-                            if (ctx.mounted) ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text('Error: $e')));
+                            if (ctx.mounted) AppToast.show(ctx, 'Error: $e');
                           }
                         },
                   child: isCloning
@@ -805,7 +806,7 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
                                 _loadAllValuationData();
                               } catch (e) {
                                 setM(() => isSaving = false);
-                                if (ctx.mounted) ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text('Error: $e')));
+                                if (ctx.mounted) AppToast.show(ctx, 'Error: $e');
                               }
                             },
                       child: isSaving
@@ -839,7 +840,7 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
                 await _api.deleteConditionOption(opt.id);
                 _loadAllValuationData();
               } catch (e) {
-                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                if (mounted) AppToast.show(context, 'Error: $e');
               }
             },
             child: const Text('Delete', style: TextStyle(color: Colors.white)),
@@ -1408,7 +1409,7 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
                                 }
                               } catch (e) {
                                 if (mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error creating warranty step: $e')));
+                                  AppToast.show(context, 'Error creating warranty step: $e');
                                 }
                                 return;
                               }

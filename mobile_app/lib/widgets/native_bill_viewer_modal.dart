@@ -4,6 +4,7 @@ import 'package:path_provider/path_provider.dart';
 import '../config/theme.dart';
 import '../models/models.dart';
 import '../services/api_service.dart';
+import '../utils/app_toast.dart';
 
 class NativeBillViewerModal {
   static void show(BuildContext context, SaleOrderModel order) {
@@ -285,21 +286,11 @@ class NativeBillViewerModal {
       await file.writeAsBytes(pdfBytes, flush: true);
 
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Bill downloaded: $fileName'),
-            backgroundColor: AppTheme.darkGreen,
-          ),
-        );
+        AppToast.show(context, 'Bill downloaded: $fileName', backgroundColor: AppTheme.darkGreen);
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Could not download bill: ${e.toString().replaceFirst('Exception: ', '')}'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        AppToast.show(context, 'Could not download bill: ${e.toString().replaceFirst('Exception: ', '')}', backgroundColor: Colors.red);
       }
     }
   }

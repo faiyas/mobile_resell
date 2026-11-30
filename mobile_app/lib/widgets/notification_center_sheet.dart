@@ -5,6 +5,7 @@ import '../services/app_notification_service.dart';
 import '../screens/orders/track_order_screen.dart';
 import '../utils/direct_whatsapp_service.dart';
 import 'native_bill_viewer_modal.dart';
+import '../utils/app_toast.dart';
 
 class NotificationCenterSheet extends StatefulWidget {
   const NotificationCenterSheet({super.key});
@@ -221,20 +222,9 @@ class _NotificationCenterSheetState extends State<NotificationCenterSheet> {
                               final originalIndex = _service.notifications.indexOf(item);
                               await _service.removeNotification(item.id);
                               if (context.mounted) {
-                                ScaffoldMessenger.of(context).clearSnackBars();
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text('Dismissed: "${item.title}"'),
-                                    duration: const Duration(seconds: 5),
-                                    action: SnackBarAction(
-                                      label: 'Undo',
-                                      textColor: AppTheme.primaryGreen,
-                                      onPressed: () {
+                                AppToast.show(context, 'Dismissed: "${item.title}"', actionLabel: 'Undo', onAction: () {
                                         _service.restoreNotification(item, originalIndex);
-                                      },
-                                    ),
-                                  ),
-                                );
+                                      });
                               }
                               return true;
                             }

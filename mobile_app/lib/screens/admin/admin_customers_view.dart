@@ -4,6 +4,7 @@ import '../../config/theme.dart';
 import '../../models/models.dart';
 import '../../services/api_service.dart';
 import '../../widgets/glass_container.dart';
+import '../../utils/app_toast.dart';
 
 class AdminCustomersView extends StatefulWidget {
   final List<SaleOrderModel> orders;
@@ -240,15 +241,15 @@ class _AdminCustomersViewState extends State<AdminCustomersView> {
                             final pwd = pwdCtrl.text.trim();
 
                             if (name.isEmpty) {
-                              ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('Please enter customer name')));
+                              AppToast.show(ctx, 'Please enter customer name');
                               return;
                             }
                             if (phone.isEmpty || phone.length < 10) {
-                              ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('Please enter a valid 10-digit phone number')));
+                              AppToast.show(ctx, 'Please enter a valid 10-digit phone number');
                               return;
                             }
                             if (pwd.length < 6) {
-                              ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('Password must be at least 6 characters')));
+                              AppToast.show(ctx, 'Password must be at least 6 characters');
                               return;
                             }
 
@@ -272,16 +273,14 @@ class _AdminCustomersViewState extends State<AdminCustomersView> {
                               await _api.createCustomer(payload);
                               if (ctx.mounted) Navigator.pop(ctx);
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('Customer $name created successfully!')),
-                                );
+                                AppToast.show(context, 'Customer $name created successfully!');
                               }
                               await _fetchRegisteredCustomers();
                               widget.onRefresh();
                             } catch (e) {
                               setM(() => isSaving = false);
                               if (ctx.mounted) {
-                                ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text('Error: $e')));
+                                AppToast.show(ctx, 'Error: $e');
                               }
                             }
                           },
@@ -301,9 +300,7 @@ class _AdminCustomersViewState extends State<AdminCustomersView> {
 
   void _showEditCustomerModal(_CustomerSummary customer) {
     if (customer.id == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('This customer has not registered an account yet (guest order).')),
-      );
+      AppToast.show(context, 'This customer has not registered an account yet (guest order).');
       return;
     }
 
@@ -413,7 +410,7 @@ class _AdminCustomersViewState extends State<AdminCustomersView> {
                               widget.onRefresh();
                             } catch (e) {
                               setM(() => isSaving = false);
-                              if (ctx.mounted) ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text('Error: $e')));
+                              if (ctx.mounted) AppToast.show(ctx, 'Error: $e');
                             }
                           },
                     child: isSaving
@@ -432,9 +429,7 @@ class _AdminCustomersViewState extends State<AdminCustomersView> {
 
   void _showResetPasswordModal(_CustomerSummary customer) {
     if (customer.id == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('This customer has not registered an account yet (guest order).')),
-      );
+      AppToast.show(context, 'This customer has not registered an account yet (guest order).');
       return;
     }
 
@@ -480,17 +475,17 @@ class _AdminCustomersViewState extends State<AdminCustomersView> {
                       : () async {
                           final pwd = pwdCtrl.text.trim();
                           if (pwd.length < 6) {
-                            ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('Password must be at least 6 characters')));
+                            AppToast.show(ctx, 'Password must be at least 6 characters');
                             return;
                           }
                           setM(() => isSaving = true);
                           try {
                             await _api.adminResetCustomerPassword(customerId: customer.id!, newPassword: pwd);
                             if (ctx.mounted) Navigator.pop(ctx);
-                            if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Password reset successfully!')));
+                            if (mounted) AppToast.show(context, 'Password reset successfully!');
                           } catch (e) {
                             setM(() => isSaving = false);
-                            if (ctx.mounted) ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text('Error: $e')));
+                            if (ctx.mounted) AppToast.show(ctx, 'Error: $e');
                           }
                         },
                   child: isSaving
@@ -524,7 +519,7 @@ class _AdminCustomersViewState extends State<AdminCustomersView> {
                 await _fetchRegisteredCustomers();
                 widget.onRefresh();
               } catch (e) {
-                if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                if (mounted) AppToast.show(context, 'Error: $e');
               }
             },
             child: const Text('Delete', style: TextStyle(color: Colors.white)),

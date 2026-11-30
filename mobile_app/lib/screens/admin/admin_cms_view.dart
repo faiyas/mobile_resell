@@ -4,6 +4,7 @@ import '../../models/models.dart';
 import '../../services/api_service.dart';
 import '../../utils/image_helper.dart';
 import '../../widgets/glass_container.dart';
+import '../../utils/app_toast.dart';
 
 class AdminCmsView extends StatefulWidget {
   final VoidCallback onRefresh;
@@ -84,16 +85,11 @@ class _AdminCmsViewState extends State<AdminCmsView> {
       widget.onRefresh();
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('✓ Hero Banners saved to Database! Live on Web & Mobile.'),
-            backgroundColor: AppTheme.primaryGreen,
-          ),
-        );
+        AppToast.show(context, '✓ Hero Banners saved to Database! Live on Web & Mobile.', backgroundColor: AppTheme.primaryGreen);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error saving hero banners: $e')));
+        AppToast.show(context, 'Error saving hero banners: $e');
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -371,7 +367,7 @@ class _AdminCmsViewState extends State<AdminCmsView> {
                     onPressed: () {
                       final title = titleCtrl.text.trim();
                       if (title.isEmpty) {
-                        ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('Please enter a banner headline')));
+                        AppToast.show(ctx, 'Please enter a banner headline');
                         return;
                       }
 
@@ -481,7 +477,7 @@ class _AdminCmsViewState extends State<AdminCmsView> {
                       });
                       _loadCms();
                     } catch (e) {
-                      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+                      if (mounted) AppToast.show(context, 'Error: $e');
                     }
                   },
                   child: const Text('Save Changes', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),

@@ -9,6 +9,7 @@ import '../../widgets/brand_logo.dart';
 import '../../utils/image_helper.dart';
 import '../auth/auth_modal_sheet.dart';
 import '../orders/track_order_screen.dart';
+import '../../utils/app_toast.dart';
 
 class QuoteAndBookingScreen extends StatefulWidget {
   final BrandModel brand;
@@ -217,26 +218,14 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
     // 1. Validate Doorstep Address & Pincode
     if (_addressController.text.trim().isEmpty) {
       setState(() => _isEditingAddress = true);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter your doorstep pickup address to book pickup.'),
-          backgroundColor: Colors.orange,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      AppToast.show(context, 'Please enter your doorstep pickup address to book pickup.', backgroundColor: Colors.orange);
       return;
     }
 
     final cleanPin = _pincodeController.text.trim().replaceAll(RegExp(r'\D'), '');
     if (cleanPin.length != 6) {
       setState(() => _isEditingAddress = true);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter a valid 6-digit doorstep pincode.'),
-          backgroundColor: Colors.orange,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      AppToast.show(context, 'Please enter a valid 6-digit doorstep pincode.', backgroundColor: Colors.orange);
       return;
     }
 
@@ -248,13 +237,7 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
 
     if (_pincodeInfo != null && (_pincodeInfo!['valid'] == false || _pincodeInfo!['serviceable'] == false)) {
       setState(() => _isEditingAddress = true);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(_pincodeInfo!['message']?.toString() ?? 'Not deliverable: Doorstep pickup is not available for pincode $cleanPin.'),
-          backgroundColor: Colors.red.shade700,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      AppToast.show(context, _pincodeInfo!['message']?.toString() ?? 'Not deliverable: Doorstep pickup is not available for pincode $cleanPin.', backgroundColor: Colors.red.shade700);
       return;
     }
 
@@ -329,14 +312,7 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
       await DraftSellService.clearDraft();
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('✓ Free Doorstep Pickup Confirmed! ID: ${order.saleCode}'),
-            backgroundColor: AppTheme.primaryGreen,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-        );
+        AppToast.show(context, '✓ Free Doorstep Pickup Confirmed! ID: ${order.saleCode}', backgroundColor: AppTheme.primaryGreen);
 
         // Open live order tracking screen clearing the entire wizard stack completely
         Navigator.pushAndRemoveUntil(
@@ -353,14 +329,7 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
     } catch (err) {
       if (mounted) {
         final cleanMsg = err.toString().replaceFirst('Exception: ', '').trim();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(cleanMsg),
-            backgroundColor: Colors.red.shade800,
-            behavior: SnackBarBehavior.floating,
-            duration: const Duration(seconds: 4),
-          ),
-        );
+        AppToast.show(context, cleanMsg, backgroundColor: Colors.red.shade800);
       }
     } finally {
       if (mounted) setState(() => _submitting = false);

@@ -9,6 +9,7 @@ import '../../widgets/brand_logo.dart';
 import '../../utils/image_helper.dart';
 import '../../utils/time_helper.dart';
 import '../splash_screen.dart';
+import '../../utils/app_toast.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -257,9 +258,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                           final pass = passCtrl.text;
 
                           if (name.isEmpty || email.isEmpty || phone.isEmpty || pass.isEmpty) {
-                            ScaffoldMessenger.of(ctx).showSnackBar(
-                              const SnackBar(content: Text('Please fill all fields')),
-                            );
+                            AppToast.show(ctx, 'Please fill all fields');
                             return;
                           }
 
@@ -272,16 +271,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                               'password': pass,
                             });
                             _loadAdminData();
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text('✓ Collection Agent $name created successfully!'),
-                                backgroundColor: AppTheme.primaryGreen,
-                              ),
-                            );
+                            AppToast.show(context, '✓ Collection Agent $name created successfully!', backgroundColor: AppTheme.primaryGreen);
                           } catch (e) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Failed to create agent: $e')),
-                            );
+                            AppToast.show(context, 'Failed to create agent: $e');
                           }
                         },
                         child: const Text('Create Agent'),
@@ -497,9 +489,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                         onPressed: isSaving ? null : () async {
                           final newPass = passCtrl.text.trim();
                           if (newPass.length < 6) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Password must be at least 6 characters')),
-                            );
+                            AppToast.show(context, 'Password must be at least 6 characters');
                             return;
                           }
 
@@ -513,13 +503,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                               await _api.adminResetAgentPassword(agentId: targetAg.id, newPassword: newPass);
                               if (ctx.mounted) Navigator.pop(ctx);
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text('✓ Password for Agent ${targetAg.fullName} updated to: $newPass'),
-                                    duration: const Duration(seconds: 4),
-                                    behavior: SnackBarBehavior.floating,
-                                  ),
-                                );
+                                AppToast.show(context, '✓ Password for Agent ${targetAg.fullName} updated to: $newPass');
                               }
                             } else {
                               final phone = phoneCtrl.text.trim();
@@ -533,21 +517,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                               );
                               if (ctx.mounted) Navigator.pop(ctx);
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text('✓ Password for Customer $phone updated to: $newPass'),
-                                    duration: const Duration(seconds: 4),
-                                    behavior: SnackBarBehavior.floating,
-                                  ),
-                                );
+                                AppToast.show(context, '✓ Password for Customer $phone updated to: $newPass');
                               }
                             }
                           } catch (e) {
                             setModalState(() => isSaving = false);
                             if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Failed: $e')),
-                              );
+                              AppToast.show(context, 'Failed: $e');
                             }
                           }
                         },
@@ -779,19 +755,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                               'pickup_slot': selectedSlot,
                             });
                             if (!mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text('✓ Agent successfully assigned to ${order.saleCode}'),
-                                backgroundColor: AppTheme.primaryGreen,
-                                behavior: SnackBarBehavior.floating,
-                              ),
-                            );
+                            AppToast.show(context, '✓ Agent successfully assigned to ${order.saleCode}', backgroundColor: AppTheme.primaryGreen);
                             _loadAdminData();
                           } catch (e) {
                             if (!mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red, behavior: SnackBarBehavior.floating),
-                            );
+                            AppToast.show(context, 'Error: $e', backgroundColor: Colors.red);
                           }
                         },
                         child: const Text('Confirm Assignment', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
@@ -811,23 +779,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
     try {
       await _api.shiftPickupToNextDay(order.id);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('✓ Pickup for ${order.saleCode} shifted to tomorrow morning!'),
-          backgroundColor: AppTheme.primaryGreen,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      AppToast.show(context, '✓ Pickup for ${order.saleCode} shifted to tomorrow morning!', backgroundColor: AppTheme.primaryGreen);
       _loadAdminData();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error: $e'),
-          backgroundColor: Colors.redAccent,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      AppToast.show(context, 'Error: $e', backgroundColor: Colors.redAccent);
     }
   }
 
@@ -893,9 +849,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                   : () async {
                       final parsed = double.tryParse(priceCtrl.text.trim());
                       if (parsed == null || parsed <= 0) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Enter a valid price greater than 0'), backgroundColor: Colors.redAccent),
-                        );
+                        AppToast.show(context, 'Enter a valid price greater than 0', backgroundColor: Colors.redAccent);
                         return;
                       }
                       setDlgState(() => saving = true);
@@ -903,20 +857,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                         await _api.adminApproveFinalOffer(order.id, parsed, reason: reasonCtrl.text);
                         if (!mounted) return;
                         Navigator.pop(ctx);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('✓ Price updated to ₹${parsed.toStringAsFixed(0)} for ${order.saleCode}'),
-                            backgroundColor: AppTheme.primaryGreen,
-                            behavior: SnackBarBehavior.floating,
-                          ),
-                        );
+                        AppToast.show(context, '✓ Price updated to ₹${parsed.toStringAsFixed(0)} for ${order.saleCode}', backgroundColor: AppTheme.primaryGreen);
                         _loadAdminData();
                       } catch (e) {
                         setDlgState(() => saving = false);
                         if (!mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.redAccent),
-                        );
+                        AppToast.show(context, 'Error: $e', backgroundColor: Colors.redAccent);
                       }
                     },
               child: Text(saving ? 'Saving...' : 'Save Price'),
@@ -1098,9 +1044,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                         onPressed: () async {
                           final utr = utrController.text.trim();
                           if (utr.isEmpty) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Please enter UTR reference number'), behavior: SnackBarBehavior.floating),
-                            );
+                            AppToast.show(context, 'Please enter UTR reference number');
                             return;
                           }
                           Navigator.pop(ctx);
@@ -1118,19 +1062,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                               'admin_notes': 'Disbursed via Dolly Admin Desk',
                             });
                             if (!mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text('✓ Payout of ₹${amount.toStringAsFixed(0)} recorded successfully!'),
-                                backgroundColor: AppTheme.primaryGreen,
-                                behavior: SnackBarBehavior.floating,
-                              ),
-                            );
+                            AppToast.show(context, '✓ Payout of ₹${amount.toStringAsFixed(0)} recorded successfully!', backgroundColor: AppTheme.primaryGreen);
                             _loadAdminData();
                           } catch (e) {
                             if (!mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red, behavior: SnackBarBehavior.floating),
-                            );
+                            AppToast.show(context, 'Error: $e', backgroundColor: Colors.red);
                           }
                         },
                         child: const Text('Confirm Disbursal', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
@@ -2174,15 +2110,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                               await _api.deleteConditionOption(opt.id);
                               _loadAdminData();
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('✓ Option "${opt.title}" deleted!'), backgroundColor: AppTheme.primaryGreen),
-                                );
+                                AppToast.show(context, '✓ Option "${opt.title}" deleted!', backgroundColor: AppTheme.primaryGreen);
                               }
                             } catch (e) {
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
-                                );
+                                AppToast.show(context, 'Error: $e', backgroundColor: Colors.red);
                               }
                             }
                           }
@@ -2212,13 +2144,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                                 'image_base64': img,
                               });
                               _loadAdminData();
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('✓ Defect rule & image updated successfully!')),
-                              );
+                              AppToast.show(context, '✓ Defect rule & image updated successfully!');
                             } catch (e) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Failed to update: $e')),
-                              );
+                              AppToast.show(context, 'Failed to update: $e');
                             }
                           },
                           child: const Text('Save Rule'),
@@ -2386,9 +2314,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                                           final updated = await _api.getDeviceCategories(forceRefresh: true);
                                           setSheetState(() => categories = updated);
                                           if (mounted) {
-                                            ScaffoldMessenger.of(context).showSnackBar(
-                                              SnackBar(content: Text('✓ ${c.name} image updated!'), backgroundColor: AppTheme.primaryGreen),
-                                            );
+                                            AppToast.show(context, '✓ ${c.name} image updated!', backgroundColor: AppTheme.primaryGreen);
                                           }
                                         }
                                       },
@@ -2511,13 +2437,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                               });
                               onAdded();
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('✓ Category "$name" created!'), backgroundColor: AppTheme.primaryGreen),
-                                );
+                                AppToast.show(context, '✓ Category "$name" created!', backgroundColor: AppTheme.primaryGreen);
                               }
                             } catch (e) {
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed: $e')));
+                                AppToast.show(context, 'Failed: $e');
                               }
                             }
                           },
@@ -2551,13 +2475,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                 await _api.deleteDeviceCategory(cat.id);
                 onDeleted();
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Deleted category ${cat.name}')),
-                  );
+                  AppToast.show(context, 'Deleted category ${cat.name}');
                 }
               } catch (e) {
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Delete failed: $e')));
+                  AppToast.show(context, 'Delete failed: $e');
                 }
               }
             },
@@ -2683,9 +2605,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                                           final updated = await _api.getBrands(forceRefresh: true);
                                           setSheetState(() => brands = updated);
                                           if (mounted) {
-                                            ScaffoldMessenger.of(context).showSnackBar(
-                                              SnackBar(content: Text('✓ ${b.name} logo updated!'), backgroundColor: AppTheme.primaryGreen),
-                                            );
+                                            AppToast.show(context, '✓ ${b.name} logo updated!', backgroundColor: AppTheme.primaryGreen);
                                           }
                                         }
                                       },
@@ -2811,13 +2731,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                               });
                               onAdded();
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('✓ Brand "$name" added!'), backgroundColor: AppTheme.primaryGreen),
-                                );
+                                AppToast.show(context, '✓ Brand "$name" added!', backgroundColor: AppTheme.primaryGreen);
                               }
                             } catch (e) {
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed: $e')));
+                                AppToast.show(context, 'Failed: $e');
                               }
                             }
                           },
@@ -2934,13 +2852,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                               });
                               onUpdated();
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('✓ Brand "$name" updated!'), backgroundColor: AppTheme.primaryGreen),
-                                );
+                                AppToast.show(context, '✓ Brand "$name" updated!', backgroundColor: AppTheme.primaryGreen);
                               }
                             } catch (e) {
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed: $e')));
+                                AppToast.show(context, 'Failed: $e');
                               }
                             }
                           },
@@ -2974,11 +2890,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                 await _api.deleteBrand(brand.id);
                 onDeleted();
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Deleted brand ${brand.name}')));
+                  AppToast.show(context, 'Deleted brand ${brand.name}');
                 }
               } catch (e) {
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Delete failed: $e')));
+                  AppToast.show(context, 'Delete failed: $e');
                 }
               }
             },
@@ -3132,9 +3048,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                                             final updated = await _api.getModels();
                                             setSheetState(() => models = updated);
                                             if (mounted) {
-                                              ScaffoldMessenger.of(context).showSnackBar(
-                                                SnackBar(content: Text('✓ ${m.name} picture updated!'), backgroundColor: AppTheme.primaryGreen),
-                                              );
+                                              AppToast.show(context, '✓ ${m.name} picture updated!', backgroundColor: AppTheme.primaryGreen);
                                             }
                                           }
                                         },
@@ -3165,7 +3079,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
 
   void _showAddPhoneModelDialog({required List<BrandModel> brands, required VoidCallback onAdded}) {
     if (brands.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please add a brand first')));
+      AppToast.show(context, 'Please add a brand first');
       return;
     }
 
@@ -3314,13 +3228,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                               });
                               onAdded();
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('✓ Model "$name" created!'), backgroundColor: AppTheme.primaryGreen),
-                                );
+                                AppToast.show(context, '✓ Model "$name" created!', backgroundColor: AppTheme.primaryGreen);
                               }
                             } catch (e) {
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed: $e')));
+                                AppToast.show(context, 'Failed: $e');
                               }
                             }
                           },
@@ -3485,13 +3397,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                               });
                               onUpdated();
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('✓ Model "$name" updated!'), backgroundColor: AppTheme.primaryGreen),
-                                );
+                                AppToast.show(context, '✓ Model "$name" updated!', backgroundColor: AppTheme.primaryGreen);
                               }
                             } catch (e) {
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed: $e')));
+                                AppToast.show(context, 'Failed: $e');
                               }
                             }
                           },
@@ -3525,11 +3435,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                 await _api.deletePhoneModel(model.id);
                 onDeleted();
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Deleted model ${model.name}')));
+                  AppToast.show(context, 'Deleted model ${model.name}');
                 }
               } catch (e) {
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Delete failed: $e')));
+                  AppToast.show(context, 'Delete failed: $e');
                 }
               }
             },
@@ -3749,13 +3659,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                               });
                               onAdded();
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('✓ Storage variant added!'), backgroundColor: AppTheme.primaryGreen),
-                                );
+                                AppToast.show(context, '✓ Storage variant added!', backgroundColor: AppTheme.primaryGreen);
                               }
                             } catch (e) {
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed: $e')));
+                                AppToast.show(context, 'Failed: $e');
                               }
                             }
                           },
@@ -3789,11 +3697,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                 await _api.deleteVariant(variant.id);
                 onDeleted();
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Variant deleted')));
+                  AppToast.show(context, 'Variant deleted');
                 }
               } catch (e) {
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Delete failed: $e')));
+                  AppToast.show(context, 'Delete failed: $e');
                 }
               }
             },
@@ -3811,9 +3719,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
     } catch (_) {}
 
     if (!mounted || brands.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No brands available to copy questions.')),
-      );
+      AppToast.show(context, 'No brands available to copy questions.');
       return;
     }
 
@@ -3947,18 +3853,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                                 markMandatory: markMandatory,
                               );
                               if (ctx.mounted) Navigator.pop(ctx);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  backgroundColor: AppTheme.primaryGreen,
-                                  content: Text(res['detail'] ?? 'Questions copied successfully!'),
-                                ),
-                              );
+                              AppToast.show(context, res['detail'] ?? 'Questions copied successfully!', backgroundColor: AppTheme.primaryGreen);
                               _loadAdminData();
                             } catch (e) {
                               setDlgState(() => isCloning = false);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Error copying questions: $e')),
-                              );
+                              AppToast.show(context, 'Error copying questions: $e');
                             }
                           },
                     child: isCloning
@@ -4002,15 +3901,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                 await _api.deleteConditionCategory(cat.id);
                 _loadAdminData();
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('✓ Step "${cat.name}" deleted successfully!'), backgroundColor: AppTheme.primaryGreen),
-                  );
+                  AppToast.show(context, '✓ Step "${cat.name}" deleted successfully!', backgroundColor: AppTheme.primaryGreen);
                 }
               } catch (e) {
                 if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
-                  );
+                  AppToast.show(context, 'Error: $e', backgroundColor: Colors.red);
                 }
               }
             },
@@ -4190,13 +4085,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                                               final updated = await _api.getSeries(brandId: filterBrandId);
                                               setSheetState(() => series = updated);
                                               if (mounted) {
-                                                ScaffoldMessenger.of(context).showSnackBar(
-                                                  SnackBar(content: Text('✓ Series "${s.name}" deleted!'), backgroundColor: AppTheme.primaryGreen),
-                                                );
+                                                AppToast.show(context, '✓ Series "${s.name}" deleted!', backgroundColor: AppTheme.primaryGreen);
                                               }
                                             } catch (e) {
                                               if (mounted) {
-                                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+                                                AppToast.show(context, 'Error: $e', backgroundColor: Colors.red);
                                               }
                                             }
                                           }
@@ -4220,7 +4113,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
 
   void _showAddSeriesDialog({required List<BrandModel> brands, int? initialBrandId, required VoidCallback onAdded}) {
     if (brands.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please add a brand first')));
+      AppToast.show(context, 'Please add a brand first');
       return;
     }
 
@@ -4282,13 +4175,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                               });
                               onAdded();
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('✓ Series "$name" created!'), backgroundColor: AppTheme.primaryGreen),
-                                );
+                                AppToast.show(context, '✓ Series "$name" created!', backgroundColor: AppTheme.primaryGreen);
                               }
                             } catch (e) {
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+                                AppToast.show(context, 'Error: $e', backgroundColor: Colors.red);
                               }
                             }
                           },
@@ -4425,13 +4316,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                               }
                               _loadAdminData();
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('✓ Step "$name" ${categoryToEdit == null ? "created" : "updated"}!'), backgroundColor: AppTheme.primaryGreen),
-                                );
+                                AppToast.show(context, '✓ Step "$name" ${categoryToEdit == null ? "created" : "updated"}!', backgroundColor: AppTheme.primaryGreen);
                               }
                             } catch (e) {
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+                                AppToast.show(context, 'Error: $e', backgroundColor: Colors.red);
                               }
                             }
                           },
@@ -4576,13 +4465,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                               });
                               _loadAdminData();
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('✓ Option "$title" added!'), backgroundColor: AppTheme.primaryGreen),
-                                );
+                                AppToast.show(context, '✓ Option "$title" added!', backgroundColor: AppTheme.primaryGreen);
                               }
                             } catch (e) {
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+                                AppToast.show(context, 'Error: $e', backgroundColor: Colors.red);
                               }
                             }
                           },
