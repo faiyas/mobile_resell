@@ -187,6 +187,8 @@ class AppNotificationService extends ChangeNotifier {
     ApiService().markAllNotificationsRead();
   }
 
+  Future<void> removeNotification(String id) => dismissNotification(id);
+
   Future<void> dismissNotification(String id) async {
     _notifications.removeWhere((n) => n.id == id);
     notifyListeners();
