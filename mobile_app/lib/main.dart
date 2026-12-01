@@ -8,7 +8,6 @@ import 'screens/splash_screen.dart';
 import 'services/api_service.dart';
 import 'services/app_notification_service.dart';
 import 'services/app_update_service.dart';
-import 'services/background_notification_runner.dart';
 import 'widgets/notification_center_sheet.dart';
 import 'widgets/server_unavailable_sheet.dart';
 
@@ -21,7 +20,6 @@ void main() async {
     debugPrint('Firebase init error: $e');
   }
   await AppNotificationService().init();
-  await BackgroundNotificationRunner().start();
   runApp(const RecellApp());
 }
 
