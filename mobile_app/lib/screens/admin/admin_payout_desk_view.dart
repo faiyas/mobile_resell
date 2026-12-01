@@ -216,7 +216,7 @@ class _AdminPayoutDeskViewState extends State<AdminPayoutDeskView> {
                 if (isCash) ...[
                   Container(
                     padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(color: Colors.emerald.shade50, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.emerald.shade200)),
+                    decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.green.shade200)),
                     child: const Row(
                       children: [
                         Icon(Icons.verified_user_outlined, color: Colors.green, size: 20),
