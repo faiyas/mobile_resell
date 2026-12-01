@@ -94,12 +94,7 @@ export default function PayoutModal({ sale, onClose, onPayoutSuccess }) {
 
     const isCash = paymentMethod === 'CASH';
 
-    if (isCash) {
-      if (!cashOtp.trim()) {
-        setErrorMsg('Please ask customer for the 4-digit Cash Handover OTP from their tracking screen.');
-        return;
-      }
-    } else {
+    if (!isCash) {
       if (!utrNumber.trim()) {
         setErrorMsg('Please enter the 12-digit UTR / Bank Reference number.');
         return;
@@ -117,9 +112,8 @@ export default function PayoutModal({ sale, onClose, onPayoutSuccess }) {
         sale_id: sale.id,
         amount: amount,
         payment_method: paymentMethod,
-        utr_number: isCash ? `CASH-OTP-${sale.sale_code.replace('PHN-', '')}` : utrNumber.trim(),
-        payment_proof_base64: isCash ? 'CASH_HANDOVER_VERIFIED_VIA_CUSTOMER_OTP' : proofBase64,
-        cash_otp: cashOtp.trim(),
+        utr_number: isCash ? `CASH-${sale.sale_code.replace('PHN-', '')}` : utrNumber.trim(),
+        payment_proof_base64: isCash ? 'CASH_HANDOVER_CONFIRMED_BY_ADMIN' : proofBase64,
         admin_notes: adminNotes,
       };
 
@@ -362,22 +356,9 @@ export default function PayoutModal({ sale, onClose, onPayoutSuccess }) {
               </div>
 
               {paymentMethod === 'CASH' ? (
-                <div>
-                  <label className="block text-xs font-bold text-emerald-800 mb-1">
-                    Customer Cash Handover OTP *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    maxLength={6}
-                    value={cashOtp}
-                    onChange={(e) => setCashOtp(e.target.value)}
-                    placeholder="e.g. 7492"
-                    className="w-full px-3 py-2 border-2 border-emerald-500 rounded-xl text-base font-mono font-bold tracking-widest text-emerald-700 bg-emerald-50/50 focus:ring-2 focus:ring-emerald-500 text-center"
-                  />
-                  <span className="text-[10px] text-emerald-600 mt-0.5 block font-medium">
-                    Ask customer for the 4-digit code shown on their tracking screen.
-                  </span>
+                <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 flex items-center gap-2.5 text-xs text-emerald-900">
+                  <span className="font-bold">Cash on Pickup (COD):</span>
+                  <span>Delivery agent collects the handover OTP from the customer. Click confirm to mark this COD payout completed.</span>
                 </div>
               ) : (
                 <div>

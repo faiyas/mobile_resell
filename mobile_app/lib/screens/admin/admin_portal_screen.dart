@@ -114,9 +114,7 @@ class _AdminPortalScreenState extends State<AdminPortalScreen> {
         'amount': order.finalPrice ?? order.estimatedPrice,
         'payment_method': isCash ? 'CASH' : 'GPAY',
       };
-      if (isCash) {
-        payload['cash_otp'] = codeOrUtr;
-      } else {
+      if (!isCash) {
         payload['utr_number'] = codeOrUtr;
         payload['payment_proof_base64'] = (proofBase64 != null && proofBase64.isNotEmpty)
             ? proofBase64
@@ -126,7 +124,7 @@ class _AdminPortalScreenState extends State<AdminPortalScreen> {
       await _api.recordPayment(order.id, payload);
       _loadAllAdminData();
       if (mounted) {
-        AppToast.show(context, isCash ? 'Cash payout verified via Customer OTP!' : 'Order payout recorded with UTR $codeOrUtr', backgroundColor: AppTheme.darkGreen);
+        AppToast.show(context, isCash ? 'Cash payout marked as completed!' : 'Order payout recorded with UTR $codeOrUtr', backgroundColor: AppTheme.darkGreen);
       }
     } catch (e) {
       if (mounted) {

@@ -137,7 +137,7 @@ class _AdminPayoutDeskViewState extends State<AdminPayoutDeskView> {
               child: ElevatedButton.icon(
                 icon: Icon(order.beneficiaryType == 'CASH' ? Icons.payments_rounded : Icons.qr_code_rounded, size: 18),
                 label: Text(
-                  order.beneficiaryType == 'CASH' ? 'Verify Cash Handover OTP' : 'Authorize Payout & Enter UTR',
+                  order.beneficiaryType == 'CASH' ? 'Confirm Cash Payout' : 'Authorize Payout & Enter UTR',
                   style: const TextStyle(fontWeight: FontWeight.w900),
                 ),
                 style: ElevatedButton.styleFrom(
@@ -156,7 +156,6 @@ class _AdminPayoutDeskViewState extends State<AdminPayoutDeskView> {
 
   void _showPayoutActionModal(SaleOrderModel order, double amount) {
     final utrController = TextEditingController();
-    final otpController = TextEditingController();
     final isCash = order.beneficiaryType == 'CASH';
     String? proofBase64;
     bool isPickingImage = false;
@@ -217,32 +216,18 @@ class _AdminPayoutDeskViewState extends State<AdminPayoutDeskView> {
                 if (isCash) ...[
                   Container(
                     padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(color: Colors.amber.shade50, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.amber.shade300)),
+                    decoration: BoxDecoration(color: Colors.emerald.shade50, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.emerald.shade200)),
                     child: const Row(
                       children: [
-                        Icon(Icons.shield_outlined, color: Colors.amber, size: 20),
+                        Icon(Icons.verified_user_outlined, color: Colors.green, size: 20),
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Cash on Pickup: Ask customer for the 4-digit verification OTP shown on their tracking screen after handing over the cash.',
-                            style: TextStyle(fontSize: 11, color: Colors.brown, fontWeight: FontWeight.w600),
+                            'Cash on Pickup (COD): Delivery agent verifies the handover OTP with the customer. Tap Confirm below to mark this COD payout as completed.',
+                            style: TextStyle(fontSize: 11, color: Colors.black87, fontWeight: FontWeight.w600),
                           ),
                         ),
                       ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  const Text('Customer Cash Handover OTP *', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
-                  const SizedBox(height: 6),
-                  TextField(
-                    controller: otpController,
-                    keyboardType: TextInputType.number,
-                    maxLength: 4,
-                    decoration: InputDecoration(
-                      hintText: 'e.g. 7492',
-                      filled: true,
-                      fillColor: Colors.grey.shade100,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
                     ),
                   ),
                 ] else ...[
@@ -409,12 +394,10 @@ class _AdminPayoutDeskViewState extends State<AdminPayoutDeskView> {
                     onPressed: isSubmitting
                         ? null
                         : () async {
-                            final code = isCash ? otpController.text.trim() : utrController.text.trim();
-                            if (code.isEmpty) {
+                            final code = isCash ? '' : utrController.text.trim();
+                            if (!isCash && code.isEmpty) {
                               setModalState(() {
-                                modalError = isCash
-                                    ? 'Please enter the customer 4-digit Cash Handover OTP.'
-                                    : 'Please enter the 12-digit UTR / Reference number.';
+                                modalError = 'Please enter the 12-digit UTR / Reference number.';
                               });
                               return;
                             }
@@ -436,7 +419,7 @@ class _AdminPayoutDeskViewState extends State<AdminPayoutDeskView> {
                           },
                     child: isSubmitting
                         ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5))
-                        : Text(isCash ? 'Verify OTP & Complete Payout' : 'Confirm Payment & Mark Paid', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+                        : Text(isCash ? 'Confirm Cash Payout' : 'Confirm Payment & Mark Paid', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
                   ),
                 ),
                 const SizedBox(height: 20),

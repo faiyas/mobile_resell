@@ -86,16 +86,25 @@ def record_payout_view(request):
     proof_to_save = data.get('payment_proof_base64', '').strip()
 
     if is_cash:
+        is_admin = (
+            getattr(request.user, 'is_admin_role', False)
+            or getattr(request.user, 'is_staff', False)
+            or getattr(request.user, 'is_superuser', False)
+            or str(getattr(request.user, 'role', '')).upper() in ['ADMIN', 'SUPER_ADMIN']
+        )
         submitted_otp = data.get('cash_otp', '').strip()
         expected_otp = (sale.cash_handover_otp or '').strip()
-        if not submitted_otp:
-            return Response({'detail': 'Customer Cash Handover OTP is required for cash payouts.'}, status=status.HTTP_400_BAD_REQUEST)
-        if expected_otp and submitted_otp != expected_otp:
-            return Response({'detail': 'Invalid Cash Handover OTP. Ask customer for the 4-digit code shown on their tracking screen.'}, status=status.HTTP_400_BAD_REQUEST)
+        if not is_admin:
+            if not submitted_otp:
+                return Response({'detail': 'Customer Cash Handover OTP is required for cash payouts.'}, status=status.HTTP_400_BAD_REQUEST)
+            if expected_otp and submitted_otp != expected_otp:
+                return Response({'detail': 'Invalid Cash Handover OTP. Ask customer for the 4-digit code shown on their tracking screen.'}, status=status.HTTP_400_BAD_REQUEST)
+        elif submitted_otp and expected_otp and submitted_otp != expected_otp:
+            return Response({'detail': 'Invalid Cash Handover OTP.'}, status=status.HTTP_400_BAD_REQUEST)
         if not utr_to_save:
-            utr_to_save = f"CASH-OTP-{sale.sale_code.replace('PHN-', '')}"
+            utr_to_save = f"CASH-{sale.sale_code.replace('PHN-', '')}"
         if not proof_to_save:
-            proof_to_save = "CASH_HANDOVER_VERIFIED_VIA_CUSTOMER_OTP"
+            proof_to_save = "CASH_HANDOVER_CONFIRMED_BY_ADMIN" if is_admin else "CASH_HANDOVER_VERIFIED_VIA_CUSTOMER_OTP"
     else:
         if not utr_to_save:
             return Response({'detail': '12-digit UTR number is required for bank/UPI payouts.'}, status=status.HTTP_400_BAD_REQUEST)
