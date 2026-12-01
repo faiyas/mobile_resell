@@ -9,10 +9,25 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models/models.dart';
 import 'api_service.dart';
 
+const String _fcmShownIdsPrefKey = 'dolly_fcm_shown_ids_v1';
+
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   try {
     await Firebase.initializeApp();
+    final rawId = message.data['notification_id']?.toString().trim() ?? '';
+    if (rawId.isNotEmpty) {
+      final prefs = await SharedPreferences.getInstance();
+      final list = prefs.getStringList(_fcmShownIdsPrefKey) ?? <String>[];
+      final key = 'remote_$rawId';
+      if (!list.contains(key)) {
+        list.add(key);
+        if (list.length > 200) {
+          list.removeRange(0, list.length - 200);
+        }
+        await prefs.setStringList(_fcmShownIdsPrefKey, list);
+      }
+    }
   } catch (_) {}
 }
 
@@ -81,6 +96,7 @@ class AppNotificationService extends ChangeNotifier {
   bool _initialized = false;
   bool _localNotificationsReady = false;
   bool _notificationsEnabled = true;
+  bool _syncingRemote = false;
   Timer? _pollTimer;
 
   List<AppNotificationItem> get notifications =>
@@ -155,22 +171,25 @@ class AppNotificationService extends ChangeNotifier {
         syncFcmToken(overrideToken: newToken);
       });
 
-      // Foreground FCM message -> show local alert only if notifications are enabled
-      FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+      // Foreground FCM message -> show local alert once & record remote_<id> so sync doesn't duplicate
+      FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
         if (!_notificationsEnabled) return;
         final title = message.notification?.title ?? message.data['title']?.toString() ?? 'ZUNO BuyBack';
         final body = message.notification?.body ?? message.data['body']?.toString() ?? '';
+        final rawId = message.data['notification_id']?.toString().trim() ?? '';
+        final notifId = rawId.isNotEmpty
+            ? 'remote_$rawId'
+            : (message.messageId ?? 'fcm_${DateTime.now().millisecondsSinceEpoch}');
         if (title.isNotEmpty || body.isNotEmpty) {
-          final item = AppNotificationItem(
-            id: message.messageId ?? 'fcm_${DateTime.now().millisecondsSinceEpoch}',
+          await addNotification(
+            id: notifId,
             title: title,
             body: body,
             category: message.data['category']?.toString() ?? 'ORDERS',
-            timestamp: DateTime.now(),
             actionType: message.data['action_type']?.toString(),
             actionUrl: message.data['redirect_route']?.toString(),
+            showSystemNotification: true,
           );
-          _showNativePopup(item);
         }
         syncRemoteNotifications();
       });
@@ -450,10 +469,13 @@ class AppNotificationService extends ChangeNotifier {
       await init();
       return;
     }
+    if (_syncingRemote) return;
+    _syncingRemote = true;
     try {
       final prefs = await SharedPreferences.getInstance();
       final dismissedList = prefs.getStringList('dolly_dismissed_notif_ids_v1') ?? [];
       final dismissedSet = dismissedList.toSet();
+      final fcmShownSet = (prefs.getStringList(_fcmShownIdsPrefKey) ?? []).toSet();
       final res = await ApiService().getNotifications();
       if (res.containsKey('billing_enabled')) {
         await ApiService.setBillingEnabled(res['billing_enabled'] != false);
@@ -523,7 +545,7 @@ class AppNotificationService extends ChangeNotifier {
             );
             _notifications.insert(0, newItem);
             changed = true;
-            if (!newItem.isRead) {
+            if (!newItem.isRead && !fcmShownSet.contains(notifId)) {
               _showNativePopup(newItem);
             }
           }
@@ -542,6 +564,8 @@ class AppNotificationService extends ChangeNotifier {
       }
     } catch (e) {
       debugPrint('Error syncing remote notifications: $e');
+    } finally {
+      _syncingRemote = false;
     }
   }
 
