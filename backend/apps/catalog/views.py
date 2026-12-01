@@ -803,17 +803,26 @@ def dev_smtp_test_view(request):
             return Response({'detail': f'Report send failed: {exc}'}, status=status.HTTP_400_BAD_REQUEST)
 
     try:
+        from .dev_smtp import get_all_admin_emails
         conn, sender_email = build_smtp_connection()
-        target = str(data.get('test_email') or request.user.email or sender_email).strip()
+        explicit_target = str(data.get('test_email') or '').strip()
+        if explicit_target:
+            recipients = [explicit_target]
+        else:
+            recipients = get_all_admin_emails()
+            if not recipients:
+                fallback = str(request.user.email or sender_email).strip()
+                if fallback:
+                    recipients = [fallback]
         msg = DjangoEmailMessage(
             subject='ZUNO BuyBack — Developer SMTP Test Successful',
             body='Your ZUNO BuyBack SMTP Developer configuration is working properly for nightly PDF reports & PostgreSQL backups.',
             from_email=f'ZUNO BuyBack Reports <{sender_email}>',
-            to=[target],
+            to=recipients,
             connection=conn,
         )
         msg.send(fail_silently=False)
-        return Response({'message': f'Test email sent successfully to {target}.'})
+        return Response({'message': f"Test email sent successfully to {', '.join(recipients)}."})
     except Exception as exc:
         return Response({'detail': f'SMTP test failed: {exc}'}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -845,9 +854,13 @@ def dev_sms_test_view(request):
 
     action_type = str(data.get('type') or 'sms').lower().strip()
     if action_type == 'email':
-        target_email = str(data.get('target_email') or request.user.email or '').strip()
+        from .dev_smtp import get_all_admin_emails
+        explicit_email = str(data.get('target_email') or '').strip()
+        targets = [explicit_email] if explicit_email else get_all_admin_emails()
+        if not targets and request.user.email:
+            targets = [request.user.email]
         try:
-            res = send_test_otp_email(target_email=target_email)
+            res = send_test_otp_email(target_email=targets)
             return Response(res)
         except Exception as exc:
             return Response({'detail': f'Email OTP test failed: {exc}'}, status=status.HTTP_400_BAD_REQUEST)

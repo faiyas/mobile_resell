@@ -108,21 +108,42 @@ def send_auth_otp(identifier: str, purpose: str = 'AUTH', force_channel: str = N
 
     # Dispatch logic
     if channel == 'SMS':
-        sms_res = send_ninzasms_otp(phone=clean_phone, otp_code=otp_code)
+        target_phone = clean_phone if is_phone else _clean_phone(user_phone)
+        if len(target_phone) != 10:
+            if force_channel == 'SMS':
+                return {
+                    'success': False,
+                    'detail': 'No 10-digit mobile number is linked to this account. Please enter your mobile number.',
+                }
+            # Fall back to email only when SMS was not explicitly forced
+            if user_email and _is_valid_email(user_email) and '@zuno.internal' not in user_email.lower():
+                channel = 'EMAIL'
+            else:
+                return {'success': False, 'detail': 'Valid 10-digit mobile number is required for SMS OTP.'}
+
+    if channel == 'SMS':
+        sms_res = send_ninzasms_otp(phone=target_phone, otp_code=otp_code)
         if sms_res.get('success'):
+            OtpSession.objects.filter(storage_key=storage_key).update(channel='SMS', phone=target_phone)
             return {
                 'success': True,
                 'channel': 'SMS',
-                'masked_target': _mask_phone(clean_phone),
-                'can_fallback_email': bool(user_email and _is_valid_email(user_email)),
-                'fallback_email_masked': _mask_email(user_email) if user_email else '',
+                'masked_target': _mask_phone(target_phone),
+                'can_fallback_email': bool(user_email and _is_valid_email(user_email) and '@zuno.internal' not in user_email.lower()),
+                'fallback_email_masked': _mask_email(user_email) if (user_email and '@zuno.internal' not in user_email.lower()) else '',
                 'is_new_user': existing_user is None,
                 'cooldown_seconds': 45,
-                'message': f'Verification OTP sent via SMS to {_mask_phone(clean_phone)}.',
+                'message': f'Verification OTP sent via SMS to {_mask_phone(target_phone)}.',
             }
         else:
+            # Do NOT silently revert to Email when user explicitly switched to SMS
+            if force_channel == 'SMS':
+                return {
+                    'success': False,
+                    'detail': sms_res.get('detail') or 'SMS delivery failed. Please check your mobile number or try again.',
+                }
             # Automatic failover to email if available
-            if user_email and _is_valid_email(user_email):
+            if user_email and _is_valid_email(user_email) and '@zuno.internal' not in user_email.lower():
                 try:
                     send_test_otp_email(target_email=user_email, otp_code=otp_code)
                     OtpSession.objects.filter(storage_key=storage_key).update(channel='EMAIL')
@@ -146,7 +167,7 @@ def send_auth_otp(identifier: str, purpose: str = 'AUTH', force_channel: str = N
 
     # Email Channel
     target_email = raw if is_email else user_email
-    if not target_email or not _is_valid_email(target_email):
+    if not target_email or not _is_valid_email(target_email) or '@zuno.internal' in target_email.lower():
         return {'success': False, 'detail': 'Valid email address is required to receive Email OTP.'}
 
     try:

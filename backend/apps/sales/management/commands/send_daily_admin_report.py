@@ -335,13 +335,8 @@ def send_nightly_report_email(use_today: bool = False) -> dict:
     target_date = now_ist.date() if use_today else (now_ist.date() - datetime.timedelta(days=1))
     date_str = target_date.strftime('%Y-%m-%d')
 
-    admin_emails = list(
-        User.objects.filter(role__in=['ADMIN', 'SUPER_ADMIN'], is_active=True)
-        .exclude(email__isnull=True)
-        .exclude(email__exact='')
-        .values_list('email', flat=True)
-        .distinct()
-    )
+    from apps.catalog.dev_smtp import get_all_admin_emails
+    admin_emails = get_all_admin_emails()
     if not admin_emails:
         raise ValueError('No active Admin users with valid email addresses found.')
 

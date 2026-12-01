@@ -40,6 +40,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final ApiService _api = ApiService();
   int _currentIndex = 0;
   bool _isLoading = false;
+  String _adminViewMode = 'ADMIN'; // 'ADMIN' | 'AGENT' | 'CUSTOMER' (strictly for Admin role testing)
 
   List<CMSSectionModel> _cmsSections = [];
   List<DeviceCategoryModel> _categories = [];
@@ -545,12 +546,13 @@ class _HomeScreenState extends State<HomeScreen> {
     final user = _api.currentUser;
     final isAdmin = user?.isAdmin ?? false;
     final isAgent = user?.isAgent ?? false;
+    final effectiveMode = isAdmin ? _adminViewMode : (isAgent ? 'AGENT' : 'CUSTOMER');
 
     // Strict Role-Based Screens
     Widget body;
     List<BottomNavigationBarItem> navItems;
 
-    if (isAdmin) {
+    if (effectiveMode == 'ADMIN') {
       if (_currentIndex >= 3) _currentIndex = 0;
       if (_currentIndex == 0) {
         body = const AdminPortalScreen(initialSection: AdminNavSection.overview);
@@ -574,7 +576,7 @@ class _HomeScreenState extends State<HomeScreen> {
           label: 'Profile',
         ),
       ];
-    } else if (isAgent) {
+    } else if (effectiveMode == 'AGENT') {
       if (_currentIndex >= 3) _currentIndex = 0;
       if (_currentIndex == 0) {
         body = AgentDashboardScreen(
@@ -639,7 +641,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     PreferredSizeWidget? appBar;
-    if (isAdmin || isAgent) {
+    if (effectiveMode == 'ADMIN' || effectiveMode == 'AGENT') {
       if (_currentIndex == 2) {
         appBar = PreferredSize(
           preferredSize: const Size.fromHeight(60),
@@ -650,7 +652,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 backgroundColor: Colors.white.withOpacity(0.70),
                 elevation: 0,
                 title: Text(
-                  isAdmin ? 'ZUNO · Admin Profile' : 'ZUNO · Agent Profile',
+                  effectiveMode == 'ADMIN' ? 'ZUNO · Admin Profile' : 'ZUNO · Agent Profile',
                   style: const TextStyle(fontWeight: FontWeight.w900, color: AppTheme.textPrimary),
                 ),
                 actions: [
@@ -1903,8 +1905,89 @@ class _HomeScreenState extends State<HomeScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
-                    onPressed: () => setState(() => _currentIndex = 0),
+                    onPressed: () => setState(() {
+                      _adminViewMode = 'ADMIN';
+                      _currentIndex = 0;
+                    }),
                     child: const Text('Open Desk', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            GlassContainer(
+              padding: const EdgeInsets.all(14),
+              borderRadius: BorderRadius.circular(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(Icons.swap_horiz_rounded, color: AppTheme.primaryGreen, size: 18),
+                      SizedBox(width: 8),
+                      Text(
+                        'Switch Role View (Admin Only)',
+                        style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: AppTheme.textPrimary),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Act as Field Agent or browse live prices as a Customer.',
+                    style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      for (final entry in const [
+                        ('ADMIN', 'Admin', Icons.admin_panel_settings_rounded),
+                        ('AGENT', 'Agent', Icons.delivery_dining_rounded),
+                        ('CUSTOMER', 'Customer', Icons.sell_rounded),
+                      ])
+                        Expanded(
+                          child: Padding(
+                            padding: EdgeInsets.only(right: entry.$1 == 'CUSTOMER' ? 0 : 8),
+                            child: InkWell(
+                              onTap: () {
+                                setState(() {
+                                  _adminViewMode = entry.$1;
+                                  _currentIndex = 0;
+                                });
+                                AppToast.show(context, 'Switched to ${entry.$2} View');
+                              },
+                              borderRadius: BorderRadius.circular(12),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+                                decoration: BoxDecoration(
+                                  color: _adminViewMode == entry.$1 ? AppTheme.primaryGreen : Colors.grey.shade100,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: _adminViewMode == entry.$1 ? AppTheme.primaryGreen : Colors.grey.shade300,
+                                  ),
+                                ),
+                                child: Column(
+                                  children: [
+                                    Icon(
+                                      entry.$3,
+                                      size: 18,
+                                      color: _adminViewMode == entry.$1 ? Colors.white : AppTheme.textPrimary,
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      entry.$2,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w800,
+                                        color: _adminViewMode == entry.$1 ? Colors.white : AppTheme.textPrimary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ],
               ),

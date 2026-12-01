@@ -257,17 +257,48 @@ def send_ninzasms_otp(phone: str, otp_code: str = None, sender_id: str = None) -
         }
 
 
-def send_test_otp_email(target_email: str, otp_code: str = None, subject: str = None, heading: str = None) -> dict:
+def get_all_admin_emails() -> list:
+    """Returns all distinct valid email addresses for active Admin & Super Admin users."""
+    from django.db.models import Q
+    from apps.accounts.models import User
+
+    raw_emails = (
+        User.objects.filter(
+            Q(role__in=['ADMIN', 'SUPER_ADMIN']) | Q(is_staff=True) | Q(is_superuser=True),
+            is_active=True,
+        )
+        .exclude(email__isnull=True)
+        .exclude(email__exact='')
+        .values_list('email', flat=True)
+        .distinct()
+    )
+    seen = set()
+    valid = []
+    for em in raw_emails:
+        clean = str(em or '').strip()
+        if clean and '@' in clean and '@zuno.internal' not in clean.lower():
+            low = clean.lower()
+            if low not in seen:
+                seen.add(low)
+                valid.append(clean)
+    return valid
+
+
+def send_test_otp_email(target_email, otp_code: str = None, subject: str = None, heading: str = None) -> dict:
     import random
     from django.core.mail import EmailMultiAlternatives
 
     if not otp_code:
         otp_code = f"{random.randint(100000, 999999)}"
 
-    conn, sender_email = build_smtp_connection()
-    target = str(target_email or '').strip()
-    if not target:
-        raise ValueError('Recipient email is required.')
+    if isinstance(target_email, (list, tuple, set)):
+        recipients = [str(e or '').strip() for e in target_email if str(e or '').strip() and '@zuno.internal' not in str(e).lower()]
+    else:
+        single = str(target_email or '').strip()
+        recipients = [single] if (single and '@zuno.internal' not in single.lower()) else []
+
+    if not recipients:
+        raise ValueError('Valid recipient email is required.')
 
     sub = subject or f'ZUNO BuyBack — Verification Code: {otp_code}'
     head = heading or 'Your Verification Code'
@@ -291,21 +322,39 @@ def send_test_otp_email(target_email: str, otp_code: str = None, subject: str = 
         </p>
     </div>
     """
-    msg = EmailMultiAlternatives(
-        subject=sub,
-        body=text_content,
-        from_email=f'ZUNO BuyBack <{sender_email}>',
-        to=[target],
-        connection=conn,
-    )
-    msg.attach_alternative(html_content, 'text/html')
-    msg.send(fail_silently=False)
-    return {
-        'success': True,
-        'email': target,
-        'otp_code': otp_code,
-        'message': f'Verification code {otp_code} emailed successfully to {target}.'
-    }
+
+    last_err = None
+    for attempt in range(2):
+        conn = None
+        try:
+            conn, sender_email = build_smtp_connection()
+            msg = EmailMultiAlternatives(
+                subject=sub,
+                body=text_content,
+                from_email=f'ZUNO BuyBack <{sender_email}>',
+                to=recipients,
+                connection=conn,
+            )
+            msg.attach_alternative(html_content, 'text/html')
+            msg.send(fail_silently=False)
+            joined = ', '.join(recipients)
+            return {
+                'success': True,
+                'email': recipients[0],
+                'recipients': recipients,
+                'otp_code': otp_code,
+                'message': f'Verification code {otp_code} emailed successfully to {joined}.'
+            }
+        except Exception as exc:
+            last_err = exc
+            if conn is not None:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+            if attempt == 0:
+                continue
+    raise last_err
 
 
 def save_dev_smtp_config(sender_email: str, app_password: str = '', smtp_host: str = 'smtp.gmail.com', smtp_port: int = 587) -> dict:
