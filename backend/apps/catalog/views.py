@@ -27,7 +27,7 @@ def categories_list_view(request):
             categories = DeviceCategory.objects.all()
         else:
             categories = DeviceCategory.objects.filter(is_active=True)
-        categories = categories.annotate(annotated_brands_count=Count('brands'))
+        categories = categories.annotate(annotated_brands_count=Count('brands')).order_by('display_order', 'name')
         return Response(DeviceCategorySerializer(categories, many=True).data)
 
     elif request.method == 'POST':
@@ -85,13 +85,13 @@ def brands_list_view(request):
             brands = brands.filter(category_id=category_id)
 
         if include_models:
-            brands = brands.select_related('category').prefetch_related(
+            brands = brands.select_related('category').order_by('display_order', 'name').prefetch_related(
                 Prefetch('models', queryset=PhoneModel.objects.filter(is_active=True).prefetch_related('variants'))
             )
             serializer = BrandSerializer(brands, many=True)
         else:
             from django.db.models import Count
-            brands = brands.select_related('category').annotate(annotated_models_count=Count('models'))
+            brands = brands.select_related('category').annotate(annotated_models_count=Count('models')).order_by('display_order', 'name')
             serializer = BrandBasicSerializer(brands, many=True)
         return Response(serializer.data)
 

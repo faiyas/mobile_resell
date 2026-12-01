@@ -70,19 +70,19 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
   const defaultHeroSlides = [
     {
       type: 'IMAGE',
-      image_base64: '/banners/hero_buyback.png',
+      image_base64: '/banners/hero_buyback.jpg',
       title: 'Check Value • Book Pickup • Get Paid',
       is_active: true
     },
     {
       type: 'IMAGE',
-      image_base64: '/banners/hero_upgrade.png',
+      image_base64: '/banners/hero_upgrade.jpg',
       title: 'Upgrade Smarter with ZUNO BuyBack',
       is_active: true
     },
     {
       type: 'IMAGE',
-      image_base64: '/banners/hero_value.png',
+      image_base64: '/banners/hero_value.jpg',
       title: 'Turn Phones Into Value',
       is_active: true
     }
@@ -361,6 +361,13 @@ useEffect(() => {
   }
 }, [currentUser]);
 
+const sortBrands = (list) =>
+  [...(Array.isArray(list) ? list : [])].sort((a, b) => {
+    const orderDiff = (a?.display_order ?? 0) - (b?.display_order ?? 0);
+    if (orderDiff !== 0) return orderDiff;
+    return (a?.name || '').localeCompare(b?.name || '');
+  });
+
 const loadInitialData = async () => {
   try {
     setCategoriesLoading(true);
@@ -373,8 +380,12 @@ const loadInitialData = async () => {
     ]);
     setCategories(cats);
     setCategoriesLoading(false);
+    const defaultCategoryId = cats.length > 0 ? cats[0].id : null;
     if (Array.isArray(initialBrands) && initialBrands.length > 0) {
-      setBrands(initialBrands);
+      const scopedBrands = defaultCategoryId
+        ? initialBrands.filter((b) => !b.category || b.category === defaultCategoryId)
+        : initialBrands;
+      setBrands(sortBrands(scopedBrands.length > 0 ? scopedBrands : initialBrands));
     }
     setBrandsLoading(false);
 
@@ -412,7 +423,7 @@ const handleSelectCategory = async (category) => {
   setBrandsLoading(true);
   try {
     const brandsData = await api.getBrands(false, false, category.id);
-    setBrands(brandsData);
+    setBrands(sortBrands(brandsData));
   } catch (e) {
     console.error(e);
   } finally {
@@ -671,6 +682,8 @@ return (
               <img
                 src={formatImageSrc(slide.image_base64)}
                 alt={slide.title || 'Promotional Banner'}
+                decoding="async"
+                fetchPriority="high"
                 className="w-full h-auto object-contain block transition-opacity duration-500 rounded-3xl"
               />
               {slide.title && (
@@ -766,7 +779,7 @@ return (
                   }`}
               >
                 {cat.image_base64 ? (
-                  <img src={formatImageSrc(cat.image_base64)} alt={cat.name} className="w-5 h-5 object-contain" />
+                  <img src={formatImageSrc(cat.image_base64)} alt={cat.name} loading="lazy" decoding="async" className="w-5 h-5 object-contain" />
                 ) : (
                   <span className="text-sm sm:text-base">
                     {cat.name === 'Mobile' ? '📱' : cat.name === 'Tablet' ? '📟' : cat.name === 'Laptop' ? '💻' : cat.name === 'Smartwatch' ? '⌚' : cat.name === 'Dead Phone' ? '⚠️' : '🔌'}
@@ -861,7 +874,7 @@ return (
               >
                 <div className="w-16 h-16 rounded-2xl bg-[#F2FCE2] text-[#65A30D] flex items-center justify-center text-2xl group-hover:scale-110 transition-transform border border-[#65A30D]/20 overflow-hidden p-2 shadow-sm">
                   {cat.image_base64 ? (
-                    <img src={formatImageSrc(cat.image_base64)} alt={cat.name} className="w-full h-full object-contain" />
+                    <img src={formatImageSrc(cat.image_base64)} alt={cat.name} loading="lazy" decoding="async" className="w-full h-full object-contain" />
                   ) : (
                     <span>{cat.name === 'Mobile' ? '📱' : cat.name === 'Tablet' ? '📟' : cat.name === 'Laptop' ? '💻' : cat.name === 'Smartwatch' ? '⌚' : cat.name === 'Dead Phone' ? '⚠️' : '🔌'}</span>
                   )}
@@ -926,7 +939,7 @@ return (
                   {brandModelsLoading && selectedBrand?.id === brand.id ? (
                     <div className="w-7 h-7 border-2 border-[#65A30D] border-t-transparent rounded-full animate-spin" />
                   ) : brand.logo_base64 ? (
-                    <img src={formatImageSrc(brand.logo_base64)} alt={brand.name} className="max-h-10 max-w-full object-contain" />
+                    <img src={formatImageSrc(brand.logo_base64)} alt={brand.name} loading="lazy" decoding="async" className="max-h-10 max-w-full object-contain" />
                   ) : (
                     <Smartphone className="w-8 h-8 text-[#65A30D]" />
                   )}
@@ -1016,7 +1029,7 @@ return (
                   >
                     <div className="w-16 h-20 bg-white/70 rounded-xl flex items-center justify-center p-1.5 overflow-hidden border border-white/80">
                       {m.image_base64 ? (
-                        <img src={formatImageSrc(m.image_base64)} alt={m.name} className="max-h-full object-contain" />
+                        <img src={formatImageSrc(m.image_base64)} alt={m.name} loading="lazy" decoding="async" className="max-h-full object-contain" />
                       ) : (
                         <Smartphone className="w-8 h-8 text-[#65A30D]" />
                       )}
