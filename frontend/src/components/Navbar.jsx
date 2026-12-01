@@ -1,50 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import {
   Smartphone, Search, User, LogOut, ShieldCheck,
-  ArrowRight, UserCheck, MapPin, ChevronDown, CheckCircle2, Bell
+  ArrowRight, UserCheck, MapPin, ChevronDown, CheckCircle2
 } from 'lucide-react';
-import NotificationCenterModal from './NotificationCenterModal';
-import { api } from '../services/api';
 
-export default function Navbar({ activeTab, setActiveTab, currentUser, onOpenAuth, onLogout, selectedCity = '', onSelectCity, onSelectOrder }) {
-  const [notifOpen, setNotifOpen] = useState(false);
-  const [unreadNotifCount, setUnreadNotifCount] = useState(0);
-  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
-
-  useEffect(() => {
-    const fetchUnread = async () => {
-      try {
-        const res = await api.getNotifications(currentUser?.phone || '');
-        if (res && res.notifications_enabled === false) {
-          setNotificationsEnabled(false);
-          setUnreadNotifCount(0);
-          setNotifOpen(false);
-        } else {
-          setNotificationsEnabled(true);
-          if (res && res.unread_count !== undefined) {
-            setUnreadNotifCount(res.unread_count);
-          }
-        }
-      } catch (_) {}
-    };
-    const handleToggleEvent = (e) => {
-      const enabled = e?.detail?.enabled !== false;
-      setNotificationsEnabled(enabled);
-      if (!enabled) {
-        setUnreadNotifCount(0);
-        setNotifOpen(false);
-      } else {
-        fetchUnread();
-      }
-    };
-    fetchUnread();
-    window.addEventListener('zuno:notifications-toggled', handleToggleEvent);
-    const interval = setInterval(fetchUnread, 30000); // Check every 30s
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener('zuno:notifications-toggled', handleToggleEvent);
-    };
-  }, [currentUser]);
+export default function Navbar({ activeTab, setActiveTab, currentUser, onOpenAuth, onLogout, selectedCity = '', onSelectCity }) {
   const categories = [
     { label: 'Sell Old Mobile', slug: 'mobile' },
     { label: 'Tablet', slug: 'tablet' },
@@ -169,22 +129,6 @@ export default function Navbar({ activeTab, setActiveTab, currentUser, onOpenAut
 
           {/* Right Action / Auth */}
           <div className="flex items-center gap-2 sm:gap-3">
-            {/* Notification Bell (hidden when disabled in Developer Option) */}
-            {notificationsEnabled && (
-              <button
-                type="button"
-                onClick={() => setNotifOpen(true)}
-                className="p-2.5 rounded-2xl border border-white/80 bg-white/70 backdrop-blur text-[#64748B] hover:text-[#65A30D] hover:border-emerald-200 transition relative"
-                title="Notifications"
-              >
-                <Bell className="w-4 h-4" />
-                {unreadNotifCount > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-rose-500 text-white font-black text-[9px] rounded-full flex items-center justify-center ring-2 ring-white">
-                    {unreadNotifCount > 9 ? '9+' : unreadNotifCount}
-                  </span>
-                )}
-              </button>
-            )}
 
             {currentUser ? (
               <div className="flex items-center gap-2 sm:gap-3">
@@ -227,16 +171,6 @@ export default function Navbar({ activeTab, setActiveTab, currentUser, onOpenAut
 
         </div>
       </div>
-
-      {/* Notification Slide-Over Modal */}
-      <NotificationCenterModal
-        isOpen={notifOpen}
-        onClose={() => setNotifOpen(false)}
-        currentUser={currentUser}
-        onSelectOrder={(saleCode) => {
-          if (onSelectOrder) onSelectOrder(saleCode);
-        }}
-      />
     </header>
   );
 }
