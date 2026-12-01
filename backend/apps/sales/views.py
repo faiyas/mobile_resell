@@ -42,11 +42,17 @@ def _auto_shift_overdue_pickups():
 @permission_classes([AllowAny])
 def sales_list_create_view(request):
     if request.method == 'GET':
-        _auto_shift_overdue_pickups()
+        from django.core.cache import cache
+        if not cache.get('auto_shift_overdue_ran'):
+            _auto_shift_overdue_pickups()
+            cache.set('auto_shift_overdue_ran', True, 300)
         user = request.user
+        is_full = request.GET.get('full', 'false').lower() == 'true'
         queryset = PhoneSale.objects.all().select_related(
             'variant__model__brand', 'assigned_agent', 'payment'
-        ).prefetch_related('inspection__photos')
+        )
+        if is_full:
+            queryset = queryset.prefetch_related('inspection__photos')
 
         # Role-based filtering
         if not user.is_authenticated:
@@ -100,7 +106,6 @@ def sales_list_create_view(request):
         page_size = int(request.GET.get('page_size', 10))
         show_all = request.GET.get('all', 'false').lower() == 'true'
 
-        is_full = request.GET.get('full', 'false').lower() == 'true'
         SerializerClass = PhoneSaleDetailSerializer if is_full else PhoneSaleListSerializer
 
         if not show_all and (page or getattr(user, 'is_staff_role', False)):
@@ -1111,5 +1116,109 @@ def fcm_token_view(request):
         'is_enabled': obj.is_enabled,
         'platform': obj.platform,
     })
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def admin_global_search_view(request):
+    """Fast, lightweight global search across Orders, Customers, Field Agents, and Catalogue Models."""
+    if not _is_admin_user_obj(request.user):
+        return Response({'detail': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+
+    q_text = (request.GET.get('q') or '').strip()
+    if len(q_text) < 2:
+        return Response({'sales': [], 'customers': [], 'agents': [], 'models': []})
+
+    from django.db.models import Q
+    from django.contrib.auth import get_user_model
+    from apps.catalog.models import PhoneModel
+    User = get_user_model()
+
+    sales_qs = (
+        PhoneSale.objects.select_related('variant__model__brand')
+        .filter(
+            Q(sale_code__icontains=q_text)
+            | Q(customer_name__icontains=q_text)
+            | Q(customer_phone__icontains=q_text)
+            | Q(imei_number__icontains=q_text)
+            | Q(variant__model__name__icontains=q_text)
+            | Q(variant__model__brand__name__icontains=q_text)
+            | Q(custom_device_name__icontains=q_text)
+        )
+        .order_by('-created_at')[:6]
+    )
+    sales_data = []
+    for s in sales_qs:
+        if s.is_custom_device or not s.variant_id:
+            model_name = s.custom_device_name or s.custom_device_category or 'Custom Device'
+        else:
+            m = getattr(s.variant, 'model', None)
+            b = getattr(m, 'brand', None) if m else None
+            model_name = f"{getattr(b, 'name', '')} {getattr(m, 'name', '')}".strip() or 'Device'
+        sales_data.append({
+            'id': s.id,
+            'sale_code': s.sale_code,
+            'phone_model_name': model_name,
+            'customer_name': s.customer_name or 'Customer',
+            'customer_phone': s.customer_phone or '',
+            'final_price': float(s.final_price) if s.final_price is not None else None,
+            'estimated_price': float(s.quoted_price or 0),
+            'status': s.status,
+        })
+
+    customers_qs = (
+        User.objects.filter(role='CUSTOMER')
+        .filter(
+            Q(full_name__icontains=q_text)
+            | Q(phone__icontains=q_text)
+            | Q(email__icontains=q_text)
+            | Q(city__icontains=q_text)
+        )
+        .only('id', 'full_name', 'phone', 'email')
+        .order_by('-date_joined')[:6]
+    )
+    customers_data = [
+        {'id': c.id, 'full_name': c.full_name or '', 'phone': c.phone or '', 'email': c.email or ''}
+        for c in customers_qs
+    ]
+
+    agents_qs = (
+        User.objects.filter(role='COLLECTION_AGENT')
+        .filter(
+            Q(full_name__icontains=q_text)
+            | Q(phone__icontains=q_text)
+            | Q(email__icontains=q_text)
+        )
+        .only('id', 'full_name', 'phone', 'email')
+        .order_by('-date_joined')[:6]
+    )
+    agents_data = [
+        {'id': a.id, 'full_name': a.full_name or '', 'phone': a.phone or '', 'email': a.email or ''}
+        for a in agents_qs
+    ]
+
+    models_qs = (
+        PhoneModel.objects.select_related('brand')
+        .filter(Q(name__icontains=q_text) | Q(brand__name__icontains=q_text))
+        .only('id', 'name', 'release_year', 'brand__name')
+        .order_by('-release_year', 'name')[:6]
+    )
+    models_data = [
+        {
+            'id': m.id,
+            'name': m.name,
+            'brand_name': getattr(m.brand, 'name', '') if m.brand_id else '',
+            'release_year': m.release_year,
+        }
+        for m in models_qs
+    ]
+
+    return Response({
+        'sales': sales_data,
+        'customers': customers_data,
+        'agents': agents_data,
+        'models': models_data,
+    })
+
 
 

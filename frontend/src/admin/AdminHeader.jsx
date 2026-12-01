@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { 
-  Menu, Smartphone, Search, Bell, Crown, LogOut, ChevronDown, 
-  X, CheckCircle2, AlertTriangle, Truck, UserCheck, ArrowRight, KeyRound
+  Menu, Smartphone, Search, Crown, LogOut, ChevronDown, 
+  X, ArrowRight, KeyRound, Loader2
 } from 'lucide-react';
 import { api } from '../services/api';
 
@@ -18,43 +18,23 @@ export default function AdminHeader({
 }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const [remoteResults, setRemoteResults] = useState(null);
+  const [searchingRemote, setSearchingRemote] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
 
-  useEffect(() => {
-    const checkStatus = async () => {
-      try {
-        const res = await api.getNotifications(currentUser?.phone || '');
-        const enabled = res?.notifications_enabled !== false;
-        setNotificationsEnabled(enabled);
-        if (!enabled) setNotificationsOpen(false);
-      } catch (_) {}
-    };
-    const handleToggleEvent = (e) => {
-      const enabled = e?.detail?.enabled !== false;
-      setNotificationsEnabled(enabled);
-      if (!enabled) setNotificationsOpen(false);
-    };
-    checkStatus();
-    window.addEventListener('zuno:notifications-toggled', handleToggleEvent);
-    const interval = setInterval(checkStatus, 30000);
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener('zuno:notifications-toggled', handleToggleEvent);
-    };
-  }, [currentUser]);
-
   const searchRef = useRef(null);
-  const notifRef = useRef(null);
+  const searchBoxRef = useRef(null);
   const profileRef = useRef(null);
 
-  // Keyboard shortcut Ctrl+K / Cmd+K
+  // Keyboard shortcut Ctrl+K / Cmd+K and Escape to close
   useEffect(() => {
     const handleKeyDown = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         searchRef.current?.focus();
+        setSearchOpen(true);
+      } else if (e.key === 'Escape') {
+        setSearchOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -64,8 +44,8 @@ export default function AdminHeader({
   // Click outside listener for dropdowns
   useEffect(() => {
     const handleClickOutside = (e) => {
-      if (notifRef.current && !notifRef.current.contains(e.target)) {
-        setNotificationsOpen(false);
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target)) {
+        setSearchOpen(false);
       }
       if (profileRef.current && !profileRef.current.contains(e.target)) {
         setProfileOpen(false);
@@ -75,30 +55,80 @@ export default function AdminHeader({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Filtered search results across Sales, Customers & Models
   const cleanQ = searchQuery.trim().toLowerCase();
-  const matchedSales = cleanQ ? sales.filter(s => 
-    s.sale_code?.toLowerCase().includes(cleanQ) || 
-    s.phone_model_name?.toLowerCase().includes(cleanQ) ||
-    s.customer_name?.toLowerCase().includes(cleanQ) ||
-    s.customer_phone?.toLowerCase().includes(cleanQ)
-  ).slice(0, 4) : [];
 
-  const matchedCustomers = cleanQ ? customers.filter(c =>
-    c.full_name?.toLowerCase().includes(cleanQ) ||
-    c.phone?.toLowerCase().includes(cleanQ) ||
-    c.email?.toLowerCase().includes(cleanQ)
-  ).slice(0, 4) : [];
+  // Debounced global backend search across Orders, Customers, Agents, and Models
+  useEffect(() => {
+    if (!cleanQ || cleanQ.length < 2) {
+      setRemoteResults(null);
+      setSearchingRemote(false);
+      return;
+    }
+    let cancelled = false;
+    setSearchingRemote(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await api.adminSearch(searchQuery.trim());
+        if (!cancelled && res && typeof res === 'object') {
+          setRemoteResults(res);
+        }
+      } catch (_) {
+        if (!cancelled) setRemoteResults(null);
+      } finally {
+        if (!cancelled) setSearchingRemote(false);
+      }
+    }, 180);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [cleanQ, searchQuery]);
 
-  const matchedModels = cleanQ ? models.filter(m =>
-    m.name?.toLowerCase().includes(cleanQ) ||
-    m.brand_name?.toLowerCase().includes(cleanQ)
-  ).slice(0, 4) : [];
+  // Safe local instant matches merged with live global DB results
+  const { matchedSales, matchedCustomers, matchedAgents, matchedModels } = useMemo(() => {
+    if (!cleanQ) {
+      return { matchedSales: [], matchedCustomers: [], matchedAgents: [], matchedModels: [] };
+    }
+    const safeStr = (v) => (v == null ? '' : String(v)).toLowerCase();
 
-  const hasResults = matchedSales.length > 0 || matchedCustomers.length > 0 || matchedModels.length > 0;
+    const localSales = (Array.isArray(sales) ? sales : []).filter((s) =>
+      safeStr(s?.sale_code).includes(cleanQ) ||
+      safeStr(s?.phone_model_name).includes(cleanQ) ||
+      safeStr(s?.customer_name).includes(cleanQ) ||
+      safeStr(s?.customer_phone).includes(cleanQ) ||
+      safeStr(s?.imei_number).includes(cleanQ)
+    ).slice(0, 5);
 
-  // Recent system notifications
-  const recentOrders = sales.slice(0, 4);
+    const localCustomers = (Array.isArray(customers) ? customers : []).filter((c) =>
+      safeStr(c?.full_name).includes(cleanQ) ||
+      safeStr(c?.phone).includes(cleanQ) ||
+      safeStr(c?.email).includes(cleanQ)
+    ).slice(0, 5);
+
+    const localModels = (Array.isArray(models) ? models : []).filter((m) =>
+      safeStr(m?.name).includes(cleanQ) ||
+      safeStr(m?.brand_name).includes(cleanQ)
+    ).slice(0, 5);
+
+    const mergeById = (remoteList, localList) => {
+      const r = Array.isArray(remoteList) ? remoteList : [];
+      if (r.length > 0) return r.slice(0, 5);
+      return localList;
+    };
+
+    return {
+      matchedSales: mergeById(remoteResults?.sales, localSales),
+      matchedCustomers: mergeById(remoteResults?.customers, localCustomers),
+      matchedAgents: Array.isArray(remoteResults?.agents) ? remoteResults.agents.slice(0, 5) : [],
+      matchedModels: mergeById(remoteResults?.models, localModels),
+    };
+  }, [cleanQ, sales, customers, models, remoteResults]);
+
+  const hasResults =
+    matchedSales.length > 0 ||
+    matchedCustomers.length > 0 ||
+    matchedAgents.length > 0 ||
+    matchedModels.length > 0;
 
   return (
     <header className="h-16 bg-white/90 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-20 shadow-xs">
@@ -136,7 +166,7 @@ export default function AdminHeader({
       </div>
 
       {/* Center: Omnisearch Ctrl+K */}
-      <div className="flex-1 max-w-md relative">
+      <div ref={searchBoxRef} className="flex-1 max-w-md relative">
         <div className="relative">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
@@ -152,6 +182,7 @@ export default function AdminHeader({
             className="w-full pl-9 pr-14 py-2 bg-slate-100/90 hover:bg-slate-100 focus:bg-white text-xs font-medium text-slate-900 rounded-xl border border-transparent focus:border-[#65A30D] focus:ring-2 focus:ring-[#65A30D]/15 outline-none transition"
           />
           <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
+            {searchingRemote && <Loader2 className="w-3.5 h-3.5 text-[#65A30D] animate-spin" />}
             {searchQuery ? (
               <button
                 type="button"
@@ -190,8 +221,8 @@ export default function AdminHeader({
                         className="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-50 flex items-center justify-between text-xs transition"
                       >
                         <div>
-                          <p className="font-extrabold text-slate-900">{s.phone_model_name} <span className="font-mono text-emerald-700">({s.sale_code})</span></p>
-                          <p className="text-[11px] text-slate-500">{s.customer_name} · ₹{Number(s.final_price || s.estimated_price).toLocaleString('en-IN')}</p>
+                          <p className="font-extrabold text-slate-900">{s.phone_model_name || 'Device'} <span className="font-mono text-emerald-700">({s.sale_code})</span></p>
+                          <p className="text-[11px] text-slate-500">{s.customer_name || 'Customer'} · ₹{Number(s.final_price || s.estimated_price || 0).toLocaleString('en-IN')}</p>
                         </div>
                         <span className="text-[10px] px-2 py-0.5 rounded-full font-bold uppercase bg-slate-100 text-slate-700">
                           {s.status}
@@ -217,6 +248,29 @@ export default function AdminHeader({
                         <div>
                           <p className="font-extrabold text-slate-900">{c.full_name || 'Customer'}</p>
                           <p className="text-[11px] text-slate-500">{c.phone || c.email}</p>
+                        </div>
+                        <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {matchedAgents.length > 0 && (
+                  <div>
+                    <p className="px-3 py-1 text-[10px] font-black uppercase text-slate-400">Field Agents</p>
+                    {matchedAgents.map(a => (
+                      <button
+                        key={a.id}
+                        type="button"
+                        onClick={() => {
+                          onQuickSearchSelect && onQuickSearchSelect('agents', a);
+                          setSearchOpen(false);
+                        }}
+                        className="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-50 flex items-center justify-between text-xs transition"
+                      >
+                        <div>
+                          <p className="font-extrabold text-slate-900">{a.full_name || 'Agent'}</p>
+                          <p className="text-[11px] text-slate-500">{a.phone || a.email}</p>
                         </div>
                         <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
                       </button>
@@ -253,52 +307,8 @@ export default function AdminHeader({
         )}
       </div>
 
-      {/* Right: Notifications & Profile Pill */}
+      {/* Right: Profile Pill */}
       <div className="flex items-center gap-3 shrink-0">
-        
-        {/* Notification Bell (hidden when disabled in Developer Option) */}
-        {notificationsEnabled && (
-          <div ref={notifRef} className="relative">
-            <button
-              type="button"
-              onClick={() => setNotificationsOpen(!notificationsOpen)}
-              className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition relative"
-              title="System Notifications"
-            >
-              <Bell className="w-4 h-4" />
-              <span className="w-2 h-2 rounded-full bg-[#65A30D] absolute top-2 right-2 ring-2 ring-white" />
-            </button>
-
-            {notificationsOpen && (
-              <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden z-50 animate-zoom-in">
-                <div className="p-3 border-b border-slate-150 flex items-center justify-between bg-slate-50">
-                  <span className="font-extrabold text-xs text-slate-900">System Activity</span>
-                  <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
-                    Live
-                  </span>
-                </div>
-                <div className="p-2 space-y-1 max-h-72 overflow-y-auto">
-                  {recentOrders.length > 0 ? (
-                    recentOrders.map((ord) => (
-                      <div key={ord.id} className="p-2 rounded-xl hover:bg-slate-50 text-xs flex items-start gap-2.5 transition">
-                        <div className="w-7 h-7 rounded-lg bg-emerald-50 text-[#65A30D] flex items-center justify-center shrink-0 mt-0.5">
-                          <Truck className="w-3.5 h-3.5" />
-                        </div>
-                        <div className="flex-1 truncate">
-                          <p className="font-bold text-slate-900 truncate">{ord.phone_model_name}</p>
-                          <p className="text-[10px] text-slate-500">Order #{ord.sale_code} · {ord.status}</p>
-                        </div>
-                        <span className="text-[9px] font-mono text-slate-400">Recently</span>
-                      </div>
-                    ))
-                  ) : (
-                    <p className="p-4 text-center text-xs text-slate-400">No new alerts.</p>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
 
         {/* Super Admin Profile Pill */}
         <div ref={profileRef} className="relative">

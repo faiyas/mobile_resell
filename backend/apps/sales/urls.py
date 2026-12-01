@@ -18,9 +18,11 @@ from .views import (
     notification_clear_all_view,
     notification_ack_view,
     fcm_token_view,
+    admin_global_search_view,
 )
 
 urlpatterns = [
+    path('admin-search/', admin_global_search_view, name='sales-admin-search'),
     path('fcm-token/', fcm_token_view, name='sales-fcm-token'),
     path('notifications/', notifications_list_view, name='sales-notifications-list'),
     path('notifications/ack/', notification_ack_view, name='sales-notifications-ack'),

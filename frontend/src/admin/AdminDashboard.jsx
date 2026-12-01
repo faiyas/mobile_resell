@@ -642,6 +642,8 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
             } else if (type === 'customers') {
               setActiveTab('customers');
               setCustomerSearch(item.phone || item.full_name || '');
+            } else if (type === 'agents') {
+              setActiveTab('agents');
             } else if (type === 'models') {
               setActiveTab('models');
             }

@@ -410,6 +410,7 @@ export const api = {
   
   // Health & Keep-Alive Ping
   pingHealth: () => request('/health/').catch(() => null),
+  adminSearch: (q) => request(`/sales/admin-search/?q=${encodeURIComponent(q)}`),
 };
 
 export default api;
