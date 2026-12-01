@@ -82,7 +82,7 @@ export default function ReceiptModal({ receiptData, onClose }) {
           <div className="flex flex-col sm:flex-row justify-between sm:items-start gap-3 border-b border-slate-200 pb-4 sm:pb-5">
             <div>
               <div className="flex items-center gap-2">
-                <img src="/zuno_logo.png" alt="ZUNO BuyBack" className="h-7 sm:h-8 object-contain" onError={(e) => { e.currentTarget.src = '/dolly_logo.png'; }} />
+                <img src="/zuno_logo.png" alt="ZUNO BuyBack" className="h-9 sm:h-10 rounded-xl object-contain" />
                 <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded">VERIFIED BUYBACK</span>
               </div>
               <p className="text-[11px] sm:text-xs text-slate-600 font-semibold mt-1">ZUNO BuyBack Services</p>

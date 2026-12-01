@@ -213,8 +213,8 @@ def render_invoice_html(ctx):
     .top-navy-bar {{ background: #0E3255; color: #ffffff; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #000; }}
     .top-navy-bar h1 {{ font-size: 18px; font-weight: 900; letter-spacing: 1px; margin: 0; }}
     .top-meta {{ text-align: right; font-size: 11px; font-weight: 800; line-height: 1.4; }}
-    .logo-section {{ padding: 18px 15px 12px 15px; text-align: center; border-bottom: 2px solid #000; }}
-    .brand-logo-img {{ max-height: 52px; width: auto; object-fit: contain; margin-bottom: 4px; }}
+    .logo-section {{ padding: 14px 15px; text-align: center; border-bottom: 2px solid #000; }}
+    .brand-logo-img {{ max-height: 88px; width: auto; object-fit: contain; border-radius: 18px; display: inline-block; }}
     .brand-logo-text {{ font-size: 32px; font-weight: 900; letter-spacing: 2px; color: #111315; display: flex; align-items: center; justify-content: center; gap: 4px; }}
     .brand-logo-badge {{ background: #65A30D; color: #ffffff; padding: 2px 8px; border-radius: 6px; font-size: 26px; }}
     .info-grid {{ display: grid; grid-template-columns: 1fr 1fr; border-bottom: 2px solid #000; background: #f0f7ff; }}
@@ -261,15 +261,9 @@ def render_invoice_html(ctx):
       </div>
     </div>
 
-    <!-- Center Logo & Contacts -->
+    <!-- Center Logo -->
     <div class="logo-section">
       {f'<img src="data:image/png;base64,{logo_b64}" class="brand-logo-img" alt="ZUNO BuyBack" />' if logo_b64 else '<div class="brand-logo-text"><span>ZUNO</span><span class="brand-logo-badge">BuyBack</span></div>'}
-      <div style="font-size: 13px; font-weight: 900; color: #111315; margin-top: 6px;">
-        MOBILE: {ctx['helpline']}
-      </div>
-      {gst_header_html}
-    </div>
-      </div>
       {gst_header_html}
     </div>
 
@@ -598,16 +592,16 @@ def _draw_invoice(c, ctx):
     put(x1 - 16, y - 40, f'DATE : {ctx["invoice_date"]}', BOLD, 10.5, WHITE, 'r')
     y -= h
 
-    # ================= 2. BRAND BLOCK (BIGGER LOGO) =================
-    h = 135 if ctx['has_gst'] else 120
+    # ================= 2. BRAND BLOCK (BIGGER CURVED LOGO) =================
+    h = 128 if ctx['has_gst'] else 112
     box(x0, y - h, w, h, WHITE, lw=1.5)
     logo_path = os.path.join(os.path.dirname(__file__), 'zuno_logo.png')
     logo_drawn = False
-    logo_size = 76
+    logo_size = 92
     if hasattr(c, 'drawImage') and os.path.exists(logo_path):
         try:
             logo_x = x0 + (w - logo_size) / 2.0
-            logo_y = y - 84
+            logo_y = y - (98 if ctx['has_gst'] else 102)
             c.drawImage(logo_path, logo_x, logo_y, width=logo_size, height=logo_size, mask='auto', preserveAspectRatio=True)
             logo_drawn = True
         except Exception:
@@ -620,14 +614,13 @@ def _draw_invoice(c, ctx):
         badge_w = badge_txt_w + 22
         gap = 8
         start = x0 + (w - (zuno_w + gap + badge_w)) / 2.0
-        base = y - 50
+        base = y - 62
         put(start, base, 'ZUNO', BOLD, name_font, INK)
         box(start + zuno_w + gap, base - 9, badge_w, 38, LIME, stroke_rgb=LIME, lw=0.5)
         put(start + zuno_w + gap + badge_w / 2.0, base, 'BuyBack', BOLD, badge_font, WHITE, 'c')
 
-    put(x0 + w / 2.0, y - 102, f'MOBILE: {ctx["helpline"]}', BOLD, 11.5, INK, 'c')
     if ctx['has_gst']:
-        put(x0 + w / 2.0, y - 120, f'GSTIN: {ctx["gst_number"]}', BOLD, 11, SLATE, 'c')
+        put(x0 + w / 2.0, y - 116, f'GSTIN: {ctx["gst_number"]}', BOLD, 11, SLATE, 'c')
     y -= h
 
     # ================= 3. BILL TO / PAYMENT =================
