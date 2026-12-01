@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { 
   Menu, Smartphone, Search, Crown, LogOut, ChevronDown, 
-  X, ArrowRight, KeyRound, Loader2
+  X, ArrowRight, KeyRound, Loader2, UserCheck
 } from 'lucide-react';
 import { api } from '../services/api';
 
