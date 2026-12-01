@@ -16,11 +16,15 @@ class _AdminNotificationsViewState extends State<AdminNotificationsView> {
   final _titleCtrl = TextEditingController();
   final _messageCtrl = TextEditingController();
   final _routeCtrl = TextEditingController();
+  final _searchCtrl = TextEditingController();
 
   String _audience = 'ALL';
   String _category = 'SYSTEM';
+  String _filterAudience = 'ALL_FILTER';
+  String _filterCategory = 'ALL';
   bool _sending = false;
   bool _loadingHistory = true;
+  int? _deletingId;
   List<Map<String, dynamic>> _history = [];
 
   @override
@@ -34,13 +38,18 @@ class _AdminNotificationsViewState extends State<AdminNotificationsView> {
     _titleCtrl.dispose();
     _messageCtrl.dispose();
     _routeCtrl.dispose();
+    _searchCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _loadHistory() async {
     setState(() => _loadingHistory = true);
     try {
-      final res = await _api.getNotifications();
+      final res = await _api.getNotifications(
+        search: _searchCtrl.text,
+        category: _filterCategory,
+        targetAudience: _filterAudience,
+      );
       final results = res['results'];
       if (mounted) {
         setState(() {
@@ -52,6 +61,60 @@ class _AdminNotificationsViewState extends State<AdminNotificationsView> {
       }
     } catch (_) {
       if (mounted) setState(() => _loadingHistory = false);
+    }
+  }
+
+  Future<void> _deleteNotification(int id) async {
+    setState(() => _deletingId = id);
+    try {
+      await _api.dismissNotification(id);
+      if (mounted) {
+        setState(() {
+          _history.removeWhere((item) => item['id'] == id);
+          _deletingId = null;
+        });
+        AppToast.show(context, 'Notification deleted for all users', backgroundColor: AppTheme.darkGreen);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _deletingId = null);
+        AppToast.show(context, 'Failed to delete: $e', backgroundColor: Colors.red);
+      }
+    }
+  }
+
+  Future<void> _clearAllNotifications() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Clear All Notifications?'),
+        content: const Text('This will delete all visible notifications globally for all users.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete All'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+    setState(() => _loadingHistory = true);
+    try {
+      await _api.clearAllNotifications();
+      if (mounted) {
+        setState(() {
+          _history = [];
+          _loadingHistory = false;
+        });
+        AppToast.show(context, 'All notifications cleared globally', backgroundColor: AppTheme.darkGreen);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _loadingHistory = false);
+        AppToast.show(context, 'Failed to clear: $e', backgroundColor: Colors.red);
+      }
     }
   }
 
@@ -205,9 +268,94 @@ class _AdminNotificationsViewState extends State<AdminNotificationsView> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             const Text('Recent Dispatches', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: AppTheme.textPrimary)),
-            IconButton(onPressed: _loadHistory, icon: const Icon(Icons.refresh_rounded, size: 20, color: AppTheme.primaryGreen)),
+            Row(
+              children: [
+                if (_history.isNotEmpty)
+                  TextButton.icon(
+                    onPressed: _loadingHistory ? null : _clearAllNotifications,
+                    icon: const Icon(Icons.delete_sweep_rounded, size: 18, color: Colors.red),
+                    label: const Text('Clear All', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.red)),
+                  ),
+                IconButton(onPressed: _loadHistory, icon: const Icon(Icons.refresh_rounded, size: 20, color: AppTheme.primaryGreen)),
+              ],
+            ),
           ],
         ),
+        const SizedBox(height: 6),
+        TextField(
+          controller: _searchCtrl,
+          onSubmitted: (_) => _loadHistory(),
+          decoration: InputDecoration(
+            hintText: 'Search sent notifications...',
+            prefixIcon: const Icon(Icons.search_rounded, size: 18),
+            suffixIcon: _searchCtrl.text.isNotEmpty
+                ? IconButton(
+                    icon: const Icon(Icons.clear_rounded, size: 16),
+                    onPressed: () {
+                      _searchCtrl.clear();
+                      _loadHistory();
+                    },
+                  )
+                : null,
+            isDense: true,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: DropdownButtonFormField<String>(
+                value: _filterAudience,
+                isDense: true,
+                decoration: InputDecoration(
+                  labelText: 'Audience',
+                  isDense: true,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                items: const [
+                  DropdownMenuItem(value: 'ALL_FILTER', child: Text('All Audiences', style: TextStyle(fontSize: 12))),
+                  DropdownMenuItem(value: 'ALL', child: Text('All Users', style: TextStyle(fontSize: 12))),
+                  DropdownMenuItem(value: 'CUSTOMERS', child: Text('Customers', style: TextStyle(fontSize: 12))),
+                  DropdownMenuItem(value: 'AGENTS', child: Text('Agents', style: TextStyle(fontSize: 12))),
+                  DropdownMenuItem(value: 'ADMINS', child: Text('Admins', style: TextStyle(fontSize: 12))),
+                  DropdownMenuItem(value: 'ORDER', child: Text('Orders', style: TextStyle(fontSize: 12))),
+                ],
+                onChanged: (val) {
+                  if (val != null) {
+                    setState(() => _filterAudience = val);
+                    _loadHistory();
+                  }
+                },
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: DropdownButtonFormField<String>(
+                value: _filterCategory,
+                isDense: true,
+                decoration: InputDecoration(
+                  labelText: 'Category',
+                  isDense: true,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                items: const [
+                  DropdownMenuItem(value: 'ALL', child: Text('All Categories', style: TextStyle(fontSize: 12))),
+                  DropdownMenuItem(value: 'SYSTEM', child: Text('System', style: TextStyle(fontSize: 12))),
+                  DropdownMenuItem(value: 'ORDERS', child: Text('Orders', style: TextStyle(fontSize: 12))),
+                  DropdownMenuItem(value: 'PAYOUTS', child: Text('Payouts', style: TextStyle(fontSize: 12))),
+                ],
+                onChanged: (val) {
+                  if (val != null) {
+                    setState(() => _filterCategory = val);
+                    _loadHistory();
+                  }
+                },
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
         if (_loadingHistory)
           const Padding(
             padding: EdgeInsets.all(24),
@@ -216,10 +364,11 @@ class _AdminNotificationsViewState extends State<AdminNotificationsView> {
         else if (_history.isEmpty)
           const Padding(
             padding: EdgeInsets.all(24),
-            child: Center(child: Text('No notifications dispatched yet.', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12))),
+            child: Center(child: Text('No notifications found.', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12))),
           )
         else
           ..._history.take(25).map((n) {
+            final notifId = int.tryParse(n['id']?.toString() ?? '');
             return Container(
               margin: const EdgeInsets.only(bottom: 8),
               child: GlassContainer(
@@ -248,6 +397,16 @@ class _AdminNotificationsViewState extends State<AdminNotificationsView> {
                             style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: AppTheme.darkGreen),
                           ),
                         ),
+                        if (notifId != null)
+                          IconButton(
+                            padding: const EdgeInsets.only(left: 6),
+                            constraints: const BoxConstraints(),
+                            icon: _deletingId == notifId
+                                ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                                : const Icon(Icons.delete_outline_rounded, size: 18, color: Colors.red),
+                            tooltip: 'Delete for all users',
+                            onPressed: _deletingId == notifId ? null : () => _deleteNotification(notifId),
+                          ),
                       ],
                     ),
                     const SizedBox(height: 4),

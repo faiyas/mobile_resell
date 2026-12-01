@@ -324,10 +324,11 @@ def send_test_otp_email(target_email, otp_code: str = None, subject: str = None,
     """
 
     last_err = None
-    for attempt in range(2):
+    ports_to_try = [None, 465]
+    for fallback_port in ports_to_try:
         conn = None
         try:
-            conn, sender_email = build_smtp_connection()
+            conn, sender_email = build_smtp_connection(force_port=fallback_port, timeout=8)
             msg = EmailMultiAlternatives(
                 subject=sub,
                 body=text_content,
@@ -352,8 +353,6 @@ def send_test_otp_email(target_email, otp_code: str = None, subject: str = None,
                     conn.close()
                 except Exception:
                     pass
-            if attempt == 0:
-                continue
     raise last_err
 
 
@@ -393,18 +392,21 @@ def get_decrypted_smtp_credentials() -> dict:
     }
 
 
-def build_smtp_connection():
+def build_smtp_connection(force_port=None, timeout=10):
     creds = get_decrypted_smtp_credentials()
     if not creds['sender_email'] or not creds['app_password']:
         raise ValueError('SMTP Sender Email and App Password are not configured in Developer Option.')
+    port = int(force_port) if force_port else int(creds['smtp_port'])
+    use_ssl = (port == 465)
+    use_tls = not use_ssl
     conn = get_connection(
         backend='django.core.mail.backends.smtp.EmailBackend',
         host=creds['smtp_host'],
-        port=creds['smtp_port'],
+        port=port,
         username=creds['sender_email'],
         password=creds['app_password'],
-        use_tls=creds['use_tls'],
-        use_ssl=creds['use_ssl'],
-        timeout=20,
+        use_tls=use_tls,
+        use_ssl=use_ssl,
+        timeout=timeout,
     )
     return conn, creds['sender_email']

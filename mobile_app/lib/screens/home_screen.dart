@@ -1905,10 +1905,13 @@ class _HomeScreenState extends State<HomeScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
-                    onPressed: () => setState(() {
-                      _adminViewMode = 'ADMIN';
-                      _currentIndex = 0;
-                    }),
+                    onPressed: () {
+                      _api.activeRoleView = 'ADMIN';
+                      setState(() {
+                        _adminViewMode = 'ADMIN';
+                        _currentIndex = 0;
+                      });
+                    },
                     child: const Text('Open Desk', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                   ),
                 ],
@@ -1949,6 +1952,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             padding: EdgeInsets.only(right: entry.$1 == 'CUSTOMER' ? 0 : 8),
                             child: InkWell(
                               onTap: () {
+                                _api.activeRoleView = entry.$1;
                                 setState(() {
                                   _adminViewMode = entry.$1;
                                   _currentIndex = 0;

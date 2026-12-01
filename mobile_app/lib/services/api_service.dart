@@ -58,6 +58,7 @@ class ApiService {
 
   String? _token;
   UserModel? _currentUser;
+  String activeRoleView = 'ADMIN'; // 'ADMIN' | 'AGENT' | 'CUSTOMER' (for Admin role-switcher isolation)
 
   // In-Memory Fast Cache for smooth screen transitions
   List<CMSSectionModel>? _cachedCMSSections;
@@ -129,6 +130,7 @@ class ApiService {
   Future<void> saveAuth(String token, UserModel user) async {
     _token = token;
     _currentUser = user;
+    activeRoleView = 'ADMIN';
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('auth_token', token);
     await prefs.setString('current_user', jsonEncode(user.toJson()));
@@ -140,6 +142,7 @@ class ApiService {
     await AppNotificationService().clearFcmTokenOnLogout();
     _token = null;
     _currentUser = null;
+    activeRoleView = 'ADMIN';
     _cachedCMSSections = null;
     _cachedCategories = null;
     _cachedBrands.clear();
@@ -209,7 +212,7 @@ class ApiService {
           'purpose': 'AUTH',
           if (forceChannel != null) 'force_channel': forceChannel,
         }),
-      ).timeout(const Duration(seconds: 12));
+      ).timeout(const Duration(seconds: 25));
       final decoded = jsonDecode(res.body);
       if (res.statusCode == 200) {
         return Map<String, dynamic>.from(decoded);
@@ -232,7 +235,7 @@ class ApiService {
           'otp': otp.trim(),
           if (fullName != null && fullName.trim().isNotEmpty) 'full_name': fullName.trim(),
         }),
-      ).timeout(const Duration(seconds: 12));
+      ).timeout(const Duration(seconds: 25));
       final decoded = jsonDecode(res.body);
       if (res.statusCode == 200) {
         final data = Map<String, dynamic>.from(decoded);
@@ -255,7 +258,7 @@ class ApiService {
         url,
         headers: _headers,
         body: jsonEncode({'email': email.trim(), 'password': password}),
-      ).timeout(const Duration(seconds: 12));
+      ).timeout(const Duration(seconds: 25));
     } catch (e) {
       serverUnavailableNotifier.value = 'auth_${DateTime.now().millisecondsSinceEpoch}';
       return {'success': false, 'message': 'Server temporarily unavailable. Please contact admin.'};
@@ -297,7 +300,7 @@ class ApiService {
         url,
         headers: _headers,
         body: jsonEncode(payload),
-      ).timeout(const Duration(seconds: 12));
+      ).timeout(const Duration(seconds: 25));
     } catch (e) {
       serverUnavailableNotifier.value = 'auth_${DateTime.now().millisecondsSinceEpoch}';
       return {'success': false, 'message': 'Server temporarily unavailable. Please contact admin.'};
@@ -362,6 +365,9 @@ class ApiService {
     if (search.trim().isNotEmpty) queryParams['search'] = search.trim();
     if (page != null) queryParams['page'] = '$page';
     if (pageSize != null) queryParams['page_size'] = '$pageSize';
+    if (_currentUser?.isAdmin == true && activeRoleView != 'ADMIN') {
+      queryParams['view_as'] = activeRoleView.toLowerCase();
+    }
     final url = Uri.parse('${ApiConfig.baseUrl}/auth/customers/').replace(
       queryParameters: queryParams.isNotEmpty ? queryParams : null,
     );
@@ -748,6 +754,9 @@ class ApiService {
     if (seriesId != null) queryParams['series'] = '$seriesId';
     if (page != null) queryParams['page'] = '$page';
     if (pageSize != null) queryParams['page_size'] = '$pageSize';
+    if (_currentUser?.isAdmin == true && activeRoleView != 'ADMIN') {
+      queryParams['view_as'] = activeRoleView.toLowerCase();
+    }
     if (search != null && search.isNotEmpty) queryParams['search'] = search;
     if (all) queryParams['all'] = 'true';
 
@@ -832,6 +841,9 @@ class ApiService {
     final queryParams = <String, String>{'model': '$modelId'};
     if (page != null) queryParams['page'] = '$page';
     if (pageSize != null) queryParams['page_size'] = '$pageSize';
+    if (_currentUser?.isAdmin == true && activeRoleView != 'ADMIN') {
+      queryParams['view_as'] = activeRoleView.toLowerCase();
+    }
     final url = Uri.parse('${ApiConfig.baseUrl}/catalog/variants/').replace(
       queryParameters: queryParams,
     );
@@ -1018,6 +1030,9 @@ class ApiService {
     if (search != null && search.isNotEmpty) queryParams['search'] = search;
     if (page != null) queryParams['page'] = '$page';
     if (pageSize != null) queryParams['page_size'] = '$pageSize';
+    if (_currentUser?.isAdmin == true && activeRoleView != 'ADMIN') {
+      queryParams['view_as'] = activeRoleView.toLowerCase();
+    }
 
     final uri = Uri.parse('${ApiConfig.baseUrl}/sales/').replace(
       queryParameters: queryParams.isNotEmpty ? queryParams : null,
@@ -1729,12 +1744,23 @@ class ApiService {
   }
 
   // ================= NOTIFICATIONS ENGINE =================
-  Future<Map<String, dynamic>> getNotifications({String? phone}) async {
+  Future<Map<String, dynamic>> getNotifications({
+    String? phone,
+    String? search,
+    String? category,
+    String? targetAudience,
+  }) async {
     try {
       final p = phone ?? _currentUser?.phone ?? '';
-      final query = p.isNotEmpty ? '?phone=${Uri.encodeComponent(p)}' : '';
-      final url = Uri.parse('${ApiConfig.baseUrl}/sales/notifications/$query');
-      final res = await http.get(url, headers: _headers).timeout(const Duration(seconds: 8));
+      final params = <String, String>{};
+      if (p.isNotEmpty) params['phone'] = p;
+      if (search != null && search.trim().isNotEmpty) params['search'] = search.trim();
+      if (category != null && category != 'ALL') params['category'] = category;
+      if (targetAudience != null && targetAudience != 'ALL_FILTER') params['target_audience'] = targetAudience;
+      final uri = Uri.parse('${ApiConfig.baseUrl}/sales/notifications/').replace(
+        queryParameters: params.isNotEmpty ? params : null,
+      );
+      final res = await http.get(uri, headers: _headers).timeout(const Duration(seconds: 8));
       if (res.statusCode == 200) {
         return jsonDecode(res.body);
       }

@@ -66,7 +66,20 @@ def sales_list_create_view(request):
                 return Response({'detail': 'Valid 10-digit phone number required'}, status=status.HTTP_400_BAD_REQUEST)
             queryset = queryset.filter(sale_code=sale_code, customer_phone__endswith=clean_phone)
         elif getattr(user, 'is_admin_role', False):
-            pass # Super Admin sees all orders across the business
+            view_as = (request.GET.get('view_as') or '').strip().lower()
+            if view_as == 'customer':
+                q = queryset.filter(customer=user)
+                if user.phone:
+                    q = q | queryset.filter(customer_phone=user.phone)
+                if user.email and '@zuno.internal' not in user.email.lower():
+                    q = q | queryset.filter(customer_email__iexact=user.email)
+                queryset = q.distinct()
+            elif view_as == 'agent':
+                if request.GET.get('pool', 'false').lower() == 'true':
+                    queryset = queryset.filter(assigned_agent__isnull=True, status__in=['SUBMITTED', 'PICKUP_SCHEDULED'])
+                else:
+                    queryset = queryset.filter(assigned_agent=user)
+            # else: full Admin overview
         elif getattr(user, 'is_agent_role', False):
             # Collection agent view: default is their own assigned queue & history.
             # If agent specifically queries unassigned pool: ?pool=true
@@ -325,6 +338,8 @@ def accept_final_offer_view(request, pk):
     sale = _get_sale_instance(pk)
     if not sale:
         return Response({'detail': f'Sale order not found for identifier: {pk}'}, status=status.HTTP_404_NOT_FOUND)
+    if not _verify_sale_actor(request, sale, allow_staff=False):
+        return Response({'detail': 'Only the order customer can accept this offer.'}, status=status.HTTP_403_FORBIDDEN)
 
     if sale.status != 'FINAL_OFFER_SENT':
         return Response({'detail': f'Cannot accept offer in state: {sale.status}'}, status=status.HTTP_400_BAD_REQUEST)
@@ -495,13 +510,14 @@ def mark_device_collected_view(request, pk):
             'sale': PhoneSaleDetailSerializer(sale).data
         })
 
-def _verify_sale_actor(request, sale):
-    """Ensure only an Admin/Agent, the authenticated order owner, or a caller with matching phone can mutate an order."""
+def _verify_sale_actor(request, sale, allow_staff=True):
+    """Ensure only an Admin/Agent (when allowed), the order owner, or a caller with matching phone can mutate an order."""
     user = request.user
     if user and user.is_authenticated:
-        role = str(getattr(user, 'role', '') or '').upper()
-        if role in ['ADMIN', 'SUPER_ADMIN', 'COLLECTION_AGENT', 'AGENT', 'FIELD_AGENT'] or getattr(user, 'is_staff', False):
-            return True
+        if allow_staff:
+            role = str(getattr(user, 'role', '') or '').upper()
+            if role in ['ADMIN', 'SUPER_ADMIN', 'COLLECTION_AGENT', 'AGENT', 'FIELD_AGENT'] or getattr(user, 'is_staff', False):
+                return True
         if sale.customer_id == user.id:
             return True
         if user.phone and sale.customer_phone and user.phone.strip() == sale.customer_phone.strip():
@@ -521,8 +537,8 @@ def reject_final_offer_view(request, pk):
     sale = _get_sale_instance(pk)
     if not sale:
         return Response({'detail': f'Sale order not found for identifier: {pk}'}, status=status.HTTP_404_NOT_FOUND)
-    if not _verify_sale_actor(request, sale):
-        return Response({'detail': 'Authentication or matching phone required.'}, status=status.HTTP_403_FORBIDDEN)
+    if not _verify_sale_actor(request, sale, allow_staff=False):
+        return Response({'detail': 'Only the order customer can reject this offer.'}, status=status.HTTP_403_FORBIDDEN)
 
     sale.status = 'CUSTOMER_REJECTED'
     sale.save()
@@ -785,15 +801,14 @@ def create_system_notification(title, message, category='ORDERS', recipient=None
             target_audience=target_audience,
             related_order=related_order,
             action_type=action_type,
-            is_dismissed=False,
         )
         if related_order is not None:
             existing = dedup_qs.order_by('-created_at').first()
             if existing:
                 return existing
         else:
-            cutoff = timezone.now() - timedelta(minutes=5)
-            existing = dedup_qs.filter(created_at__gte=cutoff).order_by('-created_at').first()
+            cutoff = timezone.now() - timedelta(minutes=10)
+            existing = dedup_qs.filter(is_dismissed=False, created_at__gte=cutoff).order_by('-created_at').first()
             if existing:
                 return existing
 
@@ -1101,6 +1116,10 @@ def fcm_token_view(request):
     platform = str(request.data.get('platform') or 'android').strip()[:20]
     raw_enabled = request.data.get('is_enabled', True)
     is_enabled = raw_enabled if isinstance(raw_enabled, bool) else str(raw_enabled).lower() not in ('false', '0', 'no')
+
+    if user is not None:
+        # Keep only the latest active FCM token per user & platform to prevent duplicate pushes
+        DeviceToken.objects.filter(user=user, platform=platform).exclude(token=token).delete()
 
     obj, _ = DeviceToken.objects.update_or_create(
         token=token,
