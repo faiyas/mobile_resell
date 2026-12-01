@@ -67,27 +67,8 @@ export default function SellWizard({ onOrderCreated, currentUser, onOpenAuth }) 
   const [selectedSeriesId, setSelectedSeriesId] = useState('ALL');
   const [selectedModel, setSelectedModel] = useState(null);
   const [selectedVariant, setSelectedVariant] = useState(null);
-  const defaultHeroSlides = [
-    {
-      type: 'IMAGE',
-      image_base64: '/banners/hero_buyback.jpg',
-      title: 'Check Value • Book Pickup • Get Paid',
-      is_active: true
-    },
-    {
-      type: 'IMAGE',
-      image_base64: '/banners/hero_upgrade.jpg',
-      title: 'Upgrade Smarter with ZUNO BuyBack',
-      is_active: true
-    },
-    {
-      type: 'IMAGE',
-      image_base64: '/banners/hero_value.jpg',
-      title: 'Turn Phones Into Value',
-      is_active: true
-    }
-  ];
-  const [heroSlides, setHeroSlides] = useState(defaultHeroSlides);
+  const [heroSlides, setHeroSlides] = useState([]);
+  const [heroLoading, setHeroLoading] = useState(true);
   const [currentSlideIdx, setCurrentSlideIdx] = useState(0);
 
   // Auto-cycle hero slides every 5 seconds
@@ -390,13 +371,19 @@ const loadInitialData = async () => {
     setBrandsLoading(false);
 
     const sections = Array.isArray(cmsData) ? cmsData : (Array.isArray(cmsData?.results) ? cmsData.results : []);
-    const heroSec = sections.find((s) => s.section_type === 'HERO_CAROUSEL');
+    const heroSec =
+      sections.find((s) => (s.section_type || '').toUpperCase() === 'HERO_CAROUSEL') ||
+      sections.find((s) => Array.isArray(s.data_json?.slides));
     if (heroSec && Array.isArray(heroSec.data_json?.slides)) {
-      const activeSlides = heroSec.data_json.slides.filter((s) => s.is_active && (s.image_base64 || s.type !== 'IMAGE'));
-      if (activeSlides.length > 0) {
-        setHeroSlides(activeSlides);
-      }
+      const activeSlides = heroSec.data_json.slides.filter(
+        (s) => s && s.is_active !== false && (s.image_base64 || s.type !== 'IMAGE')
+      );
+      setHeroSlides(activeSlides);
+      setCurrentSlideIdx(0);
+    } else {
+      setHeroSlides([]);
     }
+    setHeroLoading(false);
 
     if (cats.length > 0) {
       setSelectedCategory(cats[0]);
@@ -412,6 +399,7 @@ const loadInitialData = async () => {
     console.error("Initial load failed:", err);
     setCategoriesLoading(false);
     setBrandsLoading(false);
+    setHeroLoading(false);
   }
 };
 
@@ -673,8 +661,16 @@ return (
   <div className="max-w-6xl mx-auto px-3 sm:px-6 py-2 sm:py-5 space-y-5">
 
     {/* ================= 1. PROMINENT HERO SECTION BANNER ================= */}
-    {currentScreen <= 2 && heroSlides.length > 0 && (() => {
-      const slide = heroSlides[currentSlideIdx] || heroSlides[0];
+    {currentScreen <= 2 && heroLoading && (
+      <div className="h-40 sm:h-52 w-full rounded-3xl animate-pulse bg-gradient-to-r from-slate-200/70 via-slate-100 to-slate-200/70 border border-slate-200/80 shadow-sm" />
+    )}
+    {currentScreen <= 2 && !heroLoading && (() => {
+      const slide = heroSlides[currentSlideIdx] || heroSlides[0] || {
+        type: 'TEXT',
+        badge: 'ZUNO · BuyBack',
+        title: 'Sell Your Old Device',
+        subtitle: 'Get the best value for your phone, tablet, laptop & more with instant doorstep payout.',
+      };
       return (
         <div className="relative overflow-hidden rounded-3xl shadow-xl transition-all duration-500 group border border-emerald-400/30 bg-gradient-to-r from-[#F0FDF4] via-white to-[#DCFCE7]">
           {slide.type === 'IMAGE' && slide.image_base64 ? (

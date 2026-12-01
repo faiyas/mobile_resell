@@ -2614,9 +2614,8 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                   <div className="relative w-16 h-16 flex items-center justify-center mb-4">
                     <div className="absolute inset-0 rounded-2xl bg-[#65A30D]/20 animate-ping" />
                     <img
-                      src="/dolly_icon.png"
-                      alt="Dolly"
-                      onError={(e) => { e.currentTarget.src = '/dolly_logo.png'; }}
+                      src="/zuno_logo.png"
+                      alt="ZUNO"
                       className="w-12 h-12 object-contain rounded-2xl relative animate-pulse shadow-md"
                     />
                   </div>
@@ -2999,9 +2998,8 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                                 <div className="relative w-11 h-11 mx-auto mb-2.5 flex items-center justify-center">
                                   <div className="absolute inset-0 rounded-2xl bg-[#65A30D]/20 animate-ping" />
                                   <img
-                                    src="/dolly_icon.png"
-                                    alt="Dolly"
-                                    onError={(e) => { e.currentTarget.src = '/dolly_logo.png'; }}
+                                    src="/zuno_logo.png"
+                                    alt="ZUNO"
                                     className="w-8 h-8 object-contain rounded-xl relative animate-pulse shadow-sm"
                                   />
                                 </div>
