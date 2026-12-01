@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../config/api_config.dart';
 import '../models/models.dart';
+import 'app_notification_service.dart';
 
 class ApiService {
   static final ApiService _instance = ApiService._internal();
@@ -131,9 +132,12 @@ class ApiService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('auth_token', token);
     await prefs.setString('current_user', jsonEncode(user.toJson()));
+    // Sync FCM push token with the newly signed-in user
+    AppNotificationService().syncFcmToken();
   }
 
   Future<void> logout() async {
+    await AppNotificationService().clearFcmTokenOnLogout();
     _token = null;
     _currentUser = null;
     _cachedCMSSections = null;
@@ -143,6 +147,34 @@ class ApiService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('auth_token');
     await prefs.remove('current_user');
+  }
+
+  Future<void> registerFcmToken(String fcmToken, {bool isEnabled = true}) async {
+    if (fcmToken.trim().isEmpty) return;
+    try {
+      final platform = defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android';
+      await http.post(
+        Uri.parse('${ApiConfig.baseUrl}/sales/fcm-token/'),
+        headers: _headers,
+        body: jsonEncode({
+          'token': fcmToken.trim(),
+          'platform': platform,
+          'is_enabled': isEnabled,
+          if (_currentUser?.phone != null) 'phone': _currentUser!.phone,
+        }),
+      );
+    } catch (_) {}
+  }
+
+  Future<void> unregisterFcmToken(String fcmToken) async {
+    if (fcmToken.trim().isEmpty) return;
+    try {
+      await http.delete(
+        Uri.parse('${ApiConfig.baseUrl}/sales/fcm-token/'),
+        headers: _headers,
+        body: jsonEncode({'token': fcmToken.trim()}),
+      );
+    } catch (_) {}
   }
 
   /// Permanently deletes the user account and erases personal data (App Store & Google Play compliance)

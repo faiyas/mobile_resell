@@ -1,11 +1,20 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/models.dart';
 import 'api_service.dart';
+
+@pragma('vm:entry-point')
+Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  try {
+    await Firebase.initializeApp();
+  } catch (_) {}
+}
 
 enum NotificationCategory {
   all,
@@ -96,6 +105,7 @@ class AppNotificationService extends ChangeNotifier {
       await prefs.setBool(_enabledPrefKey, enabled);
     } catch (_) {}
     notifyListeners();
+    await syncFcmToken();
     if (enabled) {
       syncRemoteNotifications();
     }
@@ -118,12 +128,95 @@ class AppNotificationService extends ChangeNotifier {
 
     await ApiService.loadCachedBillingEnabled();
     await _initLocalNotifications();
+    await _initFirebaseMessaging();
     _initialized = true;
     _startPeriodicSync();
     notifyListeners();
 
     // Trigger asynchronous remote sync
     syncRemoteNotifications();
+  }
+
+  Future<void> _initFirebaseMessaging() async {
+    try {
+      final messaging = FirebaseMessaging.instance;
+      final settings = await messaging.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+      if (settings.authorizationStatus == AuthorizationStatus.denied) {
+        _notificationsEnabled = false;
+      }
+
+      await syncFcmToken();
+
+      messaging.onTokenRefresh.listen((newToken) {
+        syncFcmToken(overrideToken: newToken);
+      });
+
+      // Foreground FCM message -> show local alert only if notifications are enabled
+      FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+        if (!_notificationsEnabled) return;
+        final title = message.notification?.title ?? message.data['title']?.toString() ?? 'ZUNO BuyBack';
+        final body = message.notification?.body ?? message.data['body']?.toString() ?? '';
+        if (title.isNotEmpty || body.isNotEmpty) {
+          final item = AppNotificationItem(
+            id: message.messageId ?? 'fcm_${DateTime.now().millisecondsSinceEpoch}',
+            title: title,
+            body: body,
+            category: message.data['category']?.toString() ?? 'ORDERS',
+            timestamp: DateTime.now(),
+            actionType: message.data['action_type']?.toString(),
+            actionUrl: message.data['redirect_route']?.toString(),
+          );
+          _showNativePopup(item);
+        }
+        syncRemoteNotifications();
+      });
+
+      // Tapped from background
+      FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
+        if (message.data.isNotEmpty) {
+          tapPayloadNotifier.value = Map<String, dynamic>.from(message.data);
+        }
+      });
+
+      // Tapped from terminated/closed state
+      final initialMessage = await messaging.getInitialMessage();
+      if (initialMessage != null && initialMessage.data.isNotEmpty) {
+        Future.delayed(const Duration(milliseconds: 800), () {
+          tapPayloadNotifier.value = Map<String, dynamic>.from(initialMessage.data);
+        });
+      }
+    } catch (e) {
+      debugPrint('FCM init error: $e');
+    }
+  }
+
+  Future<void> syncFcmToken({String? overrideToken}) async {
+    try {
+      final token = overrideToken ?? await FirebaseMessaging.instance.getToken();
+      if (token == null || token.trim().isEmpty) return;
+      final settings = await FirebaseMessaging.instance.getNotificationSettings();
+      final osAllowed = settings.authorizationStatus != AuthorizationStatus.denied;
+      await ApiService().registerFcmToken(
+        token,
+        isEnabled: _notificationsEnabled && osAllowed,
+      );
+    } catch (e) {
+      debugPrint('syncFcmToken error: $e');
+    }
+  }
+
+  Future<void> clearFcmTokenOnLogout() async {
+    try {
+      final token = await FirebaseMessaging.instance.getToken();
+      if (token != null && token.trim().isNotEmpty) {
+        await ApiService().unregisterFcmToken(token);
+      }
+      await FirebaseMessaging.instance.deleteToken();
+    } catch (_) {}
   }
 
   void _startPeriodicSync() {
@@ -145,6 +238,17 @@ class AppNotificationService extends ChangeNotifier {
           _handleNotificationTapPayload(response.payload);
         },
       );
+
+      await _localNotifications
+          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+          ?.createNotificationChannel(const AndroidNotificationChannel(
+            'zuno_high_importance',
+            'ZUNO BuyBack Alerts & Updates',
+            description: 'Order status changes, payouts, and system updates',
+            importance: Importance.max,
+            playSound: true,
+            enableVibration: true,
+          ));
 
       // Check if app was launched from a closed-state notification tap
       final launchDetails = await _localNotifications.getNotificationAppLaunchDetails();
@@ -237,7 +341,7 @@ class AppNotificationService extends ChangeNotifier {
     if (!_notificationsEnabled) return;
     try {
       const androidDetails = AndroidNotificationDetails(
-        'dolly_alerts_channel',
+        'zuno_high_importance',
         'ZUNO BuyBack Alerts & Updates',
         channelDescription: 'Order status changes, payouts, and system updates',
         importance: Importance.max,

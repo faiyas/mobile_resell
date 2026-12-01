@@ -19,6 +19,8 @@ backend/.env
 .env.local
 backend/.secret_key
 .secret_key
+*firebase-adminsdk*.json
+firebase-service-account.json
 
 # Node / Frontend
 frontend/node_modules/

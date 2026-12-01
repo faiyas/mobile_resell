@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "799525145476",
+    "project_id": "zuno-334eb",
+    "storage_bucket": "zuno-334eb.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:799525145476:android:d4af6a71376e5c11382bd1",
+        "android_client_info": {
+          "package_name": "com.zuno.buyback"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB5XvDYzOhknI3UFj9xbga8vkiU1aRQX-U"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

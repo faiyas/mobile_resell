@@ -792,7 +792,7 @@ def create_system_notification(title, message, category='ORDERS', recipient=None
             if existing:
                 return existing
 
-        return UserNotification.objects.create(
+        notif = UserNotification.objects.create(
             title=title,
             message=message,
             category=category,
@@ -802,6 +802,9 @@ def create_system_notification(title, message, category='ORDERS', recipient=None
             redirect_route=redirect_route,
             action_type=action_type,
         )
+        from .firebase_push import send_push_for_notification
+        send_push_for_notification(notif)
+        return notif
     except Exception as e:
         print(f"Failed to create notification: {e}")
         return None
@@ -1013,4 +1016,41 @@ def notification_ack_view(request):
     UserNotification.objects.filter(is_dismissed=True, created_at__lt=cutoff_dismissed).delete()
 
     return Response({'success': True, 'deleted': 0})
+
+
+@api_view(['POST', 'DELETE'])
+@permission_classes([AllowAny])
+def fcm_token_view(request):
+    """Registers, toggles (is_enabled), or removes a device FCM push token."""
+    from .models import DeviceToken
+
+    token = (request.data.get('token') or request.GET.get('token') or '').strip()
+    if not token:
+        return Response({'detail': 'token is required'}, status=status.HTTP_400_BAD_REQUEST)
+
+    if request.method == 'DELETE':
+        deleted, _ = DeviceToken.objects.filter(token=token).delete()
+        return Response({'success': True, 'deleted': deleted})
+
+    user = request.user if getattr(request.user, 'is_authenticated', False) else None
+    phone = (getattr(user, 'phone', '') if user else '') or str(request.data.get('phone') or '').strip()
+    platform = str(request.data.get('platform') or 'android').strip()[:20]
+    raw_enabled = request.data.get('is_enabled', True)
+    is_enabled = raw_enabled if isinstance(raw_enabled, bool) else str(raw_enabled).lower() not in ('false', '0', 'no')
+
+    obj, _ = DeviceToken.objects.update_or_create(
+        token=token,
+        defaults={
+            'user': user,
+            'phone': phone[:20],
+            'platform': platform,
+            'is_enabled': is_enabled,
+        },
+    )
+    return Response({
+        'success': True,
+        'is_enabled': obj.is_enabled,
+        'platform': obj.platform,
+    })
+
 
