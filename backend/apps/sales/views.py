@@ -809,13 +809,25 @@ def create_system_notification(title, message, category='ORDERS', recipient=None
         print(f"Failed to create notification: {e}")
         return None
 
-def _get_visible_notifications(user, phone=''):
+def _is_admin_user_obj(user):
+    if not user or not getattr(user, 'is_authenticated', False):
+        return False
+    return bool(
+        getattr(user, 'is_admin_role', False)
+        or getattr(user, 'is_staff', False)
+        or getattr(user, 'is_superuser', False)
+        or str(getattr(user, 'role', '')).upper() in ['ADMIN', 'SUPER_ADMIN']
+    )
+
+
+def _get_visible_notifications(user, phone='', category='', target_audience='', search='', date_from='', date_to=''):
     from django.db.models import Q
     from apps.catalog.dev_smtp import is_notifications_enabled
     if not is_notifications_enabled():
         return []
 
     role = getattr(user, 'role', '') if user else ''
+    is_admin = _is_admin_user_obj(user)
     q_filter = Q(target_audience='ALL')
 
     if user and getattr(user, 'is_authenticated', False):
@@ -823,7 +835,7 @@ def _get_visible_notifications(user, phone=''):
         user_phone = getattr(user, 'phone', '') or ''
         if user_phone:
             q_filter |= Q(related_order__customer_phone=user_phone)
-        if role in ['ADMIN', 'SUPER_ADMIN']:
+        if is_admin:
             q_filter |= Q(target_audience__in=['CUSTOMERS', 'AGENTS', 'ADMINS'])
         elif role == 'COLLECTION_AGENT':
             # Field agents only see their personal assigned alerts and true agent-wide broadcasts
@@ -834,10 +846,31 @@ def _get_visible_notifications(user, phone=''):
         # Guest customers browsing mobile app or web only see public customer-facing alerts
         q_filter |= Q(target_audience='CUSTOMERS')
 
-    if phone and user and getattr(user, 'is_admin_role', False):
+    if phone and is_admin:
         q_filter |= Q(related_order__customer_phone=phone)
 
-    qs = UserNotification.objects.filter(q_filter, is_dismissed=False).order_by('-created_at')
+    qs = UserNotification.objects.filter(q_filter, is_dismissed=False)
+
+    # New users should not see old broadcasts created before they signed up
+    if user and getattr(user, 'is_authenticated', False) and not is_admin:
+        joined_at = getattr(user, 'date_joined', None)
+        if joined_at is not None:
+            qs = qs.filter(
+                Q(recipient__isnull=False) | Q(related_order__isnull=False) | Q(created_at__gte=joined_at)
+            )
+
+    if category and category.upper() != 'ALL':
+        qs = qs.filter(category=category.upper())
+    if target_audience and target_audience.upper() != 'ALL_FILTER':
+        qs = qs.filter(target_audience=target_audience.upper())
+    if search:
+        qs = qs.filter(Q(title__icontains=search) | Q(message__icontains=search))
+    if date_from:
+        qs = qs.filter(created_at__date__gte=date_from)
+    if date_to:
+        qs = qs.filter(created_at__date__lte=date_to)
+
+    qs = qs.order_by('-created_at')
     if user and getattr(user, 'is_authenticated', False):
         uid = user.id
         return [n for n in qs[:100] if uid not in (n.dismissed_by_user_ids or [])]
@@ -864,10 +897,27 @@ def notifications_list_view(request):
         from apps.catalog.dev_smtp import is_notifications_enabled, is_billing_enabled
         user = request.user if request.user.is_authenticated else None
         phone = request.GET.get('phone', '').strip()
+        category = request.GET.get('category', '').strip()
+        target_audience = request.GET.get('target_audience', '').strip()
+        search = request.GET.get('search', '').strip()
+        date_from = request.GET.get('date_from', '').strip()
+        date_to = request.GET.get('date_to', '').strip()
         enabled = is_notifications_enabled()
         billing_enabled = is_billing_enabled()
 
-        active_notifs = _get_visible_notifications(user, phone) if enabled else []
+        active_notifs = (
+            _get_visible_notifications(
+                user,
+                phone=phone,
+                category=category,
+                target_audience=target_audience,
+                search=search,
+                date_from=date_from,
+                date_to=date_to,
+            )
+            if enabled
+            else []
+        )
         unread_count = sum(1 for n in active_notifs if not _is_notif_read_for_user(n, user))
         notifs = active_notifs[:50]
 
@@ -943,12 +993,15 @@ def notification_dismiss_view(request, pk):
         notif = UserNotification.objects.get(pk=pk)
         user = request.user
         notif_id = notif.id
-        if _is_personal_notification(notif):
-            is_admin = getattr(user, 'is_admin_role', False)
+        is_admin = _is_admin_user_obj(user)
+        if is_admin:
+            # Admin deletion removes the notification globally for all existing & future users
+            notif.delete()
+        elif _is_personal_notification(notif):
             user_phone = ''.join(filter(str.isdigit, str(getattr(user, 'phone', '') or '')))[-10:]
             order_phone = ''.join(filter(str.isdigit, str(getattr(notif.related_order, 'customer_phone', '') or '')))[-10:] if notif.related_order_id else ''
             is_owner = (notif.recipient_id == user.id) or (user_phone and order_phone and user_phone == order_phone)
-            if not (is_admin or is_owner):
+            if not is_owner:
                 return Response({'detail': 'Not authorized to delete this notification'}, status=status.HTTP_403_FORBIDDEN)
             notif.delete()
         else:
@@ -988,16 +1041,22 @@ def notification_clear_all_view(request):
     phone = (request.data.get('phone') or request.GET.get('phone') or '').strip() if isinstance(request.data, dict) else ''
 
     active_notifs = _get_visible_notifications(user, phone)
-    personal_ids = [n.id for n in active_notifs if _is_personal_notification(n)]
-    if personal_ids:
-        UserNotification.objects.filter(id__in=personal_ids).delete()
-    for n in active_notifs:
-        if not _is_personal_notification(n):
-            dismissed_ids = list(n.dismissed_by_user_ids or [])
-            if user.id not in dismissed_ids:
-                dismissed_ids.append(user.id)
-                n.dismissed_by_user_ids = dismissed_ids
-                n.save(update_fields=['dismissed_by_user_ids'])
+    if _is_admin_user_obj(user):
+        # Admin clear-all deletes all visible notifications globally for all existing & future users
+        all_ids = [n.id for n in active_notifs]
+        if all_ids:
+            UserNotification.objects.filter(id__in=all_ids).delete()
+    else:
+        personal_ids = [n.id for n in active_notifs if _is_personal_notification(n)]
+        if personal_ids:
+            UserNotification.objects.filter(id__in=personal_ids).delete()
+        for n in active_notifs:
+            if not _is_personal_notification(n):
+                dismissed_ids = list(n.dismissed_by_user_ids or [])
+                if user.id not in dismissed_ids:
+                    dismissed_ids.append(user.id)
+                    n.dismissed_by_user_ids = dismissed_ids
+                    n.save(update_fields=['dismissed_by_user_ids'])
 
     return Response({'success': True, 'message': 'Notifications cleared'})
 

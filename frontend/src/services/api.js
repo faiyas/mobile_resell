@@ -389,9 +389,17 @@ export const api = {
   },
 
   // Notifications Engine
-  getNotifications: (phone = '') => {
+  getNotifications: (phone = '', filters = {}) => {
+    const params = new URLSearchParams();
     const p = phone || localStorage.getItem('recell_customer_phone') || '';
-    return request(`/sales/notifications/${p ? `?phone=${encodeURIComponent(p)}` : ''}`);
+    if (p) params.append('phone', p);
+    if (filters?.category && filters.category !== 'ALL') params.append('category', filters.category);
+    if (filters?.target_audience && filters.target_audience !== 'ALL_FILTER') params.append('target_audience', filters.target_audience);
+    if (filters?.search && filters.search.trim()) params.append('search', filters.search.trim());
+    if (filters?.date_from) params.append('date_from', filters.date_from);
+    if (filters?.date_to) params.append('date_to', filters.date_to);
+    const qs = params.toString();
+    return request(`/sales/notifications/${qs ? `?${qs}` : ''}`);
   },
   broadcastNotification: (data) => request('/sales/notifications/', { method: 'POST', body: JSON.stringify(data) }),
   markNotificationRead: (id) => request(`/sales/notifications/${id}/read/`, { method: 'POST' }),
