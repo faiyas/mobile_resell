@@ -242,6 +242,24 @@ def sales_list_create_view(request):
                 beneficiary_account_no=data.get('beneficiary_account_no', ''),
                 beneficiary_ifsc=data.get('beneficiary_ifsc', ''),
             )
+            from apps.accounts.audit_logger import log_audit_event
+            log_audit_event(
+                'ORDER_CREATED',
+                request=request,
+                target_user=customer_user,
+                target_snapshot={
+                    'user_id': getattr(customer_user, 'id', None),
+                    'full_name': sale.customer_name,
+                    'phone': sale.customer_phone,
+                    'email': sale.customer_email,
+                    'role': 'CUSTOMER',
+                    'sale_code': sale.sale_code,
+                    'city': sale.pickup_city,
+                    'pincode': sale.pickup_pincode,
+                    'estimated_price': float(sale.estimated_price or 0),
+                },
+                summary=f"Order #{sale.sale_code} booked ({sale.customer_name} · {sale.customer_phone})",
+            )
 
             for opt, amt, custom_t in answers_to_create:
                 cat_name = opt.category.name if (opt and opt.category) else 'Initial Health Check'

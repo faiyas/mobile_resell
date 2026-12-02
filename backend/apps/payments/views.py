@@ -132,6 +132,25 @@ def record_payout_view(request):
             sale.final_price = data['amount']
         sale.save()
 
+        from apps.accounts.audit_logger import log_audit_event
+        log_audit_event(
+            'PAYOUT_COMPLETED',
+            request=request,
+            target_user=sale.customer,
+            target_snapshot={
+                'user_id': sale.customer_id,
+                'full_name': sale.customer_name,
+                'phone': sale.customer_phone,
+                'email': sale.customer_email,
+                'role': 'CUSTOMER',
+                'sale_code': sale.sale_code,
+                'amount': float(data['amount']),
+                'payment_method': data.get('payment_method', 'UPI'),
+                'utr_number': utr_to_save,
+            },
+            summary=f"Payout ₹{data['amount']} completed for #{sale.sale_code} ({sale.customer_phone})",
+        )
+
         # Automated Email Delivery (async after transaction commits, if billing enabled)
         from apps.catalog.dev_smtp import is_billing_enabled
         billing_on = is_billing_enabled()

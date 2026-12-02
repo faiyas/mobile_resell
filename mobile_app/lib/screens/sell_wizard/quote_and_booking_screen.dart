@@ -135,7 +135,12 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
       if (_addressController.text.isEmpty && user.defaultAddress.isNotEmpty) _addressController.text = user.defaultAddress;
       if (_cityController.text.isEmpty && user.city.isNotEmpty) _cityController.text = user.city;
       if (_pincodeController.text.isEmpty && user.pincode.isNotEmpty) _pincodeController.text = user.pincode;
-      if (_upiController.text.isEmpty && user.defaultUpiId.isNotEmpty) _upiController.text = user.defaultUpiId;
+      if (_upiController.text.isEmpty && user.defaultUpiId.isNotEmpty) {
+        _upiController.text = user.defaultUpiId;
+        if (user.defaultUpiId.contains('@')) {
+          _upiMode = 'ID';
+        }
+      }
 
       if (_addressController.text.trim().isEmpty ||
           _phoneController.text.replaceAll(RegExp(r'\D'), '').length < 10) {
@@ -248,7 +253,7 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
     }
 
     if (_cityController.text.trim().isNotEmpty &&
-        !RegExp(r'^[A-Za-z\s]+$').hasMatch(_cityController.text.trim())) {
+        !RegExp(r'^[A-Za-z\s.\-]+$').hasMatch(_cityController.text.trim())) {
       AppToast.show(context, 'City must contain only letters and spaces (no numbers).', backgroundColor: Colors.red);
       return;
     }
@@ -568,7 +573,7 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
                                 Expanded(
                                   child: TextFormField(
                                     controller: _cityController,
-                                    inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s]'))],
+                                    inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s.\-]'))],
                                     decoration: const InputDecoration(labelText: 'City *', hintText: 'Letters only', isDense: true),
                                   ),
                                 ),

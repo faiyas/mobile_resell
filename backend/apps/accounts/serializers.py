@@ -19,7 +19,7 @@ class UserSerializer(serializers.ModelSerializer):
     def validate_city(self, value):
         import re
         cleaned = str(value or '').strip()
-        if cleaned and not re.match(r'^[A-Za-z\s]+$', cleaned):
+        if cleaned and not re.match(r'^[A-Za-z\s.\-]+$', cleaned):
             raise serializers.ValidationError("City must contain only letters and spaces (no numbers).")
         return cleaned
 

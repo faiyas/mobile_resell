@@ -385,6 +385,20 @@ def send_nightly_report_email(use_today: bool = False) -> dict:
 
         msg.body = body + (backup_note or 'No database backup attached.')
         msg.send(fail_silently=False)
+        try:
+            from apps.accounts.audit_logger import log_audit_event
+            log_audit_event(
+                'REPORT_GENERATED',
+                summary=f"Daily Admin Report & DB Backup sent ({target_date.strftime('%d %b %Y')})",
+                details={
+                    'report_date': date_str,
+                    'recipients': recipients,
+                    'total_orders': len(orders_today) if 'orders_today' in locals() else 0,
+                },
+                source='SYSTEM',
+            )
+        except Exception:
+            pass
 
     return {
         'date': date_str,

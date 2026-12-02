@@ -327,7 +327,7 @@ class PhoneSaleCreateSerializer(serializers.Serializer):
     def validate_pickup_city(self, value):
         import re
         cleaned = str(value or '').strip()
-        if not cleaned or not re.match(r'^[A-Za-z\s]+$', cleaned):
+        if not cleaned or not re.match(r'^[A-Za-z\s.\-]+$', cleaned):
             raise serializers.ValidationError("City must contain only letters and spaces (no numbers).")
         return cleaned
     pickup_pincode = serializers.CharField(max_length=10)

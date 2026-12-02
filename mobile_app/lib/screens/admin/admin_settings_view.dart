@@ -27,6 +27,91 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
   final _newPassCtrl = TextEditingController();
   bool _isSavingPass = false;
 
+  // Audit Logs & Account Activity
+  final _auditSearchCtrl = TextEditingController();
+  List<Map<String, dynamic>> _auditLogs = [];
+  bool _auditLoading = false;
+  String _auditEventFilter = 'ALL';
+  String _purgeMode = 'date'; // 'date' | 'month' | 'range'
+  String _purgeDate = '';
+  String _purgeMonth = '';
+  String _purgeFrom = '';
+  String _purgeTo = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAuditLogs();
+  }
+
+  Future<void> _loadAuditLogs() async {
+    if (mounted) setState(() => _auditLoading = true);
+    try {
+      final res = await _api.getAuditLogs(
+        search: _auditSearchCtrl.text.trim(),
+        eventType: _auditEventFilter,
+        pageSize: 50,
+      );
+      final raw = res['results'];
+      if (mounted && raw is List) {
+        setState(() {
+          _auditLogs = raw.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+        });
+      }
+    } catch (_) {
+    } finally {
+      if (mounted) setState(() => _auditLoading = false);
+    }
+  }
+
+  Future<void> _pickDateFor(void Function(String) onPicked) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now(),
+      firstDate: DateTime(2024),
+      lastDate: DateTime(2030),
+    );
+    if (picked != null && mounted) {
+      final iso = '${picked.year.toString().padLeft(4, '0')}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
+      setState(() => onPicked(iso));
+    }
+  }
+
+  Future<void> _purgeAuditLogs() async {
+    final payload = <String, dynamic>{'mode': _purgeMode};
+    if (_purgeMode == 'date') {
+      if (_purgeDate.isEmpty) {
+        AppToast.show(context, 'Select a date first.', backgroundColor: Colors.red);
+        return;
+      }
+      payload['date'] = _purgeDate;
+    } else if (_purgeMode == 'month') {
+      if (_purgeMonth.isEmpty) {
+        AppToast.show(context, 'Select a month first.', backgroundColor: Colors.red);
+        return;
+      }
+      payload['month'] = _purgeMonth;
+    } else if (_purgeMode == 'range') {
+      if (_purgeFrom.isEmpty || _purgeTo.isEmpty) {
+        AppToast.show(context, 'Select both From and To dates.', backgroundColor: Colors.red);
+        return;
+      }
+      payload['date_from'] = _purgeFrom;
+      payload['date_to'] = _purgeTo;
+    }
+    try {
+      final res = await _api.purgeAuditLogs(payload);
+      if (mounted) {
+        AppToast.show(context, res['message']?.toString() ?? 'Audit logs deleted.', backgroundColor: AppTheme.darkGreen);
+      }
+      await _loadAuditLogs();
+    } catch (e) {
+      if (mounted) {
+        AppToast.show(context, e.toString().replaceFirst('Exception: ', ''), backgroundColor: Colors.red);
+      }
+    }
+  }
+
   // Developer Option (PIN 9565 protected SMTP for nightly PDF reports & SMS Gateway)
   final _devPinCtrl = TextEditingController();
   final _devEmailCtrl = TextEditingController();
@@ -1342,6 +1427,228 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                         },
                 ),
               ],
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 18),
+
+        // Audit Logs & Account Activity
+        GlassContainer(
+          borderRadius: BorderRadius.circular(20),
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Audit Logs & Account Activity',
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
+                    ),
+                  ),
+                  IconButton(
+                    icon: _auditLoading
+                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Icons.refresh_rounded, color: AppTheme.primaryGreen),
+                    onPressed: _auditLoading ? null : _loadAuditLogs,
+                  ),
+                ],
+              ),
+              const Text(
+                'Tracks user creations, deleted accounts (with mobile & order snapshot), payouts & reports.',
+                style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _auditSearchCtrl,
+                      onSubmitted: (_) => _loadAuditLogs(),
+                      decoration: const InputDecoration(
+                        hintText: 'Search mobile, name, email...',
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  ElevatedButton(
+                    onPressed: _loadAuditLogs,
+                    style: ElevatedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12)),
+                    child: const Text('Go'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                value: _auditEventFilter,
+                decoration: const InputDecoration(labelText: 'Event Filter', isDense: true),
+                items: const [
+                  DropdownMenuItem(value: 'ALL', child: Text('All Events')),
+                  DropdownMenuItem(value: 'ACCOUNT_DELETED', child: Text('Account Deleted')),
+                  DropdownMenuItem(value: 'USER_CREATED', child: Text('User Created')),
+                  DropdownMenuItem(value: 'USER_UPDATED', child: Text('Profile Updated')),
+                  DropdownMenuItem(value: 'AGENT_CREATED', child: Text('Agent Created')),
+                  DropdownMenuItem(value: 'AGENT_DELETED', child: Text('Agent Deleted')),
+                  DropdownMenuItem(value: 'ORDER_CREATED', child: Text('Order Created')),
+                  DropdownMenuItem(value: 'PAYOUT_COMPLETED', child: Text('Payout Completed')),
+                  DropdownMenuItem(value: 'REPORT_GENERATED', child: Text('Report Sent')),
+                ],
+                onChanged: (val) {
+                  if (val != null) {
+                    setState(() => _auditEventFilter = val);
+                    _loadAuditLogs();
+                  }
+                },
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade50,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.grey.shade200),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Delete Logs By:', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      children: [
+                        ChoiceChip(
+                          label: const Text('Single Date', style: TextStyle(fontSize: 11)),
+                          selected: _purgeMode == 'date',
+                          onSelected: (_) => setState(() => _purgeMode = 'date'),
+                        ),
+                        ChoiceChip(
+                          label: const Text('Month', style: TextStyle(fontSize: 11)),
+                          selected: _purgeMode == 'month',
+                          onSelected: (_) => setState(() => _purgeMode = 'month'),
+                        ),
+                        ChoiceChip(
+                          label: const Text('Date Range', style: TextStyle(fontSize: 11)),
+                          selected: _purgeMode == 'range',
+                          onSelected: (_) => setState(() => _purgeMode = 'range'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    if (_purgeMode == 'date')
+                      OutlinedButton.icon(
+                        onPressed: () => _pickDateFor((iso) => _purgeDate = iso),
+                        icon: const Icon(Icons.calendar_today_rounded, size: 14),
+                        label: Text(_purgeDate.isEmpty ? 'Pick Date' : _purgeDate),
+                      ),
+                    if (_purgeMode == 'month')
+                      OutlinedButton.icon(
+                        onPressed: () => _pickDateFor((iso) => _purgeMonth = iso.substring(0, 7)),
+                        icon: const Icon(Icons.calendar_month_rounded, size: 14),
+                        label: Text(_purgeMonth.isEmpty ? 'Pick Month' : _purgeMonth),
+                      ),
+                    if (_purgeMode == 'range')
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () => _pickDateFor((iso) => _purgeFrom = iso),
+                              child: Text(_purgeFrom.isEmpty ? 'From Date' : _purgeFrom, style: const TextStyle(fontSize: 11)),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () => _pickDateFor((iso) => _purgeTo = iso),
+                              child: Text(_purgeTo.isEmpty ? 'To Date' : _purgeTo, style: const TextStyle(fontSize: 11)),
+                            ),
+                          ),
+                        ],
+                      ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: _purgeAuditLogs,
+                        style: ElevatedButton.styleFrom(backgroundColor: Colors.red.shade600, foregroundColor: Colors.white),
+                        icon: const Icon(Icons.delete_outline_rounded, size: 16),
+                        label: const Text('Delete Matching Logs', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (_auditLogs.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: Center(
+                    child: Text(
+                      _auditLoading ? 'Loading audit logs...' : 'No audit logs found.',
+                      style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+                    ),
+                  ),
+                )
+              else
+                ..._auditLogs.take(25).map((log) {
+                  final eventType = log['event_type']?.toString() ?? '';
+                  final isDel = eventType.contains('DELETED');
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.grey.shade200),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: isDel ? Colors.red.shade50 : Colors.green.shade50,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                eventType,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: isDel ? Colors.red.shade800 : AppTheme.darkGreen,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              log['source']?.toString() ?? '',
+                              style: const TextStyle(fontSize: 10, color: AppTheme.textSecondary),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          log['summary']?.toString() ?? '',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary),
+                        ),
+                        if ((log['target_phone']?.toString() ?? '').isNotEmpty ||
+                            (log['target_email']?.toString() ?? '').isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 3),
+                            child: Text(
+                              'Mobile: ${log['target_phone'] ?? '-'} \u00B7 Email: ${log['target_email'] ?? '-'}',
+                              style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+                            ),
+                          ),
+                      ],
+                    ),
+                  );
+                }),
             ],
           ),
         ),

@@ -18,6 +18,62 @@ export default function SystemSettingsView({ mode = 'settings' }) {
   const [devUnlocked, setDevUnlocked] = useState(false);
   const [devLoading, setDevLoading] = useState(false);
   const [devSaving, setDevSaving] = useState(false);
+
+  // Audit Logs & Account Activity
+  const [auditLogs, setAuditLogs] = useState([]);
+  const [auditLoading, setAuditLoading] = useState(false);
+  const [auditSearch, setAuditSearch] = useState('');
+  const [auditEventFilter, setAuditEventFilter] = useState('ALL');
+  const [expandedAuditId, setExpandedAuditId] = useState(null);
+  const [purgeMode, setPurgeMode] = useState('date'); // 'date' | 'month' | 'range'
+  const [purgeDate, setPurgeDate] = useState('');
+  const [purgeMonth, setPurgeMonth] = useState('');
+  const [purgeFrom, setPurgeFrom] = useState('');
+  const [purgeTo, setPurgeTo] = useState('');
+  const [auditMsg, setAuditMsg] = useState('');
+
+  const loadAuditLogs = async (searchVal = auditSearch, eventVal = auditEventFilter) => {
+    setAuditLoading(true);
+    try {
+      const res = await api.getAuditLogs({
+        search: searchVal,
+        event_type: eventVal,
+        page_size: 100,
+      });
+      setAuditLogs(res?.results || []);
+    } catch (err) {
+      setAuditMsg(err.message || 'Failed to load audit logs');
+    } finally {
+      setAuditLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadAuditLogs();
+  }, []);
+
+  const handlePurgeAuditLogs = async () => {
+    const payload = { mode: purgeMode };
+    if (purgeMode === 'date') {
+      if (!purgeDate) return setAuditMsg('Select a date to delete logs.');
+      payload.date = purgeDate;
+    } else if (purgeMode === 'month') {
+      if (!purgeMonth) return setAuditMsg('Select a month to delete logs.');
+      payload.month = purgeMonth;
+    } else if (purgeMode === 'range') {
+      if (!purgeFrom || !purgeTo) return setAuditMsg('Select both From and To dates.');
+      payload.date_from = purgeFrom;
+      payload.date_to = purgeTo;
+    }
+    if (!window.confirm('Delete matching audit logs permanently?')) return;
+    try {
+      const res = await api.purgeAuditLogs(payload);
+      setAuditMsg(res?.message || 'Audit logs deleted.');
+      await loadAuditLogs();
+    } catch (err) {
+      setAuditMsg(err.message || 'Failed to delete audit logs');
+    }
+  };
   const [devTesting, setDevTesting] = useState(false);
   const [showAppPass, setShowAppPass] = useState(false);
   const [showSmsKey, setShowSmsKey] = useState(false);
@@ -1090,6 +1146,196 @@ export default function SystemSettingsView({ mode = 'settings' }) {
             {devMsg.text}
           </div>
         )}
+      </div>
+
+      {/* Audit Logs & Account Activity */}
+      <div className="bg-white rounded-3xl border border-[#E7EEE9] shadow-sm p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-black text-[#111315] flex items-center gap-2">
+              <Activity className="w-4 h-4 text-[#65A30D]" />
+              <span>Audit Logs &amp; Account Activity (App &amp; Web)</span>
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Tracks every user creation, account deletion (with mobile &amp; order snapshot), payouts, and reports.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => loadAuditLogs()}
+            disabled={auditLoading}
+            className="text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center gap-1.5 transition"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${auditLoading ? 'animate-spin' : ''}`} />
+            Refresh Logs
+          </button>
+        </div>
+
+        {/* Filters */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <input
+            type="text"
+            value={auditSearch}
+            onChange={(e) => setAuditSearch(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && loadAuditLogs(e.target.value, auditEventFilter)}
+            placeholder="Search mobile, name, email..."
+            className="sm:col-span-2 px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-[#65A30D]"
+          />
+          <div className="flex gap-2">
+            <select
+              value={auditEventFilter}
+              onChange={(e) => {
+                setAuditEventFilter(e.target.value);
+                loadAuditLogs(auditSearch, e.target.value);
+              }}
+              className="flex-1 px-2.5 py-2 text-xs font-bold rounded-xl border border-slate-200 bg-white"
+            >
+              <option value="ALL">All Events</option>
+              <option value="ACCOUNT_DELETED">Account Deleted</option>
+              <option value="USER_CREATED">User Created</option>
+              <option value="USER_UPDATED">Profile Updated</option>
+              <option value="AGENT_CREATED">Agent Created</option>
+              <option value="AGENT_DELETED">Agent Deleted</option>
+              <option value="ORDER_CREATED">Order Created</option>
+              <option value="PAYOUT_COMPLETED">Payout Completed</option>
+              <option value="REPORT_GENERATED">Report Sent</option>
+            </select>
+            <button
+              type="button"
+              onClick={() => loadAuditLogs(auditSearch, auditEventFilter)}
+              className="px-3 py-2 text-xs font-bold rounded-xl bg-[#111315] text-white hover:bg-[#65A30D] transition"
+            >
+              Go
+            </button>
+          </div>
+        </div>
+
+        {/* Delete Logs Toolbar (Date / Month / Range) */}
+        <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] font-black text-slate-700 uppercase tracking-wider">Delete Logs By</span>
+            <div className="flex gap-1.5">
+              {[
+                { key: 'date', label: 'Single Date' },
+                { key: 'month', label: 'Month' },
+                { key: 'range', label: 'Date Range' },
+              ].map((m) => (
+                <button
+                  key={m.key}
+                  type="button"
+                  onClick={() => setPurgeMode(m.key)}
+                  className={`px-2.5 py-1 text-[11px] font-bold rounded-lg border transition ${
+                    purgeMode === m.key
+                      ? 'bg-[#111315] text-white border-[#111315]'
+                      : 'bg-white text-slate-600 border-slate-200'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {purgeMode === 'date' && (
+              <input
+                type="date"
+                value={purgeDate}
+                onChange={(e) => setPurgeDate(e.target.value)}
+                className="px-2.5 py-1.5 text-xs rounded-xl border border-slate-300 bg-white"
+              />
+            )}
+            {purgeMode === 'month' && (
+              <input
+                type="month"
+                value={purgeMonth}
+                onChange={(e) => setPurgeMonth(e.target.value)}
+                className="px-2.5 py-1.5 text-xs rounded-xl border border-slate-300 bg-white"
+              />
+            )}
+            {purgeMode === 'range' && (
+              <>
+                <input
+                  type="date"
+                  value={purgeFrom}
+                  onChange={(e) => setPurgeFrom(e.target.value)}
+                  className="px-2.5 py-1.5 text-xs rounded-xl border border-slate-300 bg-white"
+                />
+                <span className="text-xs text-slate-500 font-bold">to</span>
+                <input
+                  type="date"
+                  value={purgeTo}
+                  onChange={(e) => setPurgeTo(e.target.value)}
+                  className="px-2.5 py-1.5 text-xs rounded-xl border border-slate-300 bg-white"
+                />
+              </>
+            )}
+            <button
+              type="button"
+              onClick={handlePurgeAuditLogs}
+              className="px-3 py-1.5 text-xs font-bold rounded-xl bg-rose-600 hover:bg-rose-700 text-white flex items-center gap-1 transition"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              Delete Matching Logs
+            </button>
+          </div>
+        </div>
+
+        {auditMsg && (
+          <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
+            {auditMsg}
+          </div>
+        )}
+
+        {/* Log List */}
+        <div className="max-h-96 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-2xl">
+          {auditLogs.length === 0 ? (
+            <div className="p-6 text-center text-xs text-slate-400">
+              {auditLoading ? 'Loading audit logs...' : 'No audit logs found.'}
+            </div>
+          ) : (
+            auditLogs.map((log) => (
+              <div key={log.id} className="p-3 hover:bg-slate-50 transition">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                        log.event_type.includes('DELETED')
+                          ? 'bg-rose-100 text-rose-800'
+                          : log.event_type.includes('CREATED')
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-slate-100 text-slate-700'
+                      }`}
+                    >
+                      {log.event_type}
+                    </span>
+                    <span className="text-[10px] font-bold text-slate-400">{log.source}</span>
+                  </div>
+                  <span className="text-[10px] text-slate-400 font-mono">
+                    {log.created_at ? new Date(log.created_at).toLocaleString() : ''}
+                  </span>
+                </div>
+                <p className="text-xs font-bold text-slate-800 mt-1">{log.summary}</p>
+                <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500 mt-1">
+                  {log.target_phone && <span>Mobile: <strong>{log.target_phone}</strong></span>}
+                  {log.target_email && <span>Email: <strong>{log.target_email}</strong></span>}
+                  {log.target_name && <span>Name: <strong>{log.target_name}</strong></span>}
+                  <button
+                    type="button"
+                    onClick={() => setExpandedAuditId(expandedAuditId === log.id ? null : log.id)}
+                    className="text-[#65A30D] font-bold hover:underline ml-auto"
+                  >
+                    {expandedAuditId === log.id ? 'Hide Details' : 'View Snapshot'}
+                  </button>
+                </div>
+                {expandedAuditId === log.id && (
+                  <pre className="mt-2 p-2.5 rounded-xl bg-slate-900 text-emerald-300 text-[10px] overflow-x-auto">
+                    {JSON.stringify(log.details_json, null, 2)}
+                  </pre>
+                )}
+              </div>
+            ))
+          )}
+        </div>
       </div>
     </div>
   );

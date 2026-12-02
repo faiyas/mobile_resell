@@ -29,6 +29,14 @@ def register_view(request):
     serializer = RegisterSerializer(data=data, context={'is_admin': is_admin})
     if serializer.is_valid():
         user = serializer.save()
+        from .audit_logger import log_audit_event
+        log_audit_event(
+            'USER_CREATED',
+            request=request,
+            actor=user,
+            target_user=user,
+            summary=f"Account registered ({user.phone or user.email})",
+        )
         token = generate_jwt_token(user)
         return Response({
             'message': 'Registration successful',
@@ -122,6 +130,14 @@ def me_view(request):
             if new_password is not None and str(new_password).strip():
                 user.set_password(str(new_password))
                 user.save(update_fields=['password'])
+            from .audit_logger import log_audit_event
+            log_audit_event(
+                'USER_UPDATED',
+                request=request,
+                actor=user,
+                target_user=user,
+                summary=f"Profile completed/updated ({user.phone or user.email})",
+            )
             return Response({
                 'message': 'Profile updated successfully',
                 'user': UserSerializer(user).data
@@ -148,6 +164,13 @@ def collection_agents_view(request):
         serializer = RegisterSerializer(data=data, context={'is_admin': True})
         if serializer.is_valid():
             agent = serializer.save()
+            from .audit_logger import log_audit_event
+            log_audit_event(
+                'AGENT_CREATED',
+                request=request,
+                target_user=agent,
+                summary=f"Field agent created: {agent.full_name} ({agent.phone})",
+            )
             return Response({
                 'message': 'Collection Agent created successfully',
                 'agent': UserSerializer(agent).data
@@ -206,6 +229,8 @@ def agent_detail_view(request, agent_id):
         PhoneSale.objects.filter(assigned_agent=agent).update(assigned_agent=None)
 
         agent_name = agent.full_name or agent.phone or f"#{agent.id}"
+        from .audit_logger import log_audit_event, snapshot_user_details
+        agent_snap = snapshot_user_details(agent)
 
         # Check if agent has performed inspections or payouts (protected by ForeignKey models.PROTECT)
         has_inspections = False
@@ -223,6 +248,13 @@ def agent_detail_view(request, agent_id):
             # Soft-delete / deactivate so historical audit and inspection records remain valid
             agent.is_active = False
             agent.save()
+            log_audit_event(
+                'AGENT_DELETED',
+                request=request,
+                target_snapshot=agent_snap,
+                summary=f"Field agent deactivated: {agent_name} ({agent_snap.get('phone', '')})",
+                details={'soft_delete': True},
+            )
             return Response({
                 'message': f"Agent '{agent_name}' deactivated and removed from active roster (audit records preserved).",
                 'deleted': True
@@ -230,6 +262,13 @@ def agent_detail_view(request, agent_id):
         else:
             # Hard delete if no dependent records
             agent.delete()
+            log_audit_event(
+                'AGENT_DELETED',
+                request=request,
+                target_snapshot=agent_snap,
+                summary=f"Field agent permanently deleted: {agent_name} ({agent_snap.get('phone', '')})",
+                details={'soft_delete': False},
+            )
             return Response({
                 'message': f"Agent '{agent_name}' permanently deleted.",
                 'deleted': True
@@ -255,6 +294,13 @@ def customers_view(request):
                 if field in data and data[field]:
                     setattr(customer, field, str(data[field]).strip())
             customer.save()
+            from .audit_logger import log_audit_event
+            log_audit_event(
+                'USER_CREATED',
+                request=request,
+                target_user=customer,
+                summary=f"Customer created by Admin: {customer.full_name} ({customer.phone})",
+            )
             return Response({
                 'message': 'Customer account created successfully',
                 'customer': UserSerializer(customer).data
@@ -351,6 +397,13 @@ def customer_detail_view(request, user_id):
         if action == 'toggle':
             customer.is_active = not customer.is_active
             customer.save()
+            from .audit_logger import log_audit_event
+            log_audit_event(
+                'USER_CREATED',
+                request=request,
+                target_user=customer,
+                summary=f"Customer created by Admin: {customer.full_name} ({customer.phone})",
+            )
             return Response({
                 'message': f"Customer {'activated' if customer.is_active else 'deactivated'} successfully",
                 'is_active': customer.is_active
@@ -358,9 +411,17 @@ def customer_detail_view(request, user_id):
 
         # Permanent deletion of customer profile
         from apps.sales.models import PhoneSale
+        from .audit_logger import log_audit_event, snapshot_user_details
+        cust_snap = snapshot_user_details(customer)
         PhoneSale.objects.filter(customer=customer).update(customer=None)
         cust_name = customer.full_name or customer.phone or f"#{customer.id}"
         customer.delete()
+        log_audit_event(
+            'ACCOUNT_DELETED',
+            request=request,
+            target_snapshot=cust_snap,
+            summary=f"Customer deleted by Admin: {cust_name} ({cust_snap.get('phone', '')})",
+        )
         return Response({
             'message': f"Customer '{cust_name}' deleted successfully",
             'deleted': True
@@ -415,6 +476,16 @@ def admin_reset_customer_password_view(request, user_id=None):
 def delete_account_view(request):
     """Allow an authenticated user to permanently delete their account and erase personal data (Mandatory for App Store & Play Store compliance)"""
     user = request.user
+    from .audit_logger import log_audit_event, snapshot_user_details
+    snap = snapshot_user_details(user)
+    log_audit_event(
+        'ACCOUNT_DELETED',
+        request=request,
+        actor=user,
+        target_snapshot=snap,
+        summary=f"User deleted own account: {snap.get('full_name') or snap.get('phone') or snap.get('email')}",
+    )
+
     user.is_active = False
     # Anonymize personal info to protect privacy while maintaining transaction audit integrity
     user.phone = f"del_{user.id}_{user.phone[-4:]}"
@@ -444,4 +515,118 @@ def change_password_view(request):
     request.user.set_password(new_password)
     request.user.save()
     return Response({'message': 'Password changed successfully!'}, status=status.HTTP_200_OK)
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def audit_logs_list_view(request):
+    """Admin-only view of persistent account, order, payout & report audit logs."""
+    if not is_admin_user(request.user):
+        return Response({'detail': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+
+    from django.db.models import Q
+    from django.core.paginator import Paginator, EmptyPage
+    from .models import AuditLog
+
+    qs = AuditLog.objects.all()
+
+    event_type = (request.GET.get('event_type') or '').strip().upper()
+    if event_type and event_type != 'ALL':
+        qs = qs.filter(event_type=event_type)
+
+    search = (request.GET.get('search') or '').strip()
+    if search:
+        qs = qs.filter(
+            Q(target_phone__icontains=search) |
+            Q(target_name__icontains=search) |
+            Q(target_email__icontains=search) |
+            Q(actor_phone__icontains=search) |
+            Q(actor_name__icontains=search) |
+            Q(summary__icontains=search)
+        )
+
+    date_from = (request.GET.get('date_from') or '').strip()
+    date_to = (request.GET.get('date_to') or '').strip()
+    if date_from:
+        qs = qs.filter(created_at__date__gte=date_from)
+    if date_to:
+        qs = qs.filter(created_at__date__lte=date_to)
+
+    page = int(request.GET.get('page') or 1)
+    page_size = min(int(request.GET.get('page_size') or 50), 200)
+    paginator = Paginator(qs, page_size)
+    try:
+        page_obj = paginator.page(page)
+    except EmptyPage:
+        page_obj = []
+
+    results = []
+    for log in page_obj:
+        results.append({
+            'id': log.id,
+            'event_type': log.event_type,
+            'actor_user_id': log.actor_user_id,
+            'actor_phone': log.actor_phone,
+            'actor_name': log.actor_name,
+            'actor_role': log.actor_role,
+            'target_user_id': log.target_user_id,
+            'target_phone': log.target_phone,
+            'target_email': log.target_email,
+            'target_name': log.target_name,
+            'target_role': log.target_role,
+            'source': log.source,
+            'summary': log.summary,
+            'details_json': log.details_json,
+            'created_at': log.created_at.isoformat() if log.created_at else '',
+        })
+
+    return Response({
+        'count': paginator.count,
+        'total_pages': paginator.num_pages,
+        'current_page': page,
+        'results': results,
+    })
+
+
+@api_view(['POST', 'DELETE'])
+@permission_classes([IsAuthenticated])
+def audit_logs_purge_view(request):
+    """Admin-only deletion of audit logs by single date, month (YYYY-MM), or date range."""
+    if not is_admin_user(request.user):
+        return Response({'detail': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+
+    from .models import AuditLog
+    data = request.data if isinstance(request.data, dict) else {}
+    mode = str(data.get('mode') or request.GET.get('mode') or '').strip().lower()
+
+    qs = AuditLog.objects.all()
+    if mode == 'date':
+        target_date = str(data.get('date') or request.GET.get('date') or '').strip()
+        if not target_date:
+            return Response({'detail': 'date (YYYY-MM-DD) is required.'}, status=status.HTTP_400_BAD_REQUEST)
+        qs = qs.filter(created_at__date=target_date)
+    elif mode == 'month':
+        target_month = str(data.get('month') or request.GET.get('month') or '').strip()
+        if not target_month or '-' not in target_month:
+            return Response({'detail': 'month (YYYY-MM) is required.'}, status=status.HTTP_400_BAD_REQUEST)
+        parts = target_month.split('-', 1)
+        if not (parts[0].isdigit() and parts[1].isdigit()):
+            return Response({'detail': 'Invalid month format. Use YYYY-MM.'}, status=status.HTTP_400_BAD_REQUEST)
+        qs = qs.filter(created_at__year=int(parts[0]), created_at__month=int(parts[1]))
+    elif mode == 'range':
+        date_from = str(data.get('date_from') or request.GET.get('date_from') or '').strip()
+        date_to = str(data.get('date_to') or request.GET.get('date_to') or '').strip()
+        if not date_from or not date_to:
+            return Response({'detail': 'Both date_from and date_to (YYYY-MM-DD) are required.'}, status=status.HTTP_400_BAD_REQUEST)
+        qs = qs.filter(created_at__date__gte=date_from, created_at__date__lte=date_to)
+    else:
+        return Response({'detail': "Invalid mode. Use 'date', 'month', or 'range'."}, status=status.HTTP_400_BAD_REQUEST)
+
+    deleted_count, _ = qs.delete()
+    return Response({
+        'success': True,
+        'deleted_count': deleted_count,
+        'message': f'Deleted {deleted_count} audit log record(s).',
+    })
+
 

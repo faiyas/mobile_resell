@@ -126,6 +126,15 @@ export const api = {
   register: (payload) => request('/auth/register/', { method: 'POST', body: JSON.stringify(payload) }),
   getMe: () => request('/auth/me/'),
   updateMe: (data) => request('/auth/me/', { method: 'PATCH', body: JSON.stringify(data) }),
+  getAuditLogs: (params = {}) => {
+    const q = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && String(v).trim() !== '') q.set(k, v);
+    });
+    const qs = q.toString();
+    return request(`/auth/audit-logs/${qs ? `?${qs}` : ''}`);
+  },
+  purgeAuditLogs: (data) => request('/auth/audit-logs/purge/', { method: 'POST', body: JSON.stringify(data) }),
   getAgents: () => request('/auth/agents/'),
   createAgent: (data) => request('/auth/agents/', { method: 'POST', body: JSON.stringify(data) }),
   updateAgent: (id, data) => request(`/auth/agents/${id}/`, { method: 'PATCH', body: JSON.stringify(data) }),

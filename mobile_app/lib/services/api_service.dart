@@ -1868,4 +1868,38 @@ class ApiService {
     _cachedModels = null;
     _cachedConditions = null;
   }
+
+  Future<Map<String, dynamic>> getAuditLogs({
+    String? search,
+    String? eventType,
+    String? dateFrom,
+    String? dateTo,
+    int page = 1,
+    int pageSize = 50,
+  }) async {
+    final q = <String, String>{'page': '$page', 'page_size': '$pageSize'};
+    if (search != null && search.trim().isNotEmpty) q['search'] = search.trim();
+    if (eventType != null && eventType.isNotEmpty && eventType != 'ALL') q['event_type'] = eventType;
+    if (dateFrom != null && dateFrom.isNotEmpty) q['date_from'] = dateFrom;
+    if (dateTo != null && dateTo.isNotEmpty) q['date_to'] = dateTo;
+    final uri = Uri.parse('${ApiConfig.baseUrl}/auth/audit-logs/').replace(queryParameters: q);
+    final res = await http.get(uri, headers: _headers).timeout(const Duration(seconds: 20));
+    final decoded = safeDecode(res.body);
+    if (res.statusCode == 200 && decoded is Map) {
+      return Map<String, dynamic>.from(decoded);
+    }
+    throw Exception(decoded is Map ? (decoded['detail'] ?? 'Failed to load audit logs') : 'Failed to load audit logs');
+  }
+
+  Future<Map<String, dynamic>> purgeAuditLogs(Map<String, dynamic> payload) async {
+    final uri = Uri.parse('${ApiConfig.baseUrl}/auth/audit-logs/purge/');
+    final res = await http
+        .post(uri, headers: _headers, body: jsonEncode(payload))
+        .timeout(const Duration(seconds: 20));
+    final decoded = safeDecode(res.body);
+    if (res.statusCode == 200 && decoded is Map) {
+      return Map<String, dynamic>.from(decoded);
+    }
+    throw Exception(decoded is Map ? (decoded['detail'] ?? 'Failed to delete audit logs') : 'Failed to delete audit logs');
+  }
 }

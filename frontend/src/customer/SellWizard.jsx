@@ -160,7 +160,9 @@ const [alternatePhone, setAlternatePhone] = useState('');
 const [customerEmail, setCustomerEmail] = useState(currentUser?.email || '');
 const [pickupAddress, setPickupAddress] = useState(currentUser?.default_address || '');
 const [pickupCity, setPickupCity] = useState(currentUser?.city || '');
-const [upiInputMode, setUpiInputMode] = useState('NUMBER'); // 'NUMBER' | 'ID'
+const [upiInputMode, setUpiInputMode] = useState(
+  (currentUser?.default_upi_id || '').includes('@') ? 'ID' : 'NUMBER'
+); // 'NUMBER' | 'ID'
 const [pickupPincode, setPickupPincode] = useState(currentUser?.pincode || '');
 const [pickupDate, setPickupDate] = useState(getEarliestPickupDateStr());
 const [pickupSlot, setPickupSlot] = useState('Afternoon (1:00 PM - 5:00 PM)');
@@ -601,6 +603,27 @@ const handleSubmitBooking = async (e) => {
     setIsEditingAddress(true);
     alert(currentPinInfo.message || `Not deliverable: Doorstep pickup is not available for pincode ${cleanPin}.`);
     return;
+  }
+
+  const cleanCityVal = String(pickupCity || currentUser.city || '').trim();
+  if (cleanCityVal && !/^[A-Za-z\s.-]+$/.test(cleanCityVal)) {
+    setIsEditingAddress(true);
+    alert("City must contain only letters and spaces (no numbers).");
+    return;
+  }
+
+  if (beneficiaryType === 'UPI') {
+    const upiVal = String(beneficiaryUpiId || currentUser.default_upi_id || '').trim();
+    if (upiInputMode === 'NUMBER') {
+      const digits = upiVal.replace(/\D/g, '');
+      if (digits.length !== 10) {
+        alert("Please enter a valid 10-digit UPI mobile number.");
+        return;
+      }
+    } else if (!upiVal) {
+      alert("Please enter your UPI ID.");
+      return;
+    }
   }
 
   setSubmitting(true);
@@ -1541,7 +1564,7 @@ return (
                   <input
                     type="text"
                     value={pickupCity}
-                    onChange={(e) => setPickupCity(e.target.value.replace(/[^a-zA-Z\s]/g, ''))}
+                    onChange={(e) => setPickupCity(e.target.value.replace(/[^a-zA-Z\s.-]/g, ''))}
                     placeholder="City (letters only)"
                     className="p-2 text-xs rounded-xl border border-slate-200 font-bold"
                   />

@@ -99,3 +99,33 @@ class OtpSession(models.Model):
     def __str__(self):
         return f"OTP({self.storage_key}, {self.channel})"
 
+
+class AuditLog(models.Model):
+    """Persistent server-side audit log for user lifecycle, orders, payouts & reports."""
+    event_type = models.CharField(max_length=50, db_index=True)
+    actor_user_id = models.IntegerField(null=True, blank=True)
+    actor_phone = models.CharField(max_length=32, blank=True, default='')
+    actor_name = models.CharField(max_length=150, blank=True, default='')
+    actor_role = models.CharField(max_length=32, blank=True, default='')
+
+    target_user_id = models.IntegerField(null=True, blank=True, db_index=True)
+    target_phone = models.CharField(max_length=32, blank=True, default='', db_index=True)
+    target_email = models.CharField(max_length=255, blank=True, default='')
+    target_name = models.CharField(max_length=150, blank=True, default='')
+    target_role = models.CharField(max_length=32, blank=True, default='')
+
+    source = models.CharField(max_length=20, default='SYSTEM')
+    summary = models.CharField(max_length=255, blank=True, default='')
+    details_json = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['event_type', '-created_at']),
+            models.Index(fields=['target_phone', '-created_at']),
+        ]
+
+    def __str__(self):
+        return f"[{self.event_type}] {self.target_phone or self.target_name} @ {self.created_at}"
+

@@ -232,6 +232,16 @@ def verify_auth_otp(identifier: str, submitted_otp: str, full_name: str = '') ->
             user.save(update_fields=updates)
 
     token = generate_jwt_token(user)
+    if created:
+        from .audit_logger import log_audit_event
+        log_audit_event(
+            'USER_CREATED',
+            actor=user,
+            target_user=user,
+            summary=f"New customer registered via OTP ({user.phone or user.email})",
+            details={'channel': 'OTP'},
+            source='MOBILE_APP',
+        )
     return {
         'success': True,
         'message': 'Account created & verified!' if created else 'Logged in successfully!',

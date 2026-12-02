@@ -3,7 +3,8 @@ from .views import (
     register_view, login_view, me_view, collection_agents_view,
     agent_detail_view, customers_view, customer_detail_view, delete_account_view,
     change_password_view, admin_reset_customer_password_view,
-    otp_send_view, otp_verify_view
+    otp_send_view, otp_verify_view,
+    audit_logs_list_view, audit_logs_purge_view
 )
 
 urlpatterns = [
@@ -24,4 +25,6 @@ urlpatterns = [
     path('customers/reset-password/', admin_reset_customer_password_view, name='auth-admin-reset-customer-password'),
     path('users/reset-password/', admin_reset_customer_password_view, name='auth-admin-reset-user-password'),
     path('delete-account/', delete_account_view, name='auth-delete-account'),
+    path('audit-logs/', audit_logs_list_view, name='auth-audit-logs'),
+    path('audit-logs/purge/', audit_logs_purge_view, name='auth-audit-logs-purge'),
 ]
