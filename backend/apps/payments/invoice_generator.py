@@ -736,7 +736,7 @@ def _draw_invoice(c, ctx):
         '4. SALE IS FINAL; CANNOT BE CANCELLED OR RECLAIMED BY CUSTOMER.',
     )
     term_max_w = split - x0 - 2 * pad
-    wrapped_terms = [wrap(t, REG, 8.0, term_max_w) for t in terms]
+    wrapped_terms = [_wrap(c, t, REG, 8.0, term_max_w) for t in terms]
     total_term_lines = sum(len(lines) for lines in wrapped_terms)
     h = max(135, 48 + total_term_lines * 11 + len(wrapped_terms) * 4)
 
