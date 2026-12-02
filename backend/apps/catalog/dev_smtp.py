@@ -114,20 +114,76 @@ def save_billing_enabled(enabled: bool) -> bool:
     return bool(enabled)
 
 
+def _normalize_smtp_accounts(data: dict) -> list:
+    import uuid
+    raw_list = data.get('smtp_accounts')
+    accounts = []
+    if isinstance(raw_list, list) and len(raw_list) > 0:
+        for item in raw_list:
+            if not isinstance(item, dict):
+                continue
+            email = str(item.get('sender_email') or '').strip()
+            if not email:
+                continue
+            accounts.append({
+                'id': str(item.get('id') or uuid.uuid4().hex[:10]),
+                'sender_email': email,
+                'app_password_enc': str(item.get('app_password_enc') or '').strip(),
+                'smtp_host': str(item.get('smtp_host') or 'smtp.gmail.com').strip() or 'smtp.gmail.com',
+                'smtp_port': int(item.get('smtp_port') or 587),
+                'is_enabled': item.get('is_enabled', True) is not False,
+                'last_status': str(item.get('last_status') or 'UNTESTED'),
+                'last_error': str(item.get('last_error') or ''),
+                'last_sent_at': str(item.get('last_sent_at') or ''),
+            })
+    else:
+        legacy_email = str(data.get('sender_email') or '').strip()
+        legacy_pw = str(data.get('app_password_enc') or '').strip()
+        if legacy_email:
+            accounts.append({
+                'id': 'primary',
+                'sender_email': legacy_email,
+                'app_password_enc': legacy_pw,
+                'smtp_host': str(data.get('smtp_host') or 'smtp.gmail.com').strip() or 'smtp.gmail.com',
+                'smtp_port': int(data.get('smtp_port') or 587),
+                'is_enabled': True,
+                'last_status': 'UNTESTED',
+                'last_error': '',
+                'last_sent_at': '',
+            })
+    return accounts
+
+
 def get_dev_smtp_public_status() -> dict:
     sec = CMSHomeSection.objects.filter(section_type=DEV_SMTP_SECTION_TYPE).first()
     data = sec.data_json if (sec and isinstance(sec.data_json, dict)) else {}
-    sender_email = str(data.get('sender_email') or '').strip()
-    smtp_host = str(data.get('smtp_host') or 'smtp.gmail.com').strip()
-    smtp_port = int(data.get('smtp_port') or 587)
-    enc_pw = str(data.get('app_password_enc') or '').strip()
-    dec_pw = _decrypt_secret(enc_pw) if enc_pw else ''
+    accounts = _normalize_smtp_accounts(data)
+    public_accounts = []
+    for acc in accounts:
+        dec_pw = _decrypt_secret(acc['app_password_enc']) if acc['app_password_enc'] else ''
+        public_accounts.append({
+            'id': acc['id'],
+            'sender_email': acc['sender_email'],
+            'smtp_host': acc['smtp_host'],
+            'smtp_port': acc['smtp_port'],
+            'is_enabled': acc['is_enabled'],
+            'is_configured': bool(acc['sender_email'] and dec_pw),
+            'masked_password': _mask_secret(dec_pw),
+            'last_status': acc.get('last_status', 'UNTESTED'),
+            'last_error': acc.get('last_error', ''),
+            'last_sent_at': acc.get('last_sent_at', ''),
+        })
+
+    primary = next((a for a in public_accounts if a['is_enabled']), public_accounts[0] if public_accounts else None)
+    delivery_logs = data.get('delivery_logs') if isinstance(data.get('delivery_logs'), list) else []
     return {
-        'sender_email': sender_email,
-        'smtp_host': smtp_host,
-        'smtp_port': smtp_port,
-        'is_configured': bool(sender_email and dec_pw),
-        'masked_password': _mask_secret(dec_pw),
+        'sender_email': primary['sender_email'] if primary else '',
+        'smtp_host': primary['smtp_host'] if primary else 'smtp.gmail.com',
+        'smtp_port': primary['smtp_port'] if primary else 587,
+        'is_configured': bool(primary and primary['is_configured']),
+        'masked_password': primary['masked_password'] if primary else '',
+        'smtp_accounts': public_accounts,
+        'delivery_logs': delivery_logs[:20],
         'notifications_enabled': is_notifications_enabled(),
         'billing_enabled': is_billing_enabled(),
         'sms': get_dev_sms_public_status(),
@@ -284,8 +340,40 @@ def get_all_admin_emails() -> list:
     return valid
 
 
-def send_test_otp_email(target_email, otp_code: str = None, subject: str = None, heading: str = None) -> dict:
+def _record_smtp_delivery(account_id: str, sender_email: str, recipients: list, status_str: str, latency_ms: int = 0, error_msg: str = ''):
+    try:
+        from django.utils import timezone
+        now_iso = timezone.now().isoformat()
+        sec = CMSHomeSection.objects.filter(section_type=DEV_SMTP_SECTION_TYPE).first()
+        if not sec:
+            return
+        data = dict(sec.data_json) if isinstance(sec.data_json, dict) else {}
+        accounts = _normalize_smtp_accounts(data)
+        for acc in accounts:
+            if acc['id'] == account_id or acc['sender_email'].lower() == sender_email.lower():
+                acc['last_status'] = 'OK' if status_str == 'DELIVERED' else 'FAILED'
+                acc['last_error'] = '' if status_str == 'DELIVERED' else str(error_msg)[:200]
+                acc['last_sent_at'] = now_iso
+        data['smtp_accounts'] = accounts
+        logs = list(data.get('delivery_logs') or []) if isinstance(data.get('delivery_logs'), list) else []
+        logs.insert(0, {
+            'timestamp': now_iso,
+            'sender': sender_email,
+            'recipients': ', '.join(recipients),
+            'status': status_str,
+            'latency_ms': latency_ms,
+            'error': str(error_msg)[:200] if error_msg else '',
+        })
+        data['delivery_logs'] = logs[:20]
+        sec.data_json = data
+        sec.save(update_fields=['data_json'])
+    except Exception:
+        pass
+
+
+def send_test_otp_email(target_email, otp_code: str = None, subject: str = None, heading: str = None, account_id: str = None) -> dict:
     import random
+    import time
     from django.core.mail import EmailMultiAlternatives
 
     if not otp_code:
@@ -323,60 +411,138 @@ def send_test_otp_email(target_email, otp_code: str = None, subject: str = None,
     </div>
     """
 
+    sec = CMSHomeSection.objects.filter(section_type=DEV_SMTP_SECTION_TYPE).first()
+    data = sec.data_json if (sec and isinstance(sec.data_json, dict)) else {}
+    all_accounts = _normalize_smtp_accounts(data)
+    if account_id:
+        candidate_accounts = [a for a in all_accounts if a['id'] == account_id]
+    else:
+        candidate_accounts = [a for a in all_accounts if a['is_enabled']]
+        if not candidate_accounts and all_accounts:
+            candidate_accounts = [all_accounts[0]]
+
+    if not candidate_accounts:
+        candidate_accounts = [None]  # Fall back to env vars if configured
+
     last_err = None
-    ports_to_try = [None, 465]
-    for fallback_port in ports_to_try:
-        conn = None
-        try:
-            conn, sender_email = build_smtp_connection(force_port=fallback_port, timeout=8)
-            msg = EmailMultiAlternatives(
-                subject=sub,
-                body=text_content,
-                from_email=f'ZUNO BuyBack <{sender_email}>',
-                to=recipients,
-                connection=conn,
-            )
-            msg.attach_alternative(html_content, 'text/html')
-            msg.send(fail_silently=False)
-            joined = ', '.join(recipients)
-            return {
-                'success': True,
-                'email': recipients[0],
-                'recipients': recipients,
-                'otp_code': otp_code,
-                'message': f'Verification code {otp_code} emailed successfully to {joined}.'
-            }
-        except Exception as exc:
-            last_err = exc
-            if conn is not None:
-                try:
-                    conn.close()
-                except Exception:
-                    pass
+    for acc in candidate_accounts:
+        for fallback_port in [None, 465]:
+            conn = None
+            t0 = time.monotonic()
+            try:
+                conn, sender_email = build_smtp_connection(force_port=fallback_port, timeout=8, account=acc)
+                msg = EmailMultiAlternatives(
+                    subject=sub,
+                    body=text_content,
+                    from_email=f'ZUNO BuyBack <{sender_email}>',
+                    to=recipients,
+                    connection=conn,
+                )
+                msg.attach_alternative(html_content, 'text/html')
+                msg.send(fail_silently=False)
+                latency_ms = int((time.monotonic() - t0) * 1000)
+                if acc:
+                    _record_smtp_delivery(acc['id'], sender_email, recipients, 'DELIVERED', latency_ms=latency_ms)
+                joined = ', '.join(recipients)
+                return {
+                    'success': True,
+                    'email': recipients[0],
+                    'recipients': recipients,
+                    'sender_used': sender_email,
+                    'latency_ms': latency_ms,
+                    'otp_code': otp_code,
+                    'message': f'Verification code {otp_code} emailed via {sender_email} to {joined} ({latency_ms}ms).'
+                }
+            except Exception as exc:
+                last_err = exc
+                latency_ms = int((time.monotonic() - t0) * 1000)
+                if acc and fallback_port == 465:
+                    _record_smtp_delivery(acc['id'], acc['sender_email'], recipients, 'FAILED', latency_ms=latency_ms, error_msg=str(exc))
+                if conn is not None:
+                    try:
+                        conn.close()
+                    except Exception:
+                        pass
     raise last_err
 
 
-def save_dev_smtp_config(sender_email: str, app_password: str = '', smtp_host: str = 'smtp.gmail.com', smtp_port: int = 587) -> dict:
+def save_dev_smtp_config(sender_email: str = '', app_password: str = '', smtp_host: str = 'smtp.gmail.com', smtp_port: int = 587, smtp_accounts: list = None) -> dict:
+    import uuid
     sec, _ = CMSHomeSection.objects.get_or_create(
         section_type=DEV_SMTP_SECTION_TYPE,
         defaults={'title': 'Developer SMTP Settings', 'is_active': False, 'data_json': {}},
     )
     data = dict(sec.data_json) if isinstance(sec.data_json, dict) else {}
-    data['sender_email'] = str(sender_email or '').strip()
-    data['smtp_host'] = str(smtp_host or 'smtp.gmail.com').strip()
-    data['smtp_port'] = int(smtp_port or 587)
-    clean_pw = str(app_password or '').replace(' ', '').strip()
-    if clean_pw:
-        data['app_password_enc'] = _encrypt_secret(clean_pw)
+    existing_accounts = _normalize_smtp_accounts(data)
+    by_id = {a['id']: a for a in existing_accounts}
+    by_email = {a['sender_email'].lower(): a for a in existing_accounts}
+
+    if isinstance(smtp_accounts, list):
+        new_list = []
+        for item in smtp_accounts:
+            if not isinstance(item, dict):
+                continue
+            email = str(item.get('sender_email') or '').strip()
+            if not email:
+                continue
+            acc_id = str(item.get('id') or uuid.uuid4().hex[:10])
+            prev = by_id.get(acc_id) or by_email.get(email.lower()) or {}
+            clean_pw = str(item.get('app_password') or '').replace(' ', '').strip()
+            enc_pw = _encrypt_secret(clean_pw) if clean_pw else str(prev.get('app_password_enc') or '')
+            new_list.append({
+                'id': acc_id,
+                'sender_email': email,
+                'app_password_enc': enc_pw,
+                'smtp_host': str(item.get('smtp_host') or 'smtp.gmail.com').strip() or 'smtp.gmail.com',
+                'smtp_port': int(item.get('smtp_port') or 587),
+                'is_enabled': item.get('is_enabled', True) is not False,
+                'last_status': str(prev.get('last_status') or 'UNTESTED'),
+                'last_error': str(prev.get('last_error') or ''),
+                'last_sent_at': str(prev.get('last_sent_at') or ''),
+            })
+        data['smtp_accounts'] = new_list
+        primary = next((a for a in new_list if a['is_enabled']), new_list[0] if new_list else None)
+        data['sender_email'] = primary['sender_email'] if primary else ''
+        data['app_password_enc'] = primary['app_password_enc'] if primary else ''
+        data['smtp_host'] = primary['smtp_host'] if primary else 'smtp.gmail.com'
+        data['smtp_port'] = primary['smtp_port'] if primary else 587
+    else:
+        data['sender_email'] = str(sender_email or '').strip()
+        data['smtp_host'] = str(smtp_host or 'smtp.gmail.com').strip()
+        data['smtp_port'] = int(smtp_port or 587)
+        clean_pw = str(app_password or '').replace(' ', '').strip()
+        if clean_pw:
+            data['app_password_enc'] = _encrypt_secret(clean_pw)
+        data['smtp_accounts'] = _normalize_smtp_accounts(data)
+
     sec.is_active = False
     sec.data_json = data
     sec.save()
     return get_dev_smtp_public_status()
 
 
-def get_decrypted_smtp_credentials() -> dict:
+def get_decrypted_smtp_credentials(account: dict = None) -> dict:
+    if isinstance(account, dict) and account.get('sender_email'):
+        enc_pw = str(account.get('app_password_enc') or '').strip()
+        password = _decrypt_secret(enc_pw) if enc_pw else ''
+        smtp_host = str(account.get('smtp_host') or 'smtp.gmail.com').strip()
+        smtp_port = int(account.get('smtp_port') or 587)
+        return {
+            'sender_email': str(account['sender_email']).strip(),
+            'app_password': password,
+            'smtp_host': smtp_host,
+            'smtp_port': smtp_port,
+            'use_tls': smtp_port != 465,
+            'use_ssl': smtp_port == 465,
+        }
+
     sec = CMSHomeSection.objects.filter(section_type=DEV_SMTP_SECTION_TYPE).first()
     data = sec.data_json if (sec and isinstance(sec.data_json, dict)) else {}
+    accounts = _normalize_smtp_accounts(data)
+    primary = next((a for a in accounts if a['is_enabled']), accounts[0] if accounts else None)
+    if primary and primary.get('sender_email'):
+        return get_decrypted_smtp_credentials(primary)
+
     sender_email = str(data.get('sender_email') or os.environ.get('EMAIL_HOST_USER', '')).strip()
     enc_pw = str(data.get('app_password_enc') or '').strip()
     password = _decrypt_secret(enc_pw) if enc_pw else str(os.environ.get('EMAIL_HOST_PASSWORD', '')).strip()
@@ -392,8 +558,8 @@ def get_decrypted_smtp_credentials() -> dict:
     }
 
 
-def build_smtp_connection(force_port=None, timeout=10):
-    creds = get_decrypted_smtp_credentials()
+def build_smtp_connection(force_port=None, timeout=10, account=None):
+    creds = get_decrypted_smtp_credentials(account=account)
     if not creds['sender_email'] or not creds['app_password']:
         raise ValueError('SMTP Sender Email and App Password are not configured in Developer Option.')
     port = int(force_port) if force_port else int(creds['smtp_port'])

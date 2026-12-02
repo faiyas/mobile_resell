@@ -762,6 +762,10 @@ def dev_smtp_save_view(request):
     data = request.data if isinstance(request.data, dict) else {}
     if not verify_dev_pin(data.get('pin', '')):
         return Response({'detail': 'Invalid Developer PIN.'}, status=status.HTTP_403_FORBIDDEN)
+    smtp_accounts = data.get('smtp_accounts')
+    if isinstance(smtp_accounts, list):
+        updated = save_dev_smtp_config(smtp_accounts=smtp_accounts)
+        return Response({'message': 'Developer SMTP accounts saved securely.', **updated})
     sender_email = str(data.get('sender_email') or '').strip()
     app_password = str(data.get('app_password') or '').strip()
     smtp_host = str(data.get('smtp_host') or 'smtp.gmail.com').strip()
@@ -854,16 +858,21 @@ def dev_sms_test_view(request):
 
     action_type = str(data.get('type') or 'sms').lower().strip()
     if action_type == 'email':
-        from .dev_smtp import get_all_admin_emails
+        from .dev_smtp import get_all_admin_emails, get_dev_smtp_public_status
         explicit_email = str(data.get('target_email') or '').strip()
+        account_id = str(data.get('account_id') or '').strip() or None
         targets = [explicit_email] if explicit_email else get_all_admin_emails()
         if not targets and request.user.email:
             targets = [request.user.email]
         try:
-            res = send_test_otp_email(target_email=targets)
+            res = send_test_otp_email(target_email=targets, account_id=account_id)
+            res['smtp'] = get_dev_smtp_public_status()
             return Response(res)
         except Exception as exc:
-            return Response({'detail': f'Email OTP test failed: {exc}'}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({
+                'detail': f'Email OTP test failed: {exc}',
+                'smtp': get_dev_smtp_public_status(),
+            }, status=status.HTTP_400_BAD_REQUEST)
     else:
         phone = str(data.get('phone') or getattr(request.user, 'phone', '') or '9025232453').strip()
         sender_id = data.get('sender_id')

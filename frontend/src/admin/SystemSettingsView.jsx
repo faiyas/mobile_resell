@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { 
   Settings, ShieldCheck, CheckCircle2, Clock, IndianRupee, 
   MapPin, Bell, Globe, Save, RefreshCw, Key, Shield, UserCheck, AlertCircle,
-  Lock, Mail, Eye, EyeOff, Send, Smartphone
+  Lock, Mail, Eye, EyeOff, Send, Smartphone, Plus, Trash2, Check, Activity
 } from 'lucide-react';
 import { api } from '../services/api';
 
@@ -37,6 +37,10 @@ export default function SystemSettingsView({ mode = 'settings' }) {
     masked_password: '',
     is_configured: false,
   });
+  const [smtpAccounts, setSmtpAccounts] = useState([]);
+  const [visiblePasswords, setVisiblePasswords] = useState({});
+  const [deliveryLogs, setDeliveryLogs] = useState([]);
+  const [testingAccountId, setTestingAccountId] = useState(null);
   const [smsForm, setSmsForm] = useState({
     api_key: '',
     sender_id: '',
@@ -45,6 +49,32 @@ export default function SystemSettingsView({ mode = 'settings' }) {
     is_configured: false,
     provider: 'NinzaSMS',
   });
+
+  const syncSmtpFromResponse = (res) => {
+    const accounts = Array.isArray(res.smtp_accounts) ? res.smtp_accounts : [];
+    setSmtpAccounts(
+      accounts.length > 0
+        ? accounts.map((a) => ({ ...a, app_password: '' }))
+        : [
+            {
+              id: 'primary',
+              sender_email: res.sender_email || '',
+              app_password: '',
+              smtp_host: res.smtp_host || 'smtp.gmail.com',
+              smtp_port: res.smtp_port || 587,
+              is_enabled: true,
+              is_configured: !!res.is_configured,
+              masked_password: res.masked_password || '',
+              last_status: 'UNTESTED',
+              last_error: '',
+              last_sent_at: '',
+            },
+          ]
+    );
+    if (Array.isArray(res.delivery_logs)) {
+      setDeliveryLogs(res.delivery_logs);
+    }
+  };
 
   const handleUnlockDev = async (e) => {
     e.preventDefault();
@@ -61,6 +91,7 @@ export default function SystemSettingsView({ mode = 'settings' }) {
         is_configured: !!res.is_configured,
         app_password: '',
       }));
+      syncSmtpFromResponse(res);
       const sms = res.sms || {};
       setSmsForm(prev => ({
         ...prev,
@@ -80,24 +111,62 @@ export default function SystemSettingsView({ mode = 'settings' }) {
     }
   };
 
+  const handleAddSmtpAccount = () => {
+    setSmtpAccounts((prev) => [
+      ...prev,
+      {
+        id: `smtp_${Date.now()}`,
+        sender_email: '',
+        app_password: '',
+        smtp_host: 'smtp.gmail.com',
+        smtp_port: 587,
+        is_enabled: true,
+        is_configured: false,
+        masked_password: '',
+        last_status: 'UNTESTED',
+        last_error: '',
+        last_sent_at: '',
+      },
+    ]);
+  };
+
+  const handleDeleteSmtpAccount = (id) => {
+    setSmtpAccounts((prev) => prev.filter((a) => a.id !== id));
+  };
+
+  const handleUpdateSmtpField = (id, field, value) => {
+    setSmtpAccounts((prev) => prev.map((a) => (a.id === id ? { ...a, [field]: value } : a)));
+  };
+
   const handleSaveDevSmtp = async () => {
+    const validAccounts = smtpAccounts.filter((a) => (a.sender_email || '').trim().length > 0);
+    if (validAccounts.length === 0) {
+      setDevMsg({ type: 'error', text: 'Add at least one Sender Email ID before saving.' });
+      return;
+    }
     setDevSaving(true);
     setDevMsg({ type: '', text: '' });
     try {
       const res = await api.saveDevSmtp({
         pin: devPin,
-        sender_email: devForm.sender_email,
-        app_password: devForm.app_password,
-        smtp_host: devForm.smtp_host,
-        smtp_port: Number(devForm.smtp_port) || 587,
+        smtp_accounts: validAccounts.map((a) => ({
+          id: a.id,
+          sender_email: a.sender_email.trim(),
+          app_password: a.app_password || '',
+          smtp_host: a.smtp_host || 'smtp.gmail.com',
+          smtp_port: Number(a.smtp_port) || 587,
+          is_enabled: a.is_enabled !== false,
+        })),
       });
+      syncSmtpFromResponse(res);
       setDevForm(prev => ({
         ...prev,
+        sender_email: res.sender_email || prev.sender_email,
         masked_password: res.masked_password || prev.masked_password,
         is_configured: !!res.is_configured,
         app_password: '',
       }));
-      setDevMsg({ type: 'success', text: res.message || 'SMTP credentials saved securely.' });
+      setDevMsg({ type: 'success', text: res.message || 'SMTP accounts saved securely.' });
     } catch (err) {
       setDevMsg({ type: 'error', text: err.message || 'Failed to save SMTP settings.' });
     } finally {
@@ -208,23 +277,30 @@ export default function SystemSettingsView({ mode = 'settings' }) {
     }
   };
 
-  const handleTestDevOtpEmail = async () => {
+  const handleTestDevOtpEmail = async (accountId = null) => {
+    if (accountId) setTestingAccountId(accountId);
     setEmailOtpTesting(true);
     setDevMsg({ type: '', text: '' });
     try {
       const res = await api.testDevSms({
         pin: devPin,
         type: 'email',
-        target_email: devForm.sender_email || '',
+        account_id: accountId || '',
       });
+      if (res.smtp) syncSmtpFromResponse(res.smtp);
       setDevMsg({
         type: 'success',
-        text: `✅ ${res.message || 'Test OTP emailed successfully!'} (Generated Code: ${res.otp_code})`,
+        text: `✅ ${res.message || 'Test OTP emailed successfully!'} (Code: ${res.otp_code})`,
       });
     } catch (err) {
       setDevMsg({ type: 'error', text: err.message || 'Failed to send Test OTP Email.' });
+      try {
+        const refreshed = await api.unlockDevSmtp(devPin);
+        syncSmtpFromResponse(refreshed);
+      } catch (_) {}
     } finally {
       setEmailOtpTesting(false);
+      setTestingAccountId(null);
     }
   };
 
@@ -641,63 +717,143 @@ export default function SystemSettingsView({ mode = 'settings' }) {
             </button>
           </form>
         ) : (
-          <div className="space-y-3">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Sender Email ID *</label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-                  <input
-                    type="email"
-                    value={devForm.sender_email}
-                    onChange={(e) => setDevForm({ ...devForm, sender_email: e.target.value })}
-                    placeholder="yourgmail@gmail.com"
-                    className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs focus:bg-white focus:border-[#65A30D] outline-none"
-                  />
+                <h4 className="text-xs font-extrabold text-slate-900">SMTP Sender Accounts (Tick active senders)</h4>
+                <p className="text-[11px] text-slate-500">Tick which email(s) should send OTPs &amp; reports. Multiple ticked emails act as automatic failover.</p>
+              </div>
+              <button
+                type="button"
+                onClick={handleAddSmtpAccount}
+                className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-[#65A30D] text-white text-xs font-bold flex items-center gap-1.5 transition shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Add Mail
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              {smtpAccounts.map((acc, idx) => (
+                <div
+                  key={acc.id}
+                  className={`p-3.5 rounded-2xl border transition space-y-3 ${
+                    acc.is_enabled ? 'border-[#65A30D]/50 bg-lime-50/30' : 'border-slate-200 bg-slate-50/50 opacity-80'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleUpdateSmtpField(acc.id, 'is_enabled', !acc.is_enabled)}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-black flex items-center gap-1 border transition ${
+                          acc.is_enabled
+                            ? 'bg-[#65A30D] text-white border-[#65A30D]'
+                            : 'bg-white text-slate-500 border-slate-300'
+                        }`}
+                        title="Tick to enable this sender"
+                      >
+                        <Check className="w-3 h-3" />
+                        <span>{acc.is_enabled ? 'Active' : 'Off'}</span>
+                      </button>
+                      <span className="text-xs font-extrabold text-slate-800">Sender #{idx + 1}</span>
+                      {acc.last_status === 'OK' && (
+                        <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
+                          ✓ Delivered
+                        </span>
+                      )}
+                      {acc.last_status === 'FAILED' && (
+                        <span className="text-[10px] font-bold bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full" title={acc.last_error}>
+                          ✗ Failed
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleTestDevOtpEmail(acc.id)}
+                        disabled={emailOtpTesting || !acc.sender_email}
+                        className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:border-[#65A30D] text-[11px] font-bold text-slate-700 flex items-center gap-1 transition disabled:opacity-50"
+                      >
+                        <Send className="w-3 h-3 text-[#65A30D]" />
+                        <span>{testingAccountId === acc.id ? 'Monitoring...' : 'Monitor OTP'}</span>
+                      </button>
+                      {smtpAccounts.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteSmtpAccount(acc.id)}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+                          title="Delete sender"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">Sender Email ID *</label>
+                      <div className="relative">
+                        <Mail className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                        <input
+                          type="email"
+                          value={acc.sender_email}
+                          onChange={(e) => handleUpdateSmtpField(acc.id, 'sender_email', e.target.value)}
+                          placeholder="yourgmail@gmail.com"
+                          className="w-full pl-8 pr-3 py-2 bg-white border border-slate-300 rounded-xl text-xs focus:border-[#65A30D] outline-none"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                        {acc.is_configured
+                          ? `App Password (blank keeps ${acc.masked_password})`
+                          : 'SMTP App Password *'}
+                      </label>
+                      <div className="relative">
+                        <Key className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                        <input
+                          type={visiblePasswords[acc.id] ? 'text' : 'password'}
+                          value={acc.app_password || ''}
+                          onChange={(e) => handleUpdateSmtpField(acc.id, 'app_password', e.target.value)}
+                          placeholder="16-char Google App Password"
+                          className="w-full pl-8 pr-9 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono focus:border-[#65A30D] outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setVisiblePasswords((prev) => ({ ...prev, [acc.id]: !prev[acc.id] }))}
+                          className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600"
+                        >
+                          {visiblePasswords[acc.id] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">SMTP Host</label>
+                      <input
+                        type="text"
+                        value={acc.smtp_host}
+                        onChange={(e) => handleUpdateSmtpField(acc.id, 'smtp_host', e.target.value)}
+                        className="w-full p-2 bg-white border border-slate-300 rounded-xl text-xs font-mono focus:border-[#65A30D] outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">SMTP Port</label>
+                      <input
+                        type="number"
+                        value={acc.smtp_port}
+                        onChange={(e) => handleUpdateSmtpField(acc.id, 'smtp_port', e.target.value)}
+                        className="w-full p-2 bg-white border border-slate-300 rounded-xl text-xs font-mono focus:border-[#65A30D] outline-none"
+                      />
+                    </div>
+                  </div>
+                  {acc.last_error && acc.last_status === 'FAILED' && (
+                    <p className="text-[11px] text-rose-600 font-semibold">Last Error: {acc.last_error}</p>
+                  )}
                 </div>
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  {devForm.is_configured
-                    ? `SMTP App Password (leave blank to keep ${devForm.masked_password})`
-                    : 'SMTP App Password *'}
-                </label>
-                <div className="relative">
-                  <Key className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-                  <input
-                    type={showAppPass ? 'text' : 'password'}
-                    value={devForm.app_password}
-                    onChange={(e) => setDevForm({ ...devForm, app_password: e.target.value })}
-                    placeholder="16-char Google App Password"
-                    className="w-full pl-9 pr-9 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:bg-white focus:border-[#65A30D] outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowAppPass((v) => !v)}
-                    className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600"
-                  >
-                    {showAppPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">SMTP Host</label>
-                <input
-                  type="text"
-                  value={devForm.smtp_host}
-                  onChange={(e) => setDevForm({ ...devForm, smtp_host: e.target.value })}
-                  className="w-full p-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:bg-white focus:border-[#65A30D] outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">SMTP Port</label>
-                <input
-                  type="number"
-                  value={devForm.smtp_port}
-                  onChange={(e) => setDevForm({ ...devForm, smtp_port: e.target.value })}
-                  className="w-full p-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:bg-white focus:border-[#65A30D] outline-none"
-                />
-              </div>
+              ))}
             </div>
 
             <div className="flex flex-wrap gap-2 pt-1">
@@ -708,7 +864,7 @@ export default function SystemSettingsView({ mode = 'settings' }) {
                 className="bg-[#65A30D] hover:bg-[#111315] disabled:opacity-50 text-white text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 transition"
               >
                 <Save className="w-3.5 h-3.5" />
-                {devSaving ? 'Saving...' : 'Save SMTP Settings'}
+                {devSaving ? 'Saving...' : 'Save SMTP Accounts'}
               </button>
               <button
                 type="button"
@@ -729,6 +885,34 @@ export default function SystemSettingsView({ mode = 'settings' }) {
                 {devTesting ? 'Generating...' : 'Send Report Now'}
               </button>
             </div>
+
+            {deliveryLogs.length > 0 && (
+              <div className="border-t border-slate-100 pt-3 space-y-2">
+                <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-800">
+                  <Activity className="w-3.5 h-3.5 text-[#65A30D]" />
+                  <span>Live Email OTP Delivery Monitor (Last {deliveryLogs.length})</span>
+                </div>
+                <div className="max-h-40 overflow-y-auto space-y-1.5 text-[11px]">
+                  {deliveryLogs.map((log, i) => (
+                    <div
+                      key={i}
+                      className="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 border border-slate-150"
+                    >
+                      <div className="min-w-0">
+                        <span className={`font-black mr-2 ${log.status === 'DELIVERED' ? 'text-emerald-700' : 'text-rose-600'}`}>
+                          {log.status === 'DELIVERED' ? '✓ DELIVERED' : '✗ FAILED'}
+                        </span>
+                        <span className="font-mono text-slate-700">{log.sender} → {log.recipients}</span>
+                        {log.error && <p className="text-[10px] text-rose-600 truncate">{log.error}</p>}
+                      </div>
+                      <span className="text-[10px] font-mono text-slate-400 shrink-0">
+                        {log.latency_ms ? `${log.latency_ms}ms` : ''}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* SMS Gateway (NizoraSMS & Test OTP) */}
             <div className="border-t border-slate-100 pt-4 mt-2">
