@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
 import 'api_service.dart';
 
@@ -78,6 +79,19 @@ class AppNotificationService extends ChangeNotifier {
 
   Future<void> init() async {
     if (_initialized) return;
+    try {
+      // Purge any legacy local notification storage left by older app versions
+      final prefs = await SharedPreferences.getInstance();
+      for (final legacyKey in const [
+        'dolly_in_app_notifications_v1',
+        'dolly_dismissed_notif_ids_v1',
+        'dolly_fcm_shown_ids_v1',
+        'dolly_order_status_snapshot_v1',
+        'dolly_notifications_enabled_v1',
+      ]) {
+        await prefs.remove(legacyKey);
+      }
+    } catch (_) {}
     await ApiService.loadCachedBillingEnabled();
     await _initFirebaseMessaging();
     _initialized = true;

@@ -52,6 +52,10 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
   bool _devSmsSaving = false;
   bool _devSmsTesting = false;
   bool _devEmailOtpTesting = false;
+  List<Map<String, dynamic>> _smtpAccounts = [];
+  List<Map<String, dynamic>> _deliveryLogs = [];
+  String? _testingAccountId;
+  final Map<String, bool> _visibleSmtpPasses = {};
   bool _notificationsEnabled = true;
   bool _notifToggling = false;
   bool _billingEnabled = true;
@@ -70,6 +74,36 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
   final _bizHelplineCtrl = TextEditingController();
   final _bizEmailCtrl = TextEditingController();
   bool _isSavingBiz = false;
+
+  void _syncSmtpFromResponse(Map<String, dynamic> res) {
+    final rawAccounts = res['smtp_accounts'];
+    if (rawAccounts is List && rawAccounts.isNotEmpty) {
+      _smtpAccounts = rawAccounts.whereType<Map>().map((a) {
+        final m = Map<String, dynamic>.from(a);
+        m['app_password'] = '';
+        return m;
+      }).toList();
+    } else {
+      _smtpAccounts = [
+        {
+          'id': 'primary',
+          'sender_email': res['sender_email']?.toString() ?? '',
+          'app_password': '',
+          'smtp_host': res['smtp_host']?.toString() ?? 'smtp.gmail.com',
+          'smtp_port': res['smtp_port'] ?? 587,
+          'is_enabled': true,
+          'is_configured': res['is_configured'] == true,
+          'masked_password': res['masked_password']?.toString() ?? '',
+          'last_status': 'UNTESTED',
+          'last_error': '',
+        }
+      ];
+    }
+    final rawLogs = res['delivery_logs'];
+    if (rawLogs is List) {
+      _deliveryLogs = rawLogs.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+    }
+  }
 
   @override
   void initState() {
@@ -672,6 +706,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                                   _devIsConfigured = res['is_configured'] == true;
                                   _devMaskedPass = res['masked_password']?.toString() ?? '';
                                   _devAppPassCtrl.clear();
+                                  _syncSmtpFromResponse(res);
 
                                   final sms = res['sms'] as Map<String, dynamic>? ?? {};
                                   _devSmsIsConfigured = sms['is_configured'] == true;
@@ -697,60 +732,221 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                   ],
                 ),
               ] else ...[
-                TextField(
-                  controller: _devEmailCtrl,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: InputDecoration(
-                    labelText: 'Sender Email ID *',
-                    hintText: 'yourgmail@gmail.com',
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                    isDense: true,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _devAppPassCtrl,
-                  obscureText: !_showDevAppPass,
-                  decoration: InputDecoration(
-                    labelText: _devIsConfigured ? 'SMTP App Password (leave blank to keep $_devMaskedPass)' : 'SMTP App Password *',
-                    hintText: '16-char Google App Password',
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                    isDense: true,
-                    suffixIcon: IconButton(
-                      icon: Icon(_showDevAppPass ? Icons.visibility_off : Icons.visibility, size: 18),
-                      onPressed: () => setState(() => _showDevAppPass = !_showDevAppPass),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
                 Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Expanded(
-                      flex: 2,
-                      child: TextField(
-                        controller: _devHostCtrl,
-                        decoration: InputDecoration(
-                          labelText: 'SMTP Host',
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                          isDense: true,
-                        ),
+                    const Expanded(
+                      child: Text(
+                        'SMTP Senders (Tick active mails)',
+                        style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5, color: AppTheme.textPrimary),
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextField(
-                        controller: _devPortCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration: InputDecoration(
-                          labelText: 'Port',
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                          isDense: true,
-                        ),
-                      ),
+                    TextButton.icon(
+                      onPressed: () {
+                        setState(() {
+                          _smtpAccounts.add({
+                            'id': 'smtp_${DateTime.now().millisecondsSinceEpoch}',
+                            'sender_email': '',
+                            'app_password': '',
+                            'smtp_host': 'smtp.gmail.com',
+                            'smtp_port': 587,
+                            'is_enabled': true,
+                            'is_configured': false,
+                            'masked_password': '',
+                            'last_status': 'UNTESTED',
+                            'last_error': '',
+                          });
+                        });
+                      },
+                      icon: const Icon(Icons.add_circle_outline_rounded, size: 16, color: AppTheme.primaryGreen),
+                      label: const Text('Add Mail', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppTheme.primaryGreen)),
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 6),
+                ..._smtpAccounts.asMap().entries.map((entry) {
+                  final idx = entry.key;
+                  final acc = entry.value;
+                  final accId = acc['id']?.toString() ?? 'acc_$idx';
+                  final isEnabled = acc['is_enabled'] != false;
+                  final isConfigured = acc['is_configured'] == true;
+                  final maskedPw = acc['masked_password']?.toString() ?? '';
+                  final lastStatus = acc['last_status']?.toString() ?? 'UNTESTED';
+                  final lastError = acc['last_error']?.toString() ?? '';
+                  final showPw = _visibleSmtpPasses[accId] == true;
+
+                  return Container(
+                    key: ValueKey(accId),
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: isEnabled ? AppTheme.lightGreen.withValues(alpha: 0.35) : Colors.grey.shade50,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: isEnabled ? AppTheme.primaryGreen.withValues(alpha: 0.5) : Colors.grey.shade300),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            InkWell(
+                              onTap: () => setState(() => acc['is_enabled'] = !isEnabled),
+                              borderRadius: BorderRadius.circular(8),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: isEnabled ? AppTheme.primaryGreen : Colors.white,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(color: isEnabled ? AppTheme.primaryGreen : Colors.grey.shade400),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.check_rounded, size: 13, color: isEnabled ? Colors.white : Colors.grey),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      isEnabled ? 'Active' : 'Off',
+                                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: isEnabled ? Colors.white : Colors.grey.shade700),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text('Sender #${idx + 1}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                            const SizedBox(width: 6),
+                            if (lastStatus == 'OK')
+                              const Text('✓ Delivered', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Colors.green)),
+                            if (lastStatus == 'FAILED')
+                              const Text('✗ Failed', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Colors.red)),
+                            const Spacer(),
+                            IconButton(
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
+                              icon: _testingAccountId == accId
+                                  ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                                  : const Icon(Icons.send_rounded, size: 16, color: AppTheme.primaryGreen),
+                              tooltip: 'Monitor OTP',
+                              onPressed: (_devEmailOtpTesting || (acc['sender_email']?.toString().trim().isEmpty ?? true))
+                                  ? null
+                                  : () async {
+                                      setState(() {
+                                        _devEmailOtpTesting = true;
+                                        _testingAccountId = accId;
+                                      });
+                                      try {
+                                        final res = await _api.testDevSms({
+                                          'pin': _devUnlockedPin,
+                                          'type': 'email',
+                                          'account_id': accId,
+                                        });
+                                        if (mounted) {
+                                          if (res['smtp'] is Map) {
+                                            setState(() => _syncSmtpFromResponse(Map<String, dynamic>.from(res['smtp'])));
+                                          }
+                                          AppToast.show(context, '✓ ${res['message']}', backgroundColor: AppTheme.darkGreen);
+                                        }
+                                      } catch (e) {
+                                        if (mounted) {
+                                          AppToast.show(context, e.toString().replaceFirst('Exception: ', ''), backgroundColor: Colors.red);
+                                        }
+                                      } finally {
+                                        if (mounted) {
+                                          setState(() {
+                                            _devEmailOtpTesting = false;
+                                            _testingAccountId = null;
+                                          });
+                                        }
+                                      }
+                                    },
+                            ),
+                            if (_smtpAccounts.length > 1) ...[
+                              const SizedBox(width: 8),
+                              IconButton(
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(),
+                                icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Colors.red),
+                                tooltip: 'Delete sender',
+                                onPressed: () => setState(() => _smtpAccounts.removeAt(idx)),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        TextFormField(
+                          initialValue: acc['sender_email']?.toString() ?? '',
+                          keyboardType: TextInputType.emailAddress,
+                          onChanged: (v) => acc['sender_email'] = v,
+                          decoration: InputDecoration(
+                            labelText: 'Sender Email ID *',
+                            hintText: 'yourgmail@gmail.com',
+                            filled: true,
+                            fillColor: Colors.white,
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                            isDense: true,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextFormField(
+                          initialValue: acc['app_password']?.toString() ?? '',
+                          obscureText: !showPw,
+                          onChanged: (v) => acc['app_password'] = v,
+                          decoration: InputDecoration(
+                            labelText: isConfigured ? 'App Password (blank keeps $maskedPw)' : 'SMTP App Password *',
+                            hintText: '16-char Google App Password',
+                            filled: true,
+                            fillColor: Colors.white,
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                            isDense: true,
+                            suffixIcon: IconButton(
+                              icon: Icon(showPw ? Icons.visibility_off : Icons.visibility, size: 16),
+                              onPressed: () => setState(() => _visibleSmtpPasses[accId] = !showPw),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              flex: 2,
+                              child: TextFormField(
+                                initialValue: acc['smtp_host']?.toString() ?? 'smtp.gmail.com',
+                                onChanged: (v) => acc['smtp_host'] = v,
+                                decoration: InputDecoration(
+                                  labelText: 'SMTP Host',
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                                  isDense: true,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: TextFormField(
+                                initialValue: (acc['smtp_port'] ?? 587).toString(),
+                                keyboardType: TextInputType.number,
+                                onChanged: (v) => acc['smtp_port'] = int.tryParse(v.trim()) ?? 587,
+                                decoration: InputDecoration(
+                                  labelText: 'Port',
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                                  isDense: true,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (lastStatus == 'FAILED' && lastError.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Text('Error: $lastError', style: const TextStyle(fontSize: 10, color: Colors.red, fontWeight: FontWeight.w600)),
+                        ],
+                      ],
+                    ),
+                  );
+                }),
+                const SizedBox(height: 8),
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton.icon(
@@ -762,23 +958,30 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                     onPressed: _devSaving
                         ? null
                         : () async {
+                            final valid = _smtpAccounts.where((a) => (a['sender_email']?.toString().trim().isNotEmpty ?? false)).toList();
+                            if (valid.isEmpty) {
+                              AppToast.show(context, 'Add at least one Sender Email ID.', backgroundColor: Colors.red);
+                              return;
+                            }
                             setState(() => _devSaving = true);
                             try {
                               final res = await _api.saveDevSmtp({
                                 'pin': _devUnlockedPin,
-                                'sender_email': _devEmailCtrl.text.trim(),
-                                'app_password': _devAppPassCtrl.text.trim(),
-                                'smtp_host': _devHostCtrl.text.trim(),
-                                'smtp_port': int.tryParse(_devPortCtrl.text.trim()) ?? 587,
+                                'smtp_accounts': valid.map((a) => {
+                                  'id': a['id'],
+                                  'sender_email': a['sender_email'].toString().trim(),
+                                  'app_password': a['app_password']?.toString().trim() ?? '',
+                                  'smtp_host': a['smtp_host']?.toString().trim() ?? 'smtp.gmail.com',
+                                  'smtp_port': int.tryParse('${a['smtp_port'] ?? 587}') ?? 587,
+                                  'is_enabled': a['is_enabled'] != false,
+                                }).toList(),
                               });
                               if (!mounted) return;
                               setState(() {
-                                _devIsConfigured = res['is_configured'] == true;
-                                _devMaskedPass = res['masked_password']?.toString() ?? _devMaskedPass;
-                                _devAppPassCtrl.clear();
+                                _syncSmtpFromResponse(res);
                                 _devSaving = false;
                               });
-                              AppToast.show(context, res['message']?.toString() ?? 'SMTP settings saved!', backgroundColor: AppTheme.darkGreen);
+                              AppToast.show(context, res['message']?.toString() ?? 'SMTP accounts saved!', backgroundColor: AppTheme.darkGreen);
                             } catch (e) {
                               if (!mounted) return;
                               setState(() => _devSaving = false);
@@ -788,7 +991,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                     icon: _devSaving
                         ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                         : const Icon(Icons.save_rounded, size: 16),
-                    label: Text(_devSaving ? 'Saving...' : 'Save SMTP Settings', style: const TextStyle(fontWeight: FontWeight.bold)),
+                    label: Text(_devSaving ? 'Saving...' : 'Save SMTP Accounts', style: const TextStyle(fontWeight: FontWeight.bold)),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -1004,9 +1207,11 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                                   final res = await _api.testDevSms({
                                     'pin': _devUnlockedPin,
                                     'type': 'email',
-                                    'target_email': _devEmailCtrl.text.trim(),
                                   });
                                   if (mounted) {
+                                    if (res['smtp'] is Map) {
+                                      setState(() => _syncSmtpFromResponse(Map<String, dynamic>.from(res['smtp'])));
+                                    }
                                     AppToast.show(context, '✓ ${res['message']} (Code: ${res['otp_code']})', backgroundColor: AppTheme.darkGreen);
                                   }
                                 } catch (e) {
@@ -1026,6 +1231,38 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                   ],
                 ),
                 const SizedBox(height: 14),
+                if (_deliveryLogs.isNotEmpty) ...[
+                  const Divider(),
+                  const Text('Live Email OTP Delivery Monitor', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: AppTheme.textPrimary)),
+                  const SizedBox(height: 6),
+                  ..._deliveryLogs.take(8).map((log) {
+                    final ok = log['status'] == 'DELIVERED';
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 6),
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: ok ? Colors.green.shade50 : Colors.red.shade50,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: ok ? Colors.green.shade200 : Colors.red.shade200),
+                      ),
+                      child: Row(
+                        children: [
+                          Text(ok ? '✓' : '✗', style: TextStyle(fontWeight: FontWeight.w900, color: ok ? Colors.green : Colors.red)),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              '${log['sender']} → ${log['recipients']}',
+                              style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (log['latency_ms'] != null)
+                            Text('${log['latency_ms']}ms', style: const TextStyle(fontSize: 10, color: AppTheme.textSecondary)),
+                        ],
+                      ),
+                    );
+                  }),
+                ],
                 const Divider(),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
