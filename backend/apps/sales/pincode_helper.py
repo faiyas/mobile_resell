@@ -164,7 +164,6 @@ STATE_CODE_MAP = {
     '50': 'Telangana', '51': 'Andhra Pradesh', '52': 'Andhra Pradesh', '53': 'Andhra Pradesh',
     '56': 'Karnataka', '57': 'Karnataka', '58': 'Karnataka', '59': 'Karnataka',
     '60': 'Tamil Nadu', '61': 'Tamil Nadu', '62': 'Tamil Nadu', '63': 'Tamil Nadu', '64': 'Tamil Nadu',
-    '65': 'Tamil Nadu', '66': 'Puducherry',
     '67': 'Kerala', '68': 'Kerala', '69': 'Kerala',
     '70': 'West Bengal', '71': 'West Bengal', '72': 'West Bengal', '73': 'West Bengal', '74': 'West Bengal',
     '75': 'Odisha', '76': 'Odisha', '77': 'Odisha',
@@ -202,26 +201,98 @@ def _is_pincode_in_served_list(clean_pin: str) -> bool:
         return True
 
 
+def _lookup_india_post(clean_pin: str):
+    """
+    Verifies a 6-digit Indian PIN code against India Post API (cached 24h).
+    Returns:
+      - ('VALID', (city, district, state)) if verified by India Post
+      - ('INVALID', None) if India Post explicitly says no records found
+      - ('UNAVAILABLE', None) if network/timeout prevents verification
+    """
+    from django.core.cache import cache
+    cache_key = f'india_post_pin_{clean_pin}'
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+
+    try:
+        import json
+        import urllib.request
+        req = urllib.request.Request(
+            f'https://api.postalpincode.in/pincode/{clean_pin}',
+            headers={'User-Agent': 'ZunoBuyback/1.0'},
+        )
+        with urllib.request.urlopen(req, timeout=2.5) as resp:
+            data = json.loads(resp.read().decode('utf-8'))
+        if isinstance(data, list) and data:
+            entry = data[0]
+            status_str = str(entry.get('Status', '')).strip()
+            offices = entry.get('PostOffice') or []
+            if status_str == 'Success' and offices:
+                po = offices[0]
+                district = str(po.get('District') or '').strip()
+                block = str(po.get('Block') or '').strip()
+                state = str(po.get('State') or '').strip()
+                city = block if (block and block.lower() != 'na') else (district or state)
+                result = ('VALID', (city, district or city, state))
+                cache.set(cache_key, result, 86400)
+                return result
+            if status_str == 'Error':
+                result = ('INVALID', None)
+                cache.set(cache_key, result, 86400)
+                return result
+    except Exception:
+        pass
+    return ('UNAVAILABLE', None)
+
+
 def resolve_pincode(pincode: str) -> dict:
     clean = str(pincode).strip().replace(' ', '')
-    if not clean.isdigit() or len(clean) != 6:
+    if (
+        not clean.isdigit()
+        or len(clean) != 6
+        or clean[0] not in '12345678'
+        or len(set(clean)) == 1
+    ):
         return {
             'valid': False,
             'serviceable': False,
             'pincode': clean,
-            'message': 'Please enter a valid 6-digit Indian PIN code'
+            'message': 'Not a valid Indian PIN code.'
         }
 
     prefix_3 = clean[:3]
     prefix_2 = clean[:2]
-    is_serviceable = _is_pincode_in_served_list(clean)
+    if prefix_2 not in STATE_CODE_MAP and prefix_3 not in PIN_PREFIX_CITY_MAP:
+        return {
+            'valid': False,
+            'serviceable': False,
+            'pincode': clean,
+            'message': 'Not a valid Indian PIN code.'
+        }
 
-    if prefix_3 in PIN_PREFIX_CITY_MAP:
+    post_status, post_info = _lookup_india_post(clean)
+    if post_status == 'INVALID':
+        return {
+            'valid': False,
+            'serviceable': False,
+            'pincode': clean,
+            'message': 'Not a valid Indian PIN code.'
+        }
+
+    if post_status == 'VALID' and post_info is not None:
+        city, district, state = post_info
+    elif prefix_3 in PIN_PREFIX_CITY_MAP:
         city, district, state = PIN_PREFIX_CITY_MAP[prefix_3]
     else:
-        state = STATE_CODE_MAP.get(prefix_2, 'India')
-        city = f'{state} Region'
-        district = state
+        return {
+            'valid': False,
+            'serviceable': False,
+            'pincode': clean,
+            'message': 'Not a valid Indian PIN code.'
+        }
+
+    is_serviceable = _is_pincode_in_served_list(clean)
 
     if not is_serviceable:
         return {
