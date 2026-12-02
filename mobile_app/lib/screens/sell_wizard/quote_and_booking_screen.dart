@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../config/theme.dart';
+import '../../config/typography.dart';
 import '../../models/models.dart';
 import '../../services/api_service.dart';
 import '../../services/draft_sell_service.dart';
@@ -62,6 +63,7 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
   // Form Fields
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
+  final _altPhoneController = TextEditingController();
   final _addressController = TextEditingController();
   final _cityController = TextEditingController();
   final _pincodeController = TextEditingController();
@@ -133,7 +135,8 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
       if (_pincodeController.text.isEmpty && user.pincode.isNotEmpty) _pincodeController.text = user.pincode;
       if (_upiController.text.isEmpty && user.defaultUpiId.isNotEmpty) _upiController.text = user.defaultUpiId;
 
-      if (_addressController.text.trim().isEmpty) {
+      if (_addressController.text.trim().isEmpty ||
+          _phoneController.text.replaceAll(RegExp(r'\D'), '').length < 10) {
         _isEditingAddress = true;
       }
     }
@@ -143,6 +146,7 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
   void dispose() {
     _nameController.dispose();
     _phoneController.dispose();
+    _altPhoneController.dispose();
     _addressController.dispose();
     _cityController.dispose();
     _pincodeController.dispose();
@@ -273,6 +277,7 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
         'variant_id': widget.variant.id,
         'customer_name': _nameController.text.trim(),
         'customer_phone': _phoneController.text.trim(),
+        'alternate_phone': _altPhoneController.text.trim(),
         'pickup_address': _addressController.text.trim(),
         'pickup_city': cityVal,
         'pickup_pincode': _pincodeController.text.trim(),
@@ -479,7 +484,7 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
                             ],
                           ),
                           const SizedBox(height: 6),
-                          if (!_isEditingAddress)
+                          if (!_isEditingAddress) ...[
                             Text(
                               _addressController.text.isNotEmpty
                                   ? '${_addressController.text}, ${_cityController.text} ${_pincodeController.text}'
@@ -488,7 +493,47 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
                                       : 'No saved address. Tap Change to enter address.'),
                               style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary, height: 1.3),
                             ),
+                            if (_altPhoneController.text.trim().isNotEmpty) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                'Alt. Contact: ${_altPhoneController.text.trim()}',
+                                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textSecondary),
+                              ),
+                            ],
+                          ],
                           if (_isEditingAddress) ...[
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: TextFormField(
+                                    controller: _phoneController,
+                                    keyboardType: TextInputType.phone,
+                                    maxLength: 10,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Mobile Number *',
+                                      hintText: '10-digit mobile',
+                                      counterText: '',
+                                      isDense: true,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: TextFormField(
+                                    controller: _altPhoneController,
+                                    keyboardType: TextInputType.phone,
+                                    maxLength: 10,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Alt. Contact (Optional)',
+                                      hintText: 'Optional 10-digit',
+                                      counterText: '',
+                                      isDense: true,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                             const SizedBox(height: 8),
                             TextFormField(
                               controller: _addressController,
@@ -960,8 +1005,8 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'â‚¹ ${_estimatedPrice.toStringAsFixed(0)}',
-                          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: AppTheme.textPrimary),
+                          '\u20B9 ${_estimatedPrice.toStringAsFixed(0)}',
+                          style: AppTypography.priceDisplay(context, color: AppTheme.textPrimary),
                         ),
                         const SizedBox(height: 6),
 
@@ -998,16 +1043,19 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text('Get Value', style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
-                            Text('â‚¹ ${_estimatedPrice.toStringAsFixed(0)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text('Get value', style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
-                            Text('â‚¹ ${_estimatedPrice.toStringAsFixed(0)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+                            Expanded(
+                              child: Text('Get Value', style: AppTypography.secondaryDescription(context, color: AppTheme.textSecondary)),
+                            ),
+                            const SizedBox(width: 12),
+                            Flexible(
+                              child: Text(
+                                '\u20B9 ${_estimatedPrice.toStringAsFixed(0)}',
+                                textAlign: TextAlign.right,
+                                style: AppTypography.cardTitle(context, color: AppTheme.textPrimary).copyWith(
+                                  fontFamilyFallback: <String>['Roboto', ...AppTypography.fallbackFamilies],
+                                ),
+                              ),
+                            ),
                           ],
                         ),
 

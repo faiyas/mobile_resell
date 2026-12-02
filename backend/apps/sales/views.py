@@ -220,6 +220,7 @@ def sales_list_create_view(request):
                 customer=customer_user,
                 customer_name=data['customer_name'],
                 customer_phone=data['customer_phone'],
+                alternate_phone=data.get('alternate_phone', ''),
                 customer_email=data.get('customer_email', ''),
                 variant=variant,
                 is_custom_device=is_custom,

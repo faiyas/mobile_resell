@@ -249,7 +249,7 @@ class _AdminOperationsViewState extends State<AdminOperationsView> {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    '${order.customerName} (${order.customerPhone}) · ${order.pickupCity}',
+                    '${order.customerName} (${order.customerPhone}${order.alternatePhone != null && order.alternatePhone!.trim().isNotEmpty ? ' · Alt: ${order.alternatePhone}' : ''}) · ${order.pickupCity}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary, fontWeight: FontWeight.w600),

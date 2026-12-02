@@ -1515,7 +1515,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                 children: [
                   Expanded(
                     child: Text(
-                      'Customer: ${order.customerName} Â· ${order.customerPhone}',
+                      'Customer: ${order.customerName} · ${order.customerPhone}${order.alternatePhone != null && order.alternatePhone!.trim().isNotEmpty ? ' (Alt: ${order.alternatePhone})' : ''}',
                       style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
                     ),
                   ),

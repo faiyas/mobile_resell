@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'typography.dart';
 
 class AppTheme {
   // Apple & Android Tactile Feedback Integration (FeedbackGenerator / HapticFeedback)
@@ -50,7 +52,15 @@ class AppTheme {
     ],
   );
 
-  static ThemeData get theme {
+  static ThemeData get theme => _buildTheme(null);
+
+  static ThemeData themeFor(BuildContext context) => _buildTheme(context);
+
+  static ThemeData _buildTheme(BuildContext? context) {
+    final textTheme = context != null
+        ? AppTypography.buildTextTheme(context, primaryColor: textPrimary, secondaryColor: textSecondary)
+        : GoogleFonts.interTextTheme();
+
     return ThemeData(
       useMaterial3: true,
       scaffoldBackgroundColor: canvas,
@@ -60,18 +70,23 @@ class AppTheme {
         secondary: darkGreen,
         surface: cardBg,
       ),
-      fontFamily: 'Roboto',
-      appBarTheme: const AppBarTheme(
+      fontFamily: GoogleFonts.inter().fontFamily,
+      fontFamilyFallback: AppTypography.fallbackFamilies,
+      textTheme: textTheme,
+      appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
         foregroundColor: textPrimary,
         elevation: 0,
         centerTitle: true,
-        titleTextStyle: TextStyle(
-          color: textPrimary,
-          fontSize: 16,
-          fontWeight: FontWeight.w900,
-          letterSpacing: -0.2,
-        ),
+        titleTextStyle: context != null
+            ? AppTypography.pageTitle(context, color: textPrimary)
+            : GoogleFonts.inter(
+                color: textPrimary,
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                height: 1.25,
+                letterSpacing: -0.2,
+              ),
       ),
       cardTheme: CardThemeData(
         color: cardBg.withValues(alpha: 0.85),

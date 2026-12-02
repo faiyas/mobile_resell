@@ -777,6 +777,21 @@ class _AgentDashboardScreenState extends State<AgentDashboardScreen> with Single
                     label: Text(order.customerPhone, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                     onPressed: () => ContactLauncher.callCustomer(context, order.customerPhone),
                   ),
+                  if (order.alternatePhone != null && order.alternatePhone!.trim().isNotEmpty) ...[
+                    const SizedBox(width: 6),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.grey.shade100,
+                        foregroundColor: AppTheme.textPrimary,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                      icon: const Icon(Icons.phone_forwarded_outlined, size: 12, color: AppTheme.textSecondary),
+                      label: Text('Alt: ${order.alternatePhone!}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                      onPressed: () => ContactLauncher.callCustomer(context, order.alternatePhone!),
+                    ),
+                  ],
                 ],
               ),
               const SizedBox(height: 8),

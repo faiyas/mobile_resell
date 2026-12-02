@@ -717,7 +717,10 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
 
                   {/* Customer info */}
                   <div className="bg-slate-50 p-3 rounded-xl text-xs space-y-1 text-slate-600">
-                    <p><strong className="text-slate-800">Customer:</strong> {s.customer_name} ({s.customer_phone})</p>
+                    <p>
+                      <strong className="text-slate-800">Customer:</strong> {s.customer_name} ({s.customer_phone}
+                      {s.alternate_phone ? ` · Alt: ${s.alternate_phone}` : ''})
+                    </p>
                     <p>
                       <strong className="text-slate-800">Method:</strong> {s.beneficiary_type} Â·{' '}
                       <span className="font-mono text-emerald-800 font-bold">
@@ -813,7 +816,10 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                     </td>
                     <td className="py-3.5 px-3">
                       <p className="font-bold text-slate-800">{s.customer_name}</p>
-                      <p className="text-slate-500 text-[11px]">{s.customer_phone}</p>
+                      <p className="text-slate-500 text-[11px]">
+                        {s.customer_phone}
+                        {s.alternate_phone ? ` · Alt: ${s.alternate_phone}` : ''}
+                      </p>
                     </td>
                     <td className="py-3.5 px-3">
                       <p className="font-semibold text-slate-800">{s.brand_name} {s.model_name}</p>

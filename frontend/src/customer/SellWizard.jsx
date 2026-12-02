@@ -156,6 +156,7 @@ const isAfter8PMCutoff = () => {
 
 const [customerName, setCustomerName] = useState(currentUser?.full_name || '');
 const [customerPhone, setCustomerPhone] = useState(currentUser?.phone || '');
+const [alternatePhone, setAlternatePhone] = useState('');
 const [customerEmail, setCustomerEmail] = useState(currentUser?.email || '');
 const [pickupAddress, setPickupAddress] = useState(currentUser?.default_address || '');
 const [pickupCity, setPickupCity] = useState(currentUser?.city || '');
@@ -621,6 +622,7 @@ const handleSubmitBooking = async (e) => {
       triage_answers: triageAnswers,
       customer_name: customerName || currentUser.full_name || 'Customer',
       customer_phone: customerPhone || currentUser.phone || '',
+      alternate_phone: alternatePhone.trim(),
       customer_email: customerEmail || currentUser.email || '',
       pickup_address: addr.trim(),
       pickup_city: (pickupCity || currentUser.city || 'Doorstep Pickup').trim(),
@@ -1466,11 +1468,18 @@ return (
                   </span>
                 </div>
                 {!isEditingAddress ? (
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    {pickupAddress
-                      ? `${pickupAddress}, ${pickupCity} ${pickupPincode}`
-                      : `${currentUser.default_address || ''}, ${currentUser.city || ''} ${currentUser.pincode || ''}` || 'Doorstep Pickup Address'}
-                  </p>
+                  <div className="space-y-0.5">
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      {pickupAddress
+                        ? `${pickupAddress}, ${pickupCity} ${pickupPincode}`
+                        : `${currentUser.default_address || ''}, ${currentUser.city || ''} ${currentUser.pincode || ''}` || 'Doorstep Pickup Address'}
+                    </p>
+                    {alternatePhone.trim() && (
+                      <p className="text-[11px] font-semibold text-slate-500">
+                        Alt. Contact: {alternatePhone.trim()}
+                      </p>
+                    )}
+                  </div>
                 ) : null}
               </div>
               <button
@@ -1485,6 +1494,30 @@ return (
             {/* Address Edit Form (if toggled) */}
             {isEditingAddress && (
               <div className="space-y-2.5 pt-1 animate-fade-in">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">Mobile Number *</label>
+                    <input
+                      type="tel"
+                      maxLength={10}
+                      value={customerPhone}
+                      onChange={(e) => setCustomerPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                      placeholder="10-digit mobile number"
+                      className="w-full p-2 text-xs rounded-xl border border-slate-200 font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">Alternative Contact (Optional)</label>
+                    <input
+                      type="tel"
+                      maxLength={10}
+                      value={alternatePhone}
+                      onChange={(e) => setAlternatePhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                      placeholder="Optional 10-digit number"
+                      className="w-full p-2 text-xs rounded-xl border border-slate-200 font-bold"
+                    />
+                  </div>
+                </div>
                 <div className="flex items-center justify-between">
                   <label className="text-[11px] font-bold text-slate-600">Doorstep Street Address</label>
                   <button

@@ -236,14 +236,23 @@ class ApiService {
           if (fullName != null && fullName.trim().isNotEmpty) 'full_name': fullName.trim(),
         }),
       ).timeout(const Duration(seconds: 25));
-      final decoded = jsonDecode(res.body);
-      if (res.statusCode == 200) {
+      dynamic decoded;
+      try {
+        decoded = jsonDecode(res.body);
+      } catch (_) {
+        decoded = null;
+      }
+      if (res.statusCode == 200 && decoded is Map) {
         final data = Map<String, dynamic>.from(decoded);
         final user = UserModel.fromJson(data['user']);
         await saveAuth(data['token'], user);
         return {'success': true, 'user': user, 'message': data['message']};
       }
-      throw Exception(decoded['detail'] ?? 'Invalid verification code');
+      final detail = decoded is Map ? decoded['detail']?.toString() : null;
+      if (res.statusCode == 429) {
+        throw Exception(detail ?? 'Too many attempts. Please wait a moment and try again.');
+      }
+      throw Exception(detail ?? 'OTP is not valid. Please check and try again.');
     } catch (e) {
       if (e.toString().contains('Exception:')) rethrow;
       throw Exception('Verification service unavailable');

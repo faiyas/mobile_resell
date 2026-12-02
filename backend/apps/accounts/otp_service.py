@@ -129,41 +129,15 @@ def send_auth_otp(identifier: str, purpose: str = 'AUTH', force_channel: str = N
                 'success': True,
                 'channel': 'SMS',
                 'masked_target': _mask_phone(target_phone),
-                'can_fallback_email': bool(user_email and _is_valid_email(user_email) and '@zuno.internal' not in user_email.lower()),
-                'fallback_email_masked': _mask_email(user_email) if (user_email and '@zuno.internal' not in user_email.lower()) else '',
                 'is_new_user': existing_user is None,
                 'cooldown_seconds': 45,
                 'message': f'Verification OTP sent via SMS to {_mask_phone(target_phone)}.',
             }
         else:
-            # Do NOT silently revert to Email when user explicitly switched to SMS
-            if force_channel == 'SMS':
-                return {
-                    'success': False,
-                    'detail': sms_res.get('detail') or 'SMS delivery failed. Please check your mobile number or try again.',
-                }
-            # Automatic failover to email if available
-            if user_email and _is_valid_email(user_email) and '@zuno.internal' not in user_email.lower():
-                try:
-                    send_test_otp_email(target_email=user_email, otp_code=otp_code)
-                    OtpSession.objects.filter(storage_key=storage_key).update(channel='EMAIL')
-                    return {
-                        'success': True,
-                        'channel': 'EMAIL',
-                        'is_fallback': True,
-                        'masked_target': _mask_email(user_email),
-                        'is_new_user': existing_user is None,
-                        'cooldown_seconds': 45,
-                        'message': f'SMS delivery delayed. We sent your 6-digit OTP to your email {_mask_email(user_email)}.',
-                    }
-                except Exception as mail_err:
-                    return {'success': False, 'detail': f'SMS and Email delivery both failed: {mail_err}'}
-            else:
-                return {
-                    'success': False,
-                    'detail': sms_res.get('detail') or 'SMS delivery temporarily unavailable. Please enter your email to receive OTP.',
-                    'prompt_email': True
-                }
+            return {
+                'success': False,
+                'detail': sms_res.get('detail') or 'SMS delivery failed. Please check your mobile number or try again.',
+            }
 
     # Email Channel
     target_email = raw if is_email else user_email
@@ -223,7 +197,7 @@ def verify_auth_otp(identifier: str, submitted_otp: str, full_name: str = '') ->
     if not hmac.compare_digest(submitted, expected):
         session.save(update_fields=['attempts'])
         remaining = 5 - session.attempts
-        return {'success': False, 'detail': f'Invalid verification code. {remaining} attempt(s) remaining.'}
+        return {'success': False, 'detail': f'OTP is not valid. {remaining} attempt(s) remaining.'}
 
     # Successful verification! Consume OTP
     phone = session.phone or (clean_digits if len(clean_digits) == 10 else '')

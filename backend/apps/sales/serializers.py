@@ -159,7 +159,7 @@ class PhoneSaleDetailSerializer(serializers.ModelSerializer):
     class Meta:
         model = PhoneSale
         fields = [
-            'id', 'sale_code', 'customer', 'customer_name', 'customer_phone', 'customer_email',
+            'id', 'sale_code', 'customer', 'customer_name', 'customer_phone', 'alternate_phone', 'customer_email',
             'is_custom_device', 'custom_device_name', 'custom_device_category', 'custom_device_specs', 'other_defects_notes',
             'variant', 'variant_details', 'brand_name', 'model_name', 'storage', 'model_image_base64',
             'base_price', 'estimated_price', 'final_price', 'status',
@@ -230,7 +230,7 @@ class PhoneSaleListSerializer(serializers.ModelSerializer):
     class Meta:
         model = PhoneSale
         fields = [
-            'id', 'sale_code', 'customer_name', 'customer_phone', 'customer_email',
+            'id', 'sale_code', 'customer_name', 'customer_phone', 'alternate_phone', 'customer_email',
             'is_custom_device', 'custom_device_name', 'custom_device_category', 'custom_device_specs', 'other_defects_notes',
             'brand_name', 'model_name', 'storage', 'ram',
             'base_price', 'estimated_price', 'final_price', 'status',
@@ -301,16 +301,26 @@ class PhoneSaleCreateSerializer(serializers.Serializer):
     triage_answers = serializers.DictField(child=serializers.CharField(), required=False, default=dict)
     customer_name = serializers.CharField(max_length=150)
     customer_phone = serializers.CharField(max_length=20)
+    alternate_phone = serializers.CharField(max_length=20, required=False, allow_blank=True, default='')
     customer_email = serializers.EmailField(required=False, allow_blank=True)
 
-    def validate_customer_phone(self, value):
+    @staticmethod
+    def _normalize_phone(value, required=True):
         raw = str(value or '').strip()
+        if not raw and not required:
+            return ''
         digits = ''.join(c for c in raw if c.isdigit())
         if digits.startswith('91') and len(digits) == 12:
             digits = digits[2:]
         if len(digits) < 10:
             raise serializers.ValidationError("Please provide a valid 10-digit mobile number.")
         return digits[-10:]
+
+    def validate_customer_phone(self, value):
+        return self._normalize_phone(value, required=True)
+
+    def validate_alternate_phone(self, value):
+        return self._normalize_phone(value, required=False)
     pickup_address = serializers.CharField()
     pickup_city = serializers.CharField(max_length=100, default='City')
     pickup_pincode = serializers.CharField(max_length=10)

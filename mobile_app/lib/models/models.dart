@@ -563,6 +563,7 @@ class SaleOrderModel {
   final String saleCode;
   final String customerName;
   final String customerPhone;
+  final String? alternatePhone;
   final String? customerEmail;
   final bool isCustomDevice;
   final String? customDeviceName;
@@ -602,6 +603,7 @@ class SaleOrderModel {
     required this.saleCode,
     required this.customerName,
     required this.customerPhone,
+    this.alternatePhone,
     this.customerEmail,
     this.isCustomDevice = false,
     this.customDeviceName,
@@ -674,6 +676,7 @@ class SaleOrderModel {
       saleCode: json['sale_code']?.toString() ?? '',
       customerName: json['customer_name']?.toString() ?? '',
       customerPhone: json['customer_phone']?.toString() ?? '',
+      alternatePhone: json['alternate_phone']?.toString(),
       customerEmail: json['customer_email']?.toString(),
       isCustomDevice: isCust,
       customDeviceName: cName,
@@ -716,6 +719,7 @@ class SaleOrderModel {
       'sale_code': saleCode,
       'customer_name': customerName,
       'customer_phone': customerPhone,
+      'alternate_phone': alternatePhone,
       'customer_email': customerEmail,
       'is_custom_device': isCustomDevice,
       'custom_device_name': customDeviceName,

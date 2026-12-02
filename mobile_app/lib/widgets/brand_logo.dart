@@ -157,19 +157,22 @@ class RecellLogoIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: size,
-      height: size,
-      child: Image.asset(
-        'assets/images/zuno_logo.png',
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(size * 0.24),
+      child: SizedBox(
         width: size,
         height: size,
-        fit: BoxFit.contain,
-        errorBuilder: (context, error, stackTrace) => CustomPaint(
-          painter: RecellLogoPainter(
-            primaryColor: primaryColor ?? AppTheme.electricLime,
-            secondaryColor: secondaryColor ?? AppTheme.carbonDark,
-            orbitRotation: orbitRotation,
+        child: Image.asset(
+          'assets/images/zuno_logo.png',
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) => CustomPaint(
+            painter: RecellLogoPainter(
+              primaryColor: primaryColor ?? AppTheme.electricLime,
+              secondaryColor: secondaryColor ?? AppTheme.carbonDark,
+              orbitRotation: orbitRotation,
+            ),
           ),
         ),
       ),

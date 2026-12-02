@@ -578,6 +578,8 @@ class _AgentInspectionScreenState extends State<AgentInspectionScreen> {
                                       ),
                                       const SizedBox(height: 10),
                                       _buildInfoRow(Icons.person_rounded, 'Customer', '${_selectedSale!.customerName} (${_selectedSale!.customerPhone})'),
+                                      if (_selectedSale!.alternatePhone != null && _selectedSale!.alternatePhone!.trim().isNotEmpty)
+                                        _buildInfoRow(Icons.phone_forwarded_outlined, 'Alt. Contact', _selectedSale!.alternatePhone!),
                                       _buildInfoRow(Icons.location_on_rounded, 'Address', '${_selectedSale!.pickupAddress}, ${_selectedSale!.pickupCity}'),
                                       if (_selectedSale!.pickupSlot != null)
                                         _buildInfoRow(

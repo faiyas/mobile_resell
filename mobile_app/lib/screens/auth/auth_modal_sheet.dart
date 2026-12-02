@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../config/theme.dart';
+import '../../config/typography.dart';
 import '../../services/api_service.dart';
 import '../../widgets/glass_container.dart';
 
@@ -35,8 +36,6 @@ class _AuthModalSheetState extends State<AuthModalSheet> {
   bool _otpSent = false;
   String _otpChannel = 'SMS';
   String _maskedTarget = '';
-  String _fallbackEmail = '';
-  String _fallbackPhone = '';
   int _countdown = 0;
   Timer? _timer;
 
@@ -72,8 +71,8 @@ class _AuthModalSheetState extends State<AuthModalSheet> {
     }
 
     final cleanDigits = input.replaceAll(RegExp(r'\D'), '');
-    final isPhone = cleanDigits.length >= 10;
-    final isEmail = input.contains('@');
+    final isPhone = cleanDigits.length >= 10 && !input.contains('@');
+    final isEmail = input.contains('@') && input.contains('.');
 
     if (!isPhone && !isEmail) {
       setState(() => _error = 'Please enter a valid 10-digit mobile number or email address.');
@@ -89,7 +88,7 @@ class _AuthModalSheetState extends State<AuthModalSheet> {
     try {
       final res = await _api.sendAuthOtp(
         identifier: input,
-        forceChannel: forceChannel,
+        forceChannel: forceChannel ?? (isEmail ? 'EMAIL' : 'SMS'),
       );
 
       if (!mounted) return;
@@ -98,13 +97,7 @@ class _AuthModalSheetState extends State<AuthModalSheet> {
         _otpSent = true;
         _otpChannel = res['channel']?.toString() ?? 'SMS';
         _maskedTarget = res['masked_target']?.toString() ?? input;
-        _fallbackEmail = res['fallback_email_masked']?.toString() ?? '';
-        _fallbackPhone = res['fallback_phone_masked']?.toString() ?? '';
-        if (res['is_fallback'] == true) {
-          _infoMsg = 'SMS delayed. Code sent via Email to $_maskedTarget';
-        } else {
-          _infoMsg = res['message']?.toString() ?? 'Verification code sent to $_maskedTarget';
-        }
+        _infoMsg = res['message']?.toString() ?? 'Verification code sent to $_maskedTarget';
       });
       _startTimer(res['cooldown_seconds'] is int ? res['cooldown_seconds'] : 45);
     } catch (e) {
@@ -118,8 +111,8 @@ class _AuthModalSheetState extends State<AuthModalSheet> {
 
   Future<void> _verifyOtp() async {
     final code = _otpCtrl.text.trim();
-    if (code.length != 6) {
-      setState(() => _error = 'Please enter the 6-digit verification code.');
+    if (code.length != 6 || !RegExp(r'^\d{6}$').hasMatch(code)) {
+      setState(() => _error = 'OTP is not valid. Please enter a 6-digit numeric code.');
       return;
     }
 
@@ -248,45 +241,60 @@ class _AuthModalSheetState extends State<AuthModalSheet> {
                 // Header
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _otpSent
-                              ? 'Enter Verification Code'
-                              : _authMode == 'otp'
-                                  ? 'Fast Sign In with OTP'
-                                  : _isRegister
-                                      ? 'Create ZUNO Account'
-                                      : 'Sign In with Password',
-                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: AppTheme.textPrimary),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          _otpSent
-                              ? 'Dispatched to $_maskedTarget'
-                              : 'Sign in with Mobile Number OR Email',
-                          style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
-                        ),
-                      ],
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: AppTheme.primaryGreen.withOpacity(0.12),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppTheme.primaryGreen.withOpacity(0.3)),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _otpSent
+                                ? 'Enter Verification Code'
+                                : _authMode == 'otp'
+                                    ? 'Welcome to ZUNO'
+                                    : _isRegister
+                                        ? 'Create Account'
+                                        : 'Sign In',
+                            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: AppTheme.textPrimary, letterSpacing: -0.3),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            _otpSent
+                                ? 'Code sent to $_maskedTarget'
+                                : _authMode == 'otp'
+                                    ? 'Enter your mobile number or email to continue'
+                                    : _isRegister
+                                        ? 'Fill in your details to get started'
+                                        : 'Sign in using your registered credentials',
+                            style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary, height: 1.3),
+                          ),
+                        ],
                       ),
-                      child: const Text(
-                        'ZUNO SECURE',
-                        style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: AppTheme.primaryGreen, letterSpacing: 0.5),
+                    ),
+                    const SizedBox(width: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primaryGreen.withOpacity(0.10),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: AppTheme.primaryGreen.withOpacity(0.28)),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.verified_user_outlined, size: 11, color: AppTheme.darkGreen),
+                          SizedBox(width: 4),
+                          Text(
+                            'ZUNO SECURE',
+                            style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: AppTheme.darkGreen, letterSpacing: 0.6),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
 
-                const SizedBox(height: 14),
+                const SizedBox(height: 18),
 
                 if (_error.isNotEmpty)
                   GlassContainer(
@@ -332,40 +340,69 @@ class _AuthModalSheetState extends State<AuthModalSheet> {
                     TextField(
                       controller: _identifierCtrl,
                       keyboardType: TextInputType.emailAddress,
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.textPrimary),
                       decoration: InputDecoration(
-                        labelText: 'Mobile Number OR Email Address *',
-                        hintText: 'e.g. 9025232453 or your@email.com',
-                        prefixIcon: const Icon(Icons.account_circle_outlined, color: AppTheme.primaryGreen),
+                        labelText: 'Mobile Number or Email',
+                        hintText: 'e.g. 9876543210 or name@example.com',
+                        prefixIcon: const Icon(Icons.alternate_email_rounded, size: 19, color: AppTheme.primaryGreen),
                         filled: true,
-                        fillColor: Colors.white.withOpacity(0.85),
+                        fillColor: Colors.white,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(color: Colors.grey.shade300),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(color: Colors.grey.shade300),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: AppTheme.primaryGreen, width: 1.6),
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                     TextField(
                       controller: _fullNameCtrl,
                       textCapitalization: TextCapitalization.words,
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.textPrimary),
                       decoration: InputDecoration(
                         labelText: 'Full Name (Optional)',
-                        hintText: 'e.g. Ramesh Patel',
-                        prefixIcon: const Icon(Icons.person_outline_rounded, color: AppTheme.primaryGreen),
+                        hintText: 'Enter your full name',
+                        prefixIcon: const Icon(Icons.person_outline_rounded, size: 19, color: AppTheme.primaryGreen),
                         filled: true,
-                        fillColor: Colors.white.withOpacity(0.85),
+                        fillColor: Colors.white,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(color: Colors.grey.shade300),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(color: Colors.grey.shade300),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: AppTheme.primaryGreen, width: 1.6),
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 18),
 
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
                         onPressed: _loading ? null : () => _sendOtp(),
                         style: ElevatedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(50),
-                          backgroundColor: AppTheme.primaryGreen,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                          minimumSize: const Size.fromHeight(52),
+                          backgroundColor: AppTheme.textPrimary,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),
                         child: _loading
                             ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5))
-                            : const Text('Continue with OTP', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: Colors.white)),
+                            : const Text('Continue with OTP', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: Colors.white, letterSpacing: 0.2)),
                       ),
                     ),
                   ] else ...[
@@ -405,7 +442,7 @@ class _AuthModalSheetState extends State<AuthModalSheet> {
                       keyboardType: TextInputType.number,
                       maxLength: 6,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: 8),
+                      style: AppTypography.otpDigit(context, color: AppTheme.textPrimary),
                       decoration: InputDecoration(
                         labelText: 'Enter 6-Digit OTP',
                         counterText: '',
@@ -444,36 +481,6 @@ class _AuthModalSheetState extends State<AuthModalSheet> {
                               ),
                       ],
                     ),
-
-                    if (_otpChannel == 'SMS')
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton(
-                          onPressed: _loading ? null : () => _sendOtp(forceChannel: 'EMAIL'),
-                          style: OutlinedButton.styleFrom(
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          ),
-                          child: Text(
-                            _fallbackEmail.isNotEmpty ? '✉️ Send OTP to Email ($_fallbackEmail)' : '✉️ Send OTP to Email instead',
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                      ),
-
-                    if (_otpChannel == 'EMAIL')
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton(
-                          onPressed: _loading ? null : () => _sendOtp(forceChannel: 'SMS'),
-                          style: OutlinedButton.styleFrom(
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          ),
-                          child: Text(
-                            _fallbackPhone.isNotEmpty ? '📱 Send OTP via SMS ($_fallbackPhone)' : '📱 Send OTP via SMS instead',
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                      ),
                   ],
                 ] else ...[
                   // MODE B: PASSWORD FLOW
@@ -536,7 +543,7 @@ class _AuthModalSheetState extends State<AuthModalSheet> {
                   ),
                 ],
 
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 Center(
                   child: TextButton(
                     onPressed: () => setState(() {
@@ -545,11 +552,15 @@ class _AuthModalSheetState extends State<AuthModalSheet> {
                       _error = '';
                       _infoMsg = '';
                     }),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
                     child: Text(
                       _authMode == 'otp'
-                          ? '🔑 Sign In with Password instead'
-                          : '⚡ Fast Sign In with OTP instead',
-                      style: const TextStyle(color: AppTheme.primaryGreen, fontWeight: FontWeight.bold, fontSize: 12),
+                          ? 'Sign in with Password instead'
+                          : 'Sign in with OTP instead',
+                      style: const TextStyle(color: AppTheme.darkGreen, fontWeight: FontWeight.w700, fontSize: 12.5),
                     ),
                   ),
                 ),

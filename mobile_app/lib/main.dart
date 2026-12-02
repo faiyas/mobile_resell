@@ -127,7 +127,7 @@ class _RecellAppState extends State<RecellApp> {
       navigatorKey: RecellApp.navigatorKey,
       title: 'ZUNO',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.theme,
+      theme: AppTheme.themeFor(context),
       home: const SplashScreen(),
     );
   }

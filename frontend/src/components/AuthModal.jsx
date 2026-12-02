@@ -21,8 +21,6 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
   const [otpCode, setOtpCode] = useState('');
   const [otpChannel, setOtpChannel] = useState('SMS'); // 'SMS' | 'EMAIL'
   const [maskedTarget, setMaskedTarget] = useState('');
-  const [fallbackEmail, setFallbackEmail] = useState('');
-  const [fallbackPhone, setFallbackPhone] = useState('');
   const [countdown, setCountdown] = useState(0);
 
   // Feedback State
@@ -40,8 +38,8 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
   }, [countdown]);
 
   const cleanDigits = identifier.replace(/\D/g, '');
-  const isPhone = cleanDigits.length >= 10;
-  const isEmail = identifier.includes('@');
+  const isEmail = identifier.includes('@') && identifier.includes('.');
+  const isPhone = cleanDigits.length >= 10 && !identifier.includes('@');
 
   // Trigger Send OTP
   const handleSendOtp = async (forceChannel = null) => {
@@ -62,21 +60,14 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
       const res = await api.sendAuthOtp({
         identifier: identifier.trim(),
         purpose: 'AUTH',
-        force_channel: forceChannel,
+        force_channel: forceChannel || (isEmail ? 'EMAIL' : 'SMS'),
       });
 
       setOtpSent(true);
       setOtpChannel(res.channel || 'SMS');
       setMaskedTarget(res.masked_target || identifier);
-      setFallbackEmail(res.fallback_email_masked || '');
-      setFallbackPhone(res.fallback_phone_masked || '');
       setCountdown(res.cooldown_seconds || 45);
-
-      if (res.is_fallback) {
-        setInfoMsg(`SMS delayed. Code sent via Email to ${res.masked_target}`);
-      } else {
-        setInfoMsg(res.message || `Verification code sent to ${res.masked_target}`);
-      }
+      setInfoMsg(res.message || `Verification code sent to ${res.masked_target}`);
     } catch (err) {
       setError(err.message || 'Failed to dispatch verification code. Please try again.');
     } finally {
@@ -181,7 +172,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
             <p className="text-[11px] sm:text-xs text-[#F2FCE2] mt-0.5">
               {otpSent
                 ? `Code dispatched to ${maskedTarget}`
-                : 'Instant access using either Mobile Number or Email'}
+                : 'Instant access using Mobile Number or Email'}
             </p>
           </div>
           <button
@@ -214,13 +205,13 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
               <div className="space-y-3 sm:space-y-4">
                 <div>
                   <label className="block text-xs font-extrabold text-[#111315] mb-1">
-                    Mobile Number OR Email Address *
+                    Mobile Number or Email *
                   </label>
                   <div className="relative">
                     {isEmail ? (
                       <Mail className="w-4 h-4 text-[#65A30D] absolute left-3 top-3" />
                     ) : (
-                      <Smartphone className="w-4 h-4 text-[#65A30D] absolute left-3 top-3" />
+                      <User className="w-4 h-4 text-[#65A30D] absolute left-3 top-3" />
                     )}
                     <input
                       type="text"
@@ -228,7 +219,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
                       required
                       value={identifier}
                       onChange={(e) => setIdentifier(e.target.value)}
-                      placeholder="e.g. 9025232453 or your@email.com"
+                      placeholder="e.g. 9876543210 or name@example.com"
                       className="w-full pl-9 pr-3 py-2.5 border border-[#E7EEE9] rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#65A30D] font-medium"
                     />
                   </div>
@@ -334,29 +325,6 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
                       </button>
                     )}
                   </div>
-
-                  {/* Fallback to Email if SMS, or Fallback to SMS if Email */}
-                  {otpChannel === 'SMS' && (
-                    <button
-                      type="button"
-                      disabled={loading}
-                      onClick={() => handleSendOtp('EMAIL')}
-                      className="w-full text-center text-xs font-bold text-slate-600 hover:text-[#65A30D] p-2 bg-slate-50 hover:bg-slate-100 rounded-xl transition"
-                    >
-                      ✉️ Send OTP to Email instead {fallbackEmail && `(${fallbackEmail})`}
-                    </button>
-                  )}
-
-                  {otpChannel === 'EMAIL' && (
-                    <button
-                      type="button"
-                      disabled={loading}
-                      onClick={() => handleSendOtp('SMS')}
-                      className="w-full text-center text-xs font-bold text-slate-600 hover:text-[#65A30D] p-2 bg-slate-50 hover:bg-slate-100 rounded-xl transition"
-                    >
-                      📱 Send OTP via SMS instead {fallbackPhone && `(${fallbackPhone})`}
-                    </button>
-                  )}
                 </div>
               </form>
             )
@@ -440,7 +408,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
                 }}
                 className="text-xs font-bold text-slate-600 hover:text-[#65A30D] flex items-center gap-1.5 transition"
               >
-                <KeyRound className="w-3.5 h-3.5" /> Sign in with Password instead
+                Sign in with Password instead
               </button>
             ) : (
               <button
@@ -451,7 +419,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
                 }}
                 className="text-xs font-bold text-[#65A30D] hover:underline flex items-center gap-1.5 transition"
               >
-                <Smartphone className="w-3.5 h-3.5" /> Fast Sign In with OTP instead
+                Sign in with OTP instead
               </button>
             )}
           </div>
