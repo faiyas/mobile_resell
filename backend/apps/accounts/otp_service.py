@@ -110,16 +110,7 @@ def send_auth_otp(identifier: str, purpose: str = 'AUTH', force_channel: str = N
     if channel == 'SMS':
         target_phone = clean_phone if is_phone else _clean_phone(user_phone)
         if len(target_phone) != 10:
-            if force_channel == 'SMS':
-                return {
-                    'success': False,
-                    'detail': 'No 10-digit mobile number is linked to this account. Please enter your mobile number.',
-                }
-            # Fall back to email only when SMS was not explicitly forced
-            if user_email and _is_valid_email(user_email) and '@zuno.internal' not in user_email.lower():
-                channel = 'EMAIL'
-            else:
-                return {'success': False, 'detail': 'Valid 10-digit mobile number is required for SMS OTP.'}
+            return {'success': False, 'detail': 'Valid 10-digit mobile number is required for SMS OTP.'}
 
     if channel == 'SMS':
         sms_res = send_ninzasms_otp(phone=target_phone, otp_code=otp_code)
@@ -150,8 +141,6 @@ def send_auth_otp(identifier: str, purpose: str = 'AUTH', force_channel: str = N
             'success': True,
             'channel': 'EMAIL',
             'masked_target': _mask_email(target_email),
-            'can_fallback_sms': bool(user_phone and len(_clean_phone(user_phone)) == 10),
-            'fallback_phone_masked': _mask_phone(user_phone) if user_phone else '',
             'is_new_user': existing_user is None,
             'cooldown_seconds': 45,
             'message': f'Verification OTP sent to your email {_mask_email(target_email)}.',
