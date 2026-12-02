@@ -1032,13 +1032,14 @@ class ApiService {
     }
   }
 
-  Future<List<SaleOrderModel>> getSales({String? status, bool? pool, String? search, int? page, int? pageSize}) async {
+  Future<List<SaleOrderModel>> getSales({String? status, bool? pool, String? search, int? page, int? pageSize, bool? all}) async {
     final queryParams = <String, String>{};
     if (status != null && status.isNotEmpty) queryParams['status'] = status;
     if (pool == true) queryParams['pool'] = 'true';
     if (search != null && search.isNotEmpty) queryParams['search'] = search;
     if (page != null) queryParams['page'] = '$page';
     if (pageSize != null) queryParams['page_size'] = '$pageSize';
+    if (all == true || (all == null && page == null)) queryParams['all'] = 'true';
     if (_currentUser?.isAdmin == true && activeRoleView != 'ADMIN') {
       queryParams['view_as'] = activeRoleView.toLowerCase();
     }

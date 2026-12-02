@@ -78,7 +78,7 @@ def sales_list_create_view(request):
                 if request.GET.get('pool', 'false').lower() == 'true':
                     queryset = queryset.filter(assigned_agent__isnull=True, status__in=['SUBMITTED', 'PICKUP_SCHEDULED'])
                 else:
-                    queryset = queryset.filter(assigned_agent=user)
+                    queryset = queryset.filter(assigned_agent__isnull=False)
             # else: full Admin overview
         elif getattr(user, 'is_agent_role', False):
             # Collection agent view: default is their own assigned queue & history.
