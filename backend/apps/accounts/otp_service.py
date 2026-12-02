@@ -253,5 +253,9 @@ def verify_auth_otp(identifier: str, submitted_otp: str, full_name: str = '') ->
             'email': user.email if '@zuno.internal' not in user.email else '',
             'phone': user.phone,
             'role': user.role,
+            'default_address': user.default_address or '',
+            'city': user.city or '',
+            'pincode': user.pincode or '',
+            'default_upi_id': user.default_upi_id or '',
         }
     }

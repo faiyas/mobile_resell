@@ -342,7 +342,18 @@ useEffect(() => {
       verifyPincode(currentUser.pincode);
     }
     if (!beneficiaryName) setBeneficiaryName(currentUser.full_name || '');
-    if (!beneficiaryUpiId && currentUser.default_upi_id) setBeneficiaryUpiId(currentUser.default_upi_id);
+    if (!beneficiaryUpiId) {
+      if (currentUser.default_upi_id) {
+        setBeneficiaryUpiId(currentUser.default_upi_id);
+        setUpiInputMode(currentUser.default_upi_id.includes('@') ? 'ID' : 'NUMBER');
+      } else {
+        const regDigits = String(currentUser.phone || customerPhone || '').replace(/\D/g, '');
+        if (regDigits.length >= 10) {
+          setBeneficiaryUpiId(regDigits.slice(-10));
+          setUpiInputMode('NUMBER');
+        }
+      }
+    }
   }
 }, [currentUser]);
 
@@ -1641,7 +1652,13 @@ return (
                     <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
-                        onClick={() => setUpiInputMode('NUMBER')}
+                        onClick={() => {
+                          setUpiInputMode('NUMBER');
+                          if (!beneficiaryUpiId.trim() || beneficiaryUpiId.includes('@')) {
+                            const regDigits = String(customerPhone || currentUser?.phone || '').replace(/\D/g, '');
+                            if (regDigits.length >= 10) setBeneficiaryUpiId(regDigits.slice(-10));
+                          }
+                        }}
                         className={`py-1.5 text-[11px] font-bold rounded-xl border transition ${
                           upiInputMode === 'NUMBER'
                             ? 'border-[#65A30D] bg-[#F2FCE2] text-[#111315]'
@@ -1652,7 +1669,15 @@ return (
                       </button>
                       <button
                         type="button"
-                        onClick={() => setUpiInputMode('ID')}
+                        onClick={() => {
+                          setUpiInputMode('ID');
+                          const saved = currentUser?.default_upi_id || '';
+                          if (saved.includes('@')) {
+                            setBeneficiaryUpiId(saved);
+                          } else if (!beneficiaryUpiId.includes('@')) {
+                            setBeneficiaryUpiId('');
+                          }
+                        }}
                         className={`py-1.5 text-[11px] font-bold rounded-xl border transition ${
                           upiInputMode === 'ID'
                             ? 'border-[#65A30D] bg-[#F2FCE2] text-[#111315]'

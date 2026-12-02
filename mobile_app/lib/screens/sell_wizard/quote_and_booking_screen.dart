@@ -135,10 +135,18 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
       if (_addressController.text.isEmpty && user.defaultAddress.isNotEmpty) _addressController.text = user.defaultAddress;
       if (_cityController.text.isEmpty && user.city.isNotEmpty) _cityController.text = user.city;
       if (_pincodeController.text.isEmpty && user.pincode.isNotEmpty) _pincodeController.text = user.pincode;
-      if (_upiController.text.isEmpty && user.defaultUpiId.isNotEmpty) {
-        _upiController.text = user.defaultUpiId;
-        if (user.defaultUpiId.contains('@')) {
-          _upiMode = 'ID';
+      if (_upiController.text.isEmpty) {
+        if (user.defaultUpiId.isNotEmpty) {
+          _upiController.text = user.defaultUpiId;
+          if (user.defaultUpiId.contains('@')) {
+            _upiMode = 'ID';
+          }
+        } else {
+          final regDigits = (_phoneController.text.isNotEmpty ? _phoneController.text : user.phone).replaceAll(RegExp(r'\D'), '');
+          if (regDigits.length >= 10) {
+            _upiController.text = regDigits.substring(regDigits.length - 10);
+            _upiMode = 'NUMBER';
+          }
         }
       }
 
@@ -858,7 +866,16 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
                               children: [
                                 Expanded(
                                   child: GestureDetector(
-                                    onTap: () => setState(() => _upiMode = 'NUMBER'),
+                                    onTap: () => setState(() {
+                                      _upiMode = 'NUMBER';
+                                      final cur = _upiController.text.trim();
+                                      if (cur.isEmpty || cur.contains('@')) {
+                                        final regDigits = (_phoneController.text.isNotEmpty ? _phoneController.text : (_api.currentUser?.phone ?? '')).replaceAll(RegExp(r'\D'), '');
+                                        if (regDigits.length >= 10) {
+                                          _upiController.text = regDigits.substring(regDigits.length - 10);
+                                        }
+                                      }
+                                    }),
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(vertical: 8),
                                       decoration: BoxDecoration(
@@ -882,7 +899,15 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: GestureDetector(
-                                    onTap: () => setState(() => _upiMode = 'ID'),
+                                    onTap: () => setState(() {
+                                      _upiMode = 'ID';
+                                      final saved = _api.currentUser?.defaultUpiId ?? '';
+                                      if (saved.contains('@')) {
+                                        _upiController.text = saved;
+                                      } else if (!_upiController.text.contains('@')) {
+                                        _upiController.clear();
+                                      }
+                                    }),
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(vertical: 8),
                                       decoration: BoxDecoration(

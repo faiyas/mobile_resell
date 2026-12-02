@@ -25,6 +25,8 @@ class _AuthModalSheetState extends State<AuthModalSheet> {
   bool _loading = false;
   bool _obscurePassword = true;
   bool _signedUpWithEmail = false;
+  bool _onboardPinLoading = false;
+  Map<String, dynamic>? _onboardPinInfo;
   String _error = '';
   String _infoMsg = '';
 
@@ -171,6 +173,24 @@ class _AuthModalSheetState extends State<AuthModalSheet> {
     }
   }
 
+  Future<void> _verifyOnboardingPincode(String pin) async {
+    final clean = pin.trim().replaceAll(RegExp(r'\D'), '');
+    if (clean.length != 6) {
+      if (mounted) setState(() => _onboardPinInfo = null);
+      return;
+    }
+    setState(() => _onboardPinLoading = true);
+    final res = await _api.lookupPincode(clean);
+    if (!mounted) return;
+    setState(() {
+      _onboardPinLoading = false;
+      _onboardPinInfo = res;
+      if (res != null && res['valid'] == true && res['city'] != null) {
+        _onboardCityCtrl.text = res['city'].toString();
+      }
+    });
+  }
+
   Future<void> _submitOnboarding() async {
     final fullName = _fullNameCtrl.text.trim();
     final pass = _passwordCtrl.text;
@@ -208,12 +228,26 @@ class _AuthModalSheetState extends State<AuthModalSheet> {
       setState(() => _error = 'Please enter your doorstep address.');
       return;
     }
-    if (city.isEmpty || !RegExp(r'^[A-Za-z\s]+$').hasMatch(city)) {
+    if (city.isEmpty || !RegExp(r'^[A-Za-z\s.\-]+$').hasMatch(city)) {
       setState(() => _error = 'City must contain only letters and spaces (no numbers).');
       return;
     }
     if (pincode.length != 6) {
       setState(() => _error = 'Please enter a valid 6-digit PIN code.');
+      return;
+    }
+    if (_onboardPinInfo == null || _onboardPinInfo!['pincode'] != pincode) {
+      final res = await _api.lookupPincode(pincode);
+      if (!mounted) return;
+      setState(() {
+        _onboardPinInfo = res;
+        if (res != null && res['valid'] == true && res['city'] != null && _onboardCityCtrl.text.trim().isEmpty) {
+          _onboardCityCtrl.text = res['city'].toString();
+        }
+      });
+    }
+    if (_onboardPinInfo != null && (_onboardPinInfo!['valid'] == false || _onboardPinInfo!['serviceable'] == false)) {
+      setState(() => _error = _onboardPinInfo!['message']?.toString() ?? 'Not a valid Indian PIN code.');
       return;
     }
 
@@ -467,32 +501,6 @@ class _AuthModalSheetState extends State<AuthModalSheet> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _fullNameCtrl,
-                      textCapitalization: TextCapitalization.words,
-                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.textPrimary),
-                      decoration: InputDecoration(
-                        labelText: 'Full Name (Optional)',
-                        hintText: 'Enter your full name',
-                        prefixIcon: const Icon(Icons.person_outline_rounded, size: 19, color: AppTheme.primaryGreen),
-                        filled: true,
-                        fillColor: Colors.white,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide(color: Colors.grey.shade300),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide(color: Colors.grey.shade300),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(color: AppTheme.primaryGreen, width: 1.6),
-                        ),
-                      ),
-                    ),
                     const SizedBox(height: 18),
 
                     SizedBox(
@@ -672,7 +680,7 @@ class _AuthModalSheetState extends State<AuthModalSheet> {
                       Expanded(
                         child: TextField(
                           controller: _onboardCityCtrl,
-                          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s]'))],
+                          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s.\-]'))],
                           decoration: InputDecoration(
                             labelText: 'City *',
                             hintText: 'Letters only',
@@ -688,6 +696,7 @@ class _AuthModalSheetState extends State<AuthModalSheet> {
                           keyboardType: TextInputType.number,
                           maxLength: 6,
                           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                          onChanged: _verifyOnboardingPincode,
                           decoration: InputDecoration(
                             labelText: 'Pincode *',
                             counterText: '',
@@ -698,6 +707,43 @@ class _AuthModalSheetState extends State<AuthModalSheet> {
                       ),
                     ],
                   ),
+                  if (_onboardPinLoading) ...[
+                    const SizedBox(height: 6),
+                    const Row(
+                      children: [
+                        SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.primaryGreen)),
+                        SizedBox(width: 8),
+                        Text('Checking pincode...', style: TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
+                      ],
+                    ),
+                  ] else if (_onboardPinInfo != null) ...[
+                    const SizedBox(height: 6),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: (_onboardPinInfo!['valid'] == true && _onboardPinInfo!['serviceable'] == true)
+                            ? Colors.green.shade50
+                            : Colors.red.shade50,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: (_onboardPinInfo!['valid'] == true && _onboardPinInfo!['serviceable'] == true)
+                              ? Colors.green.shade300
+                              : Colors.red.shade300,
+                        ),
+                      ),
+                      child: Text(
+                        _onboardPinInfo!['message']?.toString() ?? '',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: (_onboardPinInfo!['valid'] == true && _onboardPinInfo!['serviceable'] == true)
+                              ? Colors.green.shade900
+                              : Colors.red.shade900,
+                        ),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   SizedBox(
                     width: double.infinity,

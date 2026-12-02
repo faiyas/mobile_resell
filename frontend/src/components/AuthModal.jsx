@@ -20,6 +20,8 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
   const [onboardAddress, setOnboardAddress] = useState('');
   const [onboardCity, setOnboardCity] = useState('');
   const [onboardPincode, setOnboardPincode] = useState('');
+  const [onboardPinLoading, setOnboardPinLoading] = useState(false);
+  const [onboardPinInfo, setOnboardPinInfo] = useState(null);
   const [signedUpWithEmail, setSignedUpWithEmail] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -118,6 +120,26 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
     }
   };
 
+  const verifyOnboardingPincode = async (pin) => {
+    const clean = pin.replace(/\D/g, '').slice(0, 6);
+    if (clean.length !== 6) {
+      setOnboardPinInfo(null);
+      return;
+    }
+    setOnboardPinLoading(true);
+    try {
+      const res = await api.lookupPincode(clean);
+      setOnboardPinInfo(res);
+      if (res?.valid && res?.city) {
+        setOnboardCity(res.city);
+      }
+    } catch {
+      setOnboardPinInfo(null);
+    } finally {
+      setOnboardPinLoading(false);
+    }
+  };
+
   const handleOnboardingSubmit = async (e) => {
     e.preventDefault();
     const cleanCity = onboardCity.trim();
@@ -148,12 +170,23 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
       setError('Please enter your doorstep address.');
       return;
     }
-    if (!cleanCity || !/^[A-Za-z\s]+$/.test(cleanCity)) {
+    if (!cleanCity || !/^[A-Za-z\s.-]+$/.test(cleanCity)) {
       setError('City must contain only letters and spaces (no numbers).');
       return;
     }
     if (cleanPin.length !== 6) {
       setError('Please enter a valid 6-digit PIN code.');
+      return;
+    }
+    let pinCheck = onboardPinInfo;
+    if (!pinCheck || pinCheck.pincode !== cleanPin) {
+      try {
+        pinCheck = await api.lookupPincode(cleanPin);
+        setOnboardPinInfo(pinCheck);
+      } catch {}
+    }
+    if (pinCheck && (pinCheck.valid === false || pinCheck.serviceable === false)) {
+      setError(pinCheck.message || 'Not a valid Indian PIN code.');
       return;
     }
 
@@ -319,22 +352,6 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
                   <span className="text-[10px] text-slate-400 mt-1 block">
                     We will send a 6-digit OTP code to verify your identity.
                   </span>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Your Name (Optional)
-                  </label>
-                  <div className="relative">
-                    <User className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-                    <input
-                      type="text"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder="e.g. Ramesh Patel"
-                      className="w-full pl-9 pr-3 py-2.5 border border-[#E7EEE9] rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#65A30D]"
-                    />
-                  </div>
                 </div>
 
                 <button
@@ -507,7 +524,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
                     type="text"
                     required
                     value={onboardCity}
-                    onChange={(e) => setOnboardCity(e.target.value.replace(/[^a-zA-Z\s]/g, ''))}
+                    onChange={(e) => setOnboardCity(e.target.value.replace(/[^a-zA-Z\s.-]/g, ''))}
                     placeholder="City (letters only)"
                     className="w-full px-3 py-2.5 border border-[#E7EEE9] rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#65A30D]"
                   />
@@ -520,12 +537,30 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
                     maxLength={6}
                     required
                     value={onboardPincode}
-                    onChange={(e) => setOnboardPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    onChange={(e) => {
+                      const val = e.target.value.replace(/\D/g, '').slice(0, 6);
+                      setOnboardPincode(val);
+                      verifyOnboardingPincode(val);
+                    }}
                     placeholder="6-digit PIN"
                     className="w-full px-3 py-2.5 border border-[#E7EEE9] rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#65A30D]"
                   />
                 </div>
               </div>
+              {onboardPinLoading && (
+                <p className="text-[11px] text-slate-500 font-semibold">Checking pincode...</p>
+              )}
+              {!onboardPinLoading && onboardPinInfo && (
+                <div
+                  className={`p-2 rounded-xl text-[11px] font-bold border ${
+                    onboardPinInfo.valid && onboardPinInfo.serviceable
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                      : 'bg-rose-50 border-rose-200 text-rose-800'
+                  }`}
+                >
+                  {onboardPinInfo.message}
+                </div>
+              )}
 
               <button
                 type="submit"

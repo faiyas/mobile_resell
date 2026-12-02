@@ -537,22 +537,40 @@ class ApiService {
 
   Future<UserModel> updateProfile(Map<String, dynamic> payload) async {
     final url = Uri.parse('${ApiConfig.baseUrl}/auth/me/');
-    final res = await http.put(
-      url,
-      headers: _headers,
-      body: jsonEncode(payload),
-    );
+    final res = await http
+        .put(
+          url,
+          headers: _headers,
+          body: jsonEncode(payload),
+        )
+        .timeout(const Duration(seconds: 20));
 
-    if (res.statusCode == 200) {
-      final data = jsonDecode(res.body);
-      final user = UserModel.fromJson(data['user']);
+    final decoded = safeDecode(res.body);
+    if (res.statusCode == 200 && decoded is Map) {
+      final user = UserModel.fromJson(decoded['user']);
       _currentUser = user;
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('current_user', jsonEncode(user.toJson()));
       return user;
     } else {
-      final err = jsonDecode(res.body);
-      throw Exception(err['detail'] ?? 'Failed to update profile');
+      String msg = 'Failed to update profile';
+      if (decoded is Map) {
+        if (decoded['detail'] != null) {
+          msg = decoded['detail'].toString();
+        } else {
+          for (final entry in decoded.entries) {
+            final v = entry.value;
+            if (v is List && v.isNotEmpty) {
+              msg = v.first.toString();
+              break;
+            } else if (v != null) {
+              msg = v.toString();
+              break;
+            }
+          }
+        }
+      }
+      throw Exception(msg);
     }
   }
 
