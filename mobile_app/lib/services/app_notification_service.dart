@@ -52,6 +52,7 @@ class AppNotificationService extends ChangeNotifier {
 
   // Strictly in-memory live list from server (zero local storage)
   List<AppNotificationItem> _notifications = [];
+  final Set<String> _sessionDismissedIds = {};
   bool _initialized = false;
   bool _notificationsEnabled = true;
   bool _syncingRemote = false;
@@ -204,17 +205,19 @@ class AppNotificationService extends ChangeNotifier {
   Future<void> removeNotification(String id) => dismissNotification(id);
 
   Future<void> dismissNotification(String id) async {
+    _sessionDismissedIds.add(id);
     _notifications.removeWhere((n) => n.id == id);
     notifyListeners();
     if (id.startsWith('remote_')) {
       final remoteId = int.tryParse(id.substring(7));
       if (remoteId != null) {
-        ApiService().dismissNotification(remoteId);
+        await ApiService().dismissNotification(remoteId);
       }
     }
   }
 
   Future<void> restoreNotification(AppNotificationItem item, int index) async {
+    _sessionDismissedIds.remove(item.id);
     if (index >= 0 && index <= _notifications.length) {
       _notifications.insert(index, item);
     } else {
@@ -224,9 +227,12 @@ class AppNotificationService extends ChangeNotifier {
   }
 
   Future<void> clearAll() async {
+    for (final n in _notifications) {
+      _sessionDismissedIds.add(n.id);
+    }
     _notifications.clear();
     notifyListeners();
-    ApiService().clearAllNotifications();
+    await ApiService().clearAllNotifications();
   }
 
   /// Syncs notifications live from server into memory (no local storage, no local OS popups)
@@ -259,6 +265,8 @@ class AppNotificationService extends ChangeNotifier {
         for (var item in results) {
           if (item is! Map) continue;
           final idNum = item['id'];
+          final remoteKey = 'remote_$idNum';
+          if (_sessionDismissedIds.contains(remoteKey)) continue;
           final parsedTime = item['created_at'] != null
               ? (DateTime.tryParse(item['created_at'].toString()) ?? DateTime.now())
               : DateTime.now();
