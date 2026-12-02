@@ -323,6 +323,13 @@ class PhoneSaleCreateSerializer(serializers.Serializer):
         return self._normalize_phone(value, required=False)
     pickup_address = serializers.CharField()
     pickup_city = serializers.CharField(max_length=100, default='City')
+
+    def validate_pickup_city(self, value):
+        import re
+        cleaned = str(value or '').strip()
+        if not cleaned or not re.match(r'^[A-Za-z\s]+$', cleaned):
+            raise serializers.ValidationError("City must contain only letters and spaces (no numbers).")
+        return cleaned
     pickup_pincode = serializers.CharField(max_length=10)
     pickup_date = serializers.DateField(required=False, allow_null=True)
     pickup_slot = serializers.CharField(max_length=50, default='Morning (10:00 AM - 1:00 PM)')

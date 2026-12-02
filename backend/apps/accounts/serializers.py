@@ -16,6 +16,42 @@ class UserSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'created_at']
 
+    def validate_city(self, value):
+        import re
+        cleaned = str(value or '').strip()
+        if cleaned and not re.match(r'^[A-Za-z\s]+$', cleaned):
+            raise serializers.ValidationError("City must contain only letters and spaces (no numbers).")
+        return cleaned
+
+    def validate_phone(self, value):
+        raw = str(value or '').strip()
+        if not raw:
+            return ''
+        digits = ''.join(c for c in raw if c.isdigit())
+        if digits.startswith('91') and len(digits) == 12:
+            digits = digits[2:]
+        elif digits.startswith('0') and len(digits) == 11:
+            digits = digits[1:]
+        if len(digits) != 10:
+            raise serializers.ValidationError("Please enter a valid 10-digit mobile number.")
+        qs = User.objects.filter(phone=digits)
+        if self.instance:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError("This mobile number is already linked to another account.")
+        return digits
+
+    def validate_email(self, value):
+        cleaned = str(value or '').strip().lower()
+        if not cleaned:
+            return self.instance.email if self.instance else ''
+        qs = User.objects.filter(email__iexact=cleaned)
+        if self.instance:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError("This email address is already linked to another account.")
+        return cleaned
+
     def get_orders_count(self, obj):
         try:
             from apps.sales.models import SaleOrder

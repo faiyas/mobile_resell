@@ -125,6 +125,7 @@ export const api = {
   login: (credentials) => request('/auth/login/', { method: 'POST', body: JSON.stringify(credentials) }),
   register: (payload) => request('/auth/register/', { method: 'POST', body: JSON.stringify(payload) }),
   getMe: () => request('/auth/me/'),
+  updateMe: (data) => request('/auth/me/', { method: 'PATCH', body: JSON.stringify(data) }),
   getAgents: () => request('/auth/agents/'),
   createAgent: (data) => request('/auth/agents/', { method: 'POST', body: JSON.stringify(data) }),
   updateAgent: (id, data) => request(`/auth/agents/${id}/`, { method: 'PATCH', body: JSON.stringify(data) }),

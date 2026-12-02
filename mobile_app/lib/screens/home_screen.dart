@@ -1496,8 +1496,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // ================= 2 QUICK SERVICE FEATURE RECTANGLES =================
   Widget _buildQuickActionBoxes() {
-    return Row(
-      children: [
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
         Expanded(
           child: _buildQuickRectangleCard(
             icon: Icons.smartphone_rounded,
@@ -1528,7 +1530,8 @@ class _HomeScreenState extends State<HomeScreen> {
             },
           ),
         ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -1578,22 +1581,24 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   Text(
                     title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    maxLines: 2,
+                    softWrap: true,
                     style: TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12.5,
+                      height: 1.25,
                       color: isDark ? Colors.white : AppTheme.carbonDark,
                     ),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    maxLines: 2,
+                    softWrap: true,
                     style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 10.5,
+                      height: 1.3,
+                      fontWeight: FontWeight.w500,
                       color: isDark ? Colors.grey.shade400 : AppTheme.textSecondary,
                     ),
                   ),

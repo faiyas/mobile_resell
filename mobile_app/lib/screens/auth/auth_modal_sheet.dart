@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../config/theme.dart';
 import '../../config/typography.dart';
 import '../../services/api_service.dart';
@@ -18,11 +19,12 @@ class AuthModalSheet extends StatefulWidget {
 class _AuthModalSheetState extends State<AuthModalSheet> {
   final ApiService _api = ApiService();
 
-  // Mode: 'otp' | 'password'
+  // Mode: 'otp' | 'password' | 'onboarding'
   String _authMode = 'otp';
   bool _isRegister = false;
   bool _loading = false;
   bool _obscurePassword = true;
+  bool _signedUpWithEmail = false;
   String _error = '';
   String _infoMsg = '';
 
@@ -30,6 +32,12 @@ class _AuthModalSheetState extends State<AuthModalSheet> {
   final _identifierCtrl = TextEditingController();
   final _fullNameCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
+  final _confirmPasswordCtrl = TextEditingController();
+  final _onboardPhoneCtrl = TextEditingController();
+  final _onboardEmailCtrl = TextEditingController();
+  final _onboardAddressCtrl = TextEditingController();
+  final _onboardCityCtrl = TextEditingController();
+  final _onboardPincodeCtrl = TextEditingController();
   final _otpCtrl = TextEditingController();
 
   // OTP Step State
@@ -45,6 +53,12 @@ class _AuthModalSheetState extends State<AuthModalSheet> {
     _identifierCtrl.dispose();
     _fullNameCtrl.dispose();
     _passwordCtrl.dispose();
+    _confirmPasswordCtrl.dispose();
+    _onboardPhoneCtrl.dispose();
+    _onboardEmailCtrl.dispose();
+    _onboardAddressCtrl.dispose();
+    _onboardCityCtrl.dispose();
+    _onboardPincodeCtrl.dispose();
     _otpCtrl.dispose();
     super.dispose();
   }
@@ -130,6 +144,16 @@ class _AuthModalSheetState extends State<AuthModalSheet> {
 
       if (!mounted) return;
       if (res['success'] == true) {
+        if (res['is_new_user'] == true) {
+          setState(() {
+            _loading = false;
+            _authMode = 'onboarding';
+            _signedUpWithEmail = _otpChannel == 'EMAIL';
+            _infoMsg = 'Account verified! Complete your profile to finish setup.';
+            _error = '';
+          });
+          return;
+        }
         widget.onSuccess();
         Navigator.pop(context);
       } else {
@@ -138,6 +162,83 @@ class _AuthModalSheetState extends State<AuthModalSheet> {
           _error = res['detail']?.toString() ?? 'Verification failed';
         });
       }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = e.toString().replaceFirst('Exception: ', '');
+      });
+    }
+  }
+
+  Future<void> _submitOnboarding() async {
+    final fullName = _fullNameCtrl.text.trim();
+    final pass = _passwordCtrl.text;
+    final confirmPass = _confirmPasswordCtrl.text;
+    final address = _onboardAddressCtrl.text.trim();
+    final city = _onboardCityCtrl.text.trim();
+    final pincode = _onboardPincodeCtrl.text.replaceAll(RegExp(r'\D'), '');
+
+    if (fullName.isEmpty) {
+      setState(() => _error = 'Please enter your full name.');
+      return;
+    }
+    if (pass.length < 6) {
+      setState(() => _error = 'Password must be at least 6 characters.');
+      return;
+    }
+    if (pass != confirmPass) {
+      setState(() => _error = 'Passwords do not match.');
+      return;
+    }
+    if (_signedUpWithEmail) {
+      final ph = _onboardPhoneCtrl.text.replaceAll(RegExp(r'\D'), '');
+      if (ph.length != 10) {
+        setState(() => _error = 'Please enter a valid 10-digit mobile number.');
+        return;
+      }
+    } else {
+      final em = _onboardEmailCtrl.text.trim();
+      if (!em.contains('@') || !em.contains('.')) {
+        setState(() => _error = 'Please enter a valid email address.');
+        return;
+      }
+    }
+    if (address.isEmpty) {
+      setState(() => _error = 'Please enter your doorstep address.');
+      return;
+    }
+    if (city.isEmpty || !RegExp(r'^[A-Za-z\s]+$').hasMatch(city)) {
+      setState(() => _error = 'City must contain only letters and spaces (no numbers).');
+      return;
+    }
+    if (pincode.length != 6) {
+      setState(() => _error = 'Please enter a valid 6-digit PIN code.');
+      return;
+    }
+
+    setState(() {
+      _loading = true;
+      _error = '';
+    });
+
+    try {
+      final payload = <String, dynamic>{
+        'full_name': fullName,
+        'password': pass,
+        'default_address': address,
+        'city': city,
+        'pincode': pincode,
+      };
+      if (_signedUpWithEmail) {
+        payload['phone'] = _onboardPhoneCtrl.text.replaceAll(RegExp(r'\D'), '');
+      } else {
+        payload['email'] = _onboardEmailCtrl.text.trim().toLowerCase();
+      }
+      await _api.updateProfile(payload);
+      if (!mounted) return;
+      widget.onSuccess();
+      Navigator.pop(context);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -248,20 +349,24 @@ class _AuthModalSheetState extends State<AuthModalSheet> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            _otpSent
-                                ? 'Enter Verification Code'
-                                : _authMode == 'otp'
-                                    ? 'Welcome to ZUNO'
-                                    : _isRegister
-                                        ? 'Create Account'
-                                        : 'Sign In',
+                            _authMode == 'onboarding'
+                                ? 'Complete Your Profile'
+                                : _otpSent
+                                    ? 'Enter Verification Code'
+                                    : _authMode == 'otp'
+                                        ? 'Welcome to ZUNO'
+                                        : _isRegister
+                                            ? 'Create Account'
+                                            : 'Sign In',
                             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: AppTheme.textPrimary, letterSpacing: -0.3),
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            _otpSent
-                                ? 'Code sent to $_maskedTarget'
-                                : _authMode == 'otp'
+                            _authMode == 'onboarding'
+                                ? 'Set your password, contact & pickup address'
+                                : _otpSent
+                                    ? 'Code sent to $_maskedTarget'
+                                    : _authMode == 'otp'
                                     ? 'Enter your mobile number or email to continue'
                                     : _isRegister
                                         ? 'Fill in your details to get started'
@@ -482,6 +587,132 @@ class _AuthModalSheetState extends State<AuthModalSheet> {
                       ],
                     ),
                   ],
+                ] else if (_authMode == 'onboarding') ...[
+                  TextField(
+                    controller: _fullNameCtrl,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: InputDecoration(
+                      labelText: 'Full Name *',
+                      prefixIcon: const Icon(Icons.person_outline_rounded, color: AppTheme.primaryGreen),
+                      filled: true,
+                      fillColor: Colors.white.withOpacity(0.9),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  if (_signedUpWithEmail)
+                    TextField(
+                      controller: _onboardPhoneCtrl,
+                      keyboardType: TextInputType.phone,
+                      maxLength: 10,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      decoration: InputDecoration(
+                        labelText: 'Mobile Number *',
+                        hintText: '10-digit mobile number',
+                        counterText: '',
+                        prefixIcon: const Icon(Icons.dialpad_rounded, color: AppTheme.primaryGreen),
+                        filled: true,
+                        fillColor: Colors.white.withOpacity(0.9),
+                      ),
+                    )
+                  else
+                    TextField(
+                      controller: _onboardEmailCtrl,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: InputDecoration(
+                        labelText: 'Email Address *',
+                        hintText: 'name@example.com',
+                        prefixIcon: const Icon(Icons.mail_outline_rounded, color: AppTheme.primaryGreen),
+                        filled: true,
+                        fillColor: Colors.white.withOpacity(0.9),
+                      ),
+                    ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _passwordCtrl,
+                    obscureText: _obscurePassword,
+                    decoration: InputDecoration(
+                      labelText: 'Create Password *',
+                      prefixIcon: const Icon(Icons.lock_outline_rounded, color: AppTheme.primaryGreen),
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                          color: AppTheme.textSecondary,
+                        ),
+                        onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                      ),
+                      filled: true,
+                      fillColor: Colors.white.withOpacity(0.9),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _confirmPasswordCtrl,
+                    obscureText: _obscurePassword,
+                    decoration: InputDecoration(
+                      labelText: 'Retype Password *',
+                      prefixIcon: const Icon(Icons.lock_outline_rounded, color: AppTheme.primaryGreen),
+                      filled: true,
+                      fillColor: Colors.white.withOpacity(0.9),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _onboardAddressCtrl,
+                    maxLines: 2,
+                    decoration: InputDecoration(
+                      labelText: 'Doorstep Address *',
+                      prefixIcon: const Icon(Icons.location_on_outlined, color: AppTheme.primaryGreen),
+                      filled: true,
+                      fillColor: Colors.white.withOpacity(0.9),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _onboardCityCtrl,
+                          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s]'))],
+                          decoration: InputDecoration(
+                            labelText: 'City *',
+                            hintText: 'Letters only',
+                            filled: true,
+                            fillColor: Colors.white.withOpacity(0.9),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          controller: _onboardPincodeCtrl,
+                          keyboardType: TextInputType.number,
+                          maxLength: 6,
+                          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                          decoration: InputDecoration(
+                            labelText: 'Pincode *',
+                            counterText: '',
+                            filled: true,
+                            fillColor: Colors.white.withOpacity(0.9),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: _loading ? null : _submitOnboarding,
+                      style: ElevatedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(50),
+                        backgroundColor: AppTheme.textPrimary,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                      child: _loading
+                          ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5))
+                          : const Text('Save & Continue', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: Colors.white)),
+                    ),
+                  ),
                 ] else ...[
                   // MODE B: PASSWORD FLOW
                   if (_isRegister) ...[
@@ -543,27 +774,29 @@ class _AuthModalSheetState extends State<AuthModalSheet> {
                   ),
                 ],
 
-                const SizedBox(height: 14),
-                Center(
-                  child: TextButton(
-                    onPressed: () => setState(() {
-                      _authMode = _authMode == 'otp' ? 'password' : 'otp';
-                      _otpSent = false;
-                      _error = '';
-                      _infoMsg = '';
-                    }),
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                    child: Text(
-                      _authMode == 'otp'
-                          ? 'Sign in with Password instead'
-                          : 'Sign in with OTP instead',
-                      style: const TextStyle(color: AppTheme.darkGreen, fontWeight: FontWeight.w700, fontSize: 12.5),
+                if (_authMode != 'onboarding') ...[
+                  const SizedBox(height: 14),
+                  Center(
+                    child: TextButton(
+                      onPressed: () => setState(() {
+                        _authMode = _authMode == 'otp' ? 'password' : 'otp';
+                        _otpSent = false;
+                        _error = '';
+                        _infoMsg = '';
+                      }),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      child: Text(
+                        _authMode == 'otp'
+                            ? 'Sign in with Password instead'
+                            : 'Sign in with OTP instead',
+                        style: const TextStyle(color: AppTheme.darkGreen, fontWeight: FontWeight.w700, fontSize: 12.5),
+                      ),
                     ),
                   ),
-                ),
+                ],
               ],
             ),
           ),

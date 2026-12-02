@@ -513,28 +513,47 @@ class _CategorySelectionScreenState extends State<CategorySelectionScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Estimated Base Value · ${_variant!.storage}',
-                                  style: const TextStyle(fontSize: 10, color: AppTheme.textSecondary, fontWeight: FontWeight.bold),
+                                  'Estimated Base Value \u00B7 ${_variant!.storage}',
+                                  softWrap: true,
+                                  style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary, fontWeight: FontWeight.w600),
                                 ),
-                                Text(
-                                  '₹${_variant!.basePrice.toStringAsFixed(0)}',
-                                  style: const TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w900,
-                                    color: AppTheme.darkGreen,
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    '\u20B9${_variant!.basePrice.toStringAsFixed(0)}',
+                                    style: const TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppTheme.darkGreen,
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                          ElevatedButton(
-                            onPressed: _proceedToQuestionnaire,
-                            child: const Row(
-                              children: [
-                                Text('Continue to Inspection'),
-                                SizedBox(width: 6),
-                                Icon(Icons.arrow_forward_rounded, size: 16),
-                              ],
+                          const SizedBox(width: 10),
+                          Flexible(
+                            child: ElevatedButton(
+                              onPressed: _proceedToQuestionnaire,
+                              style: ElevatedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      'Continue to Inspection',
+                                      textAlign: TextAlign.center,
+                                      softWrap: true,
+                                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                                    ),
+                                  ),
+                                  SizedBox(width: 6),
+                                  Icon(Icons.arrow_forward_rounded, size: 16),
+                                ],
+                              ),
                             ),
                           ),
                         ],
@@ -578,9 +597,8 @@ class _CategorySelectionScreenState extends State<CategorySelectionScreen> {
             itemCount: _categories.length,
             itemBuilder: (context, idx) {
               final cat = _categories[idx];
-              return GlassContainer(
-                borderRadius: 22,
-                padding: const EdgeInsets.all(16),
+              final isDark = idx.isEven;
+              return GestureDetector(
                 onTap: () {
                   final isOther = cat.name.toLowerCase().contains('other') || cat.slug.toLowerCase().contains('other');
                   if (isOther) {
@@ -593,35 +611,71 @@ class _CategorySelectionScreenState extends State<CategorySelectionScreen> {
                     _loadBrands();
                   }
                 },
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: AppTheme.lightGreen.withValues(alpha: 0.85),
-                        borderRadius: BorderRadius.circular(18),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppTheme.primaryGreen.withValues(alpha: 0.2),
-                            blurRadius: 10,
-                            offset: const Offset(0, 3),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    gradient: isDark
+                        ? const LinearGradient(
+                            begin: Alignment.topRight,
+                            end: Alignment.bottomLeft,
+                            colors: [Color(0xFF283612), Color(0xFF14171A), Color(0xFF111315)],
+                          )
+                        : const LinearGradient(
+                            begin: Alignment.topRight,
+                            end: Alignment.bottomLeft,
+                            colors: [Color(0xFFF2FCE2), Color(0xFFFFFFFF), Color(0xFFF9FDE8)],
                           ),
-                        ],
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(
+                      color: isDark
+                          ? AppTheme.electricLime.withValues(alpha: 0.25)
+                          : Colors.grey.shade200,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: isDark
+                            ? AppTheme.carbonDark.withValues(alpha: 0.2)
+                            : Colors.black.withValues(alpha: 0.04),
+                        blurRadius: 12,
+                        offset: const Offset(0, 5),
                       ),
-                      child: _buildCategoryIcon(cat),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      cat.name,
-                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14),
-                    ),
-                    const SizedBox(height: 2),
-                    const Text(
-                      'Tap to proceed',
-                      style: TextStyle(fontSize: 11, color: AppTheme.primaryGreen, fontWeight: FontWeight.bold),
-                    ),
-                  ],
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? Colors.white.withValues(alpha: 0.1)
+                              : AppTheme.lightGreen.withValues(alpha: 0.85),
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: _buildCategoryIcon(cat),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        cat.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                          color: isDark ? Colors.white : AppTheme.carbonDark,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Tap to proceed',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: isDark ? AppTheme.electricLime : AppTheme.primaryGreen,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               );
             },

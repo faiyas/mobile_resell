@@ -108,9 +108,20 @@ def otp_verify_view(request):
 @permission_classes([IsAuthenticated])
 def me_view(request):
     if request.method in ['PUT', 'PATCH']:
-        serializer = UserSerializer(request.user, data=request.data, partial=True)
+        data = request.data.copy() if hasattr(request.data, 'copy') else dict(request.data)
+        new_password = data.pop('password', None)
+        if isinstance(new_password, list):
+            new_password = new_password[0] if new_password else None
+        if new_password is not None and str(new_password).strip():
+            if len(str(new_password)) < 6:
+                return Response({'detail': 'Password must be at least 6 characters.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        serializer = UserSerializer(request.user, data=data, partial=True)
         if serializer.is_valid():
             user = serializer.save()
+            if new_password is not None and str(new_password).strip():
+                user.set_password(str(new_password))
+                user.save(update_fields=['password'])
             return Response({
                 'message': 'Profile updated successfully',
                 'user': UserSerializer(user).data

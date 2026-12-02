@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../config/theme.dart';
 import '../../config/typography.dart';
 import '../../models/models.dart';
@@ -70,6 +71,7 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
   final _upiController = TextEditingController();
 
   String _payoutType = 'UPI';
+  String _upiMode = 'NUMBER'; // 'NUMBER' | 'ID'
   String _pickupSlot = 'Morning (10:00 AM - 1:00 PM)';
   late DateTime _pickupDate;
   bool _pincodeLoading = false;
@@ -243,6 +245,26 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
       setState(() => _isEditingAddress = true);
       AppToast.show(context, _pincodeInfo!['message']?.toString() ?? 'Not deliverable: Doorstep pickup is not available for pincode $cleanPin.', backgroundColor: Colors.red.shade700);
       return;
+    }
+
+    if (_cityController.text.trim().isNotEmpty &&
+        !RegExp(r'^[A-Za-z\s]+$').hasMatch(_cityController.text.trim())) {
+      AppToast.show(context, 'City must contain only letters and spaces (no numbers).', backgroundColor: Colors.red);
+      return;
+    }
+
+    if (_payoutType == 'UPI') {
+      final upiVal = _upiController.text.trim();
+      if (_upiMode == 'NUMBER') {
+        final digits = upiVal.replaceAll(RegExp(r'\D'), '');
+        if (digits.length != 10) {
+          AppToast.show(context, 'Please enter a valid 10-digit UPI mobile number.', backgroundColor: Colors.red);
+          return;
+        }
+      } else if (upiVal.isEmpty) {
+        AppToast.show(context, 'Please enter your UPI ID.', backgroundColor: Colors.red);
+        return;
+      }
     }
 
     if (_formKey.currentState != null && !_formKey.currentState!.validate()) return;
@@ -546,7 +568,8 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
                                 Expanded(
                                   child: TextFormField(
                                     controller: _cityController,
-                                    decoration: const InputDecoration(labelText: 'City *', isDense: true),
+                                    inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s]'))],
+                                    decoration: const InputDecoration(labelText: 'City *', hintText: 'Letters only', isDense: true),
                                   ),
                                 ),
                                 const SizedBox(width: 8),
@@ -826,19 +849,84 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
                               ),
                             ),
                           ] else if (_payoutType == 'UPI') ...[
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: GestureDetector(
+                                    onTap: () => setState(() => _upiMode = 'NUMBER'),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(vertical: 8),
+                                      decoration: BoxDecoration(
+                                        color: _upiMode == 'NUMBER' ? AppTheme.primaryGreen.withValues(alpha: 0.14) : Colors.grey.shade100,
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(color: _upiMode == 'NUMBER' ? AppTheme.primaryGreen : Colors.grey.shade300),
+                                      ),
+                                      child: Center(
+                                        child: Text(
+                                          'UPI Number',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            color: _upiMode == 'NUMBER' ? AppTheme.darkGreen : AppTheme.textSecondary,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: GestureDetector(
+                                    onTap: () => setState(() => _upiMode = 'ID'),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(vertical: 8),
+                                      decoration: BoxDecoration(
+                                        color: _upiMode == 'ID' ? AppTheme.primaryGreen.withValues(alpha: 0.14) : Colors.grey.shade100,
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(color: _upiMode == 'ID' ? AppTheme.primaryGreen : Colors.grey.shade300),
+                                      ),
+                                      child: Center(
+                                        child: Text(
+                                          'UPI ID',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            color: _upiMode == 'ID' ? AppTheme.darkGreen : AppTheme.textSecondary,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
                             TextFormField(
                               controller: _upiController,
-                              decoration: const InputDecoration(
-                                labelText: 'Instant UPI ID for Transfer *',
-                                hintText: 'e.g. 9876543210@paytm or name@okaxis',
-                                prefixIcon: Icon(Icons.bolt_rounded, color: AppTheme.primaryGreen),
+                              keyboardType: _upiMode == 'NUMBER' ? TextInputType.phone : TextInputType.emailAddress,
+                              maxLength: _upiMode == 'NUMBER' ? 10 : null,
+                              inputFormatters: _upiMode == 'NUMBER' ? [FilteringTextInputFormatter.digitsOnly] : null,
+                              decoration: InputDecoration(
+                                labelText: _upiMode == 'NUMBER'
+                                    ? 'UPI Mobile Number (GPay / PhonePe / Paytm) *'
+                                    : 'Instant UPI ID for Transfer *',
+                                hintText: _upiMode == 'NUMBER'
+                                    ? 'e.g. 9876543210'
+                                    : 'e.g. name@okaxis',
+                                counterText: '',
+                                prefixIcon: Icon(
+                                  _upiMode == 'NUMBER' ? Icons.dialpad_rounded : Icons.bolt_rounded,
+                                  color: AppTheme.primaryGreen,
+                                ),
                                 isDense: true,
                               ),
                             ),
                             const SizedBox(height: 4),
-                            const Text(
-                              '* Payout will be disbursed by Super Admin to this UPI ID after doorstep inspection.',
-                              style: TextStyle(fontSize: 10.5, color: AppTheme.textSecondary),
+                            Text(
+                              _upiMode == 'NUMBER'
+                                  ? '* Payout will be disbursed by Super Admin to this UPI Mobile Number after inspection.'
+                                  : '* Payout will be disbursed by Super Admin to this UPI ID after doorstep inspection.',
+                              style: const TextStyle(fontSize: 10.5, color: AppTheme.textSecondary),
                             ),
                           ] else if (_payoutType == 'BANK') ...[
                             TextFormField(

@@ -74,7 +74,7 @@ def get_invoice_context(sale_code):
         except Exception:
             payment = None
 
-    amount = float(sale.final_price or (payment.amount if payment else sale.quoted_price) or 0)
+    amount = float(sale.final_price or (payment.amount if payment else getattr(sale, 'estimated_price', 0)) or 0)
     
     pay_mode = "CASH"
     utr_no = ""
@@ -84,8 +84,10 @@ def get_invoice_context(sale_code):
         utr_no = payment.utr_number or ""
         if payment.paid_at:
             paid_at = payment.paid_at
-    elif sale.payment_preference == 'UPI':
+    elif getattr(sale, 'beneficiary_type', '') == 'UPI':
         pay_mode = f"UPI ({sale.beneficiary_upi_id or 'DIRECT'})"
+    elif getattr(sale, 'beneficiary_type', '') == 'BANK':
+        pay_mode = "BANK TRANSFER"
 
     # COD / Cash handover payouts have no bank UTR; strictly omit for cash transactions
     is_cash_payout = (

@@ -246,7 +246,12 @@ class ApiService {
         final data = Map<String, dynamic>.from(decoded);
         final user = UserModel.fromJson(data['user']);
         await saveAuth(data['token'], user);
-        return {'success': true, 'user': user, 'message': data['message']};
+        return {
+          'success': true,
+          'user': user,
+          'message': data['message'],
+          'is_new_user': data['is_new_user'] == true,
+        };
       }
       final detail = decoded is Map ? decoded['detail']?.toString() : null;
       if (res.statusCode == 429) {

@@ -1110,7 +1110,9 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
     if (order.status == 'OWNERSHIP_TRANSFERRED') currentStage = 5;
     if (order.status == 'PAYMENT_COMPLETED') currentStage = 6;
 
-    final isPaid = order.status == 'PAYMENT_COMPLETED' || order.status == 'PAID' || order.payment != null;
+    final isCashCollected = order.beneficiaryType.toUpperCase() == 'CASH' &&
+        ['DEVICE_COLLECTED', 'OWNERSHIP_TRANSFERRED', 'PAYMENT_COMPLETED', 'PAID'].contains(order.status);
+    final isPaid = order.status == 'PAYMENT_COMPLETED' || order.status == 'PAID' || order.payment != null || isCashCollected;
     final isCancelled = order.status == 'CANCELLED';
 
     return Column(

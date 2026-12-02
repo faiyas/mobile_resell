@@ -6,7 +6,7 @@ import { api, setAuthToken, setCurrentUser } from '../services/api';
 export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
   if (!isOpen) return null;
 
-  // Tabs: 'otp' | 'password'
+  // Tabs: 'otp' | 'password' | 'onboarding'
   const [authMode, setAuthMode] = useState('otp');
   const [isRegister, setIsRegister] = useState(false);
 
@@ -14,6 +14,13 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
   const [identifier, setIdentifier] = useState('');
   const [fullName, setFullName] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [onboardPhone, setOnboardPhone] = useState('');
+  const [onboardEmail, setOnboardEmail] = useState('');
+  const [onboardAddress, setOnboardAddress] = useState('');
+  const [onboardCity, setOnboardCity] = useState('');
+  const [onboardPincode, setOnboardPincode] = useState('');
+  const [signedUpWithEmail, setSignedUpWithEmail] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   // OTP Step State
@@ -95,10 +102,86 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
 
       setAuthToken(res.token);
       setCurrentUser(res.user);
+      if (res.is_new_user) {
+        setSignedUpWithEmail(otpChannel === 'EMAIL');
+        setAuthMode('onboarding');
+        setInfoMsg('Account verified! Complete your profile to finish setup.');
+        setError('');
+        return;
+      }
       onAuthSuccess(res.user);
       onClose();
     } catch (err) {
-      setError(err.message || 'Invalid or expired verification code.');
+      setError(err.message || 'OTP is not valid. Please check and try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleOnboardingSubmit = async (e) => {
+    e.preventDefault();
+    const cleanCity = onboardCity.trim();
+    const cleanPin = onboardPincode.replace(/\D/g, '');
+    if (!fullName.trim()) {
+      setError('Please enter your full name.');
+      return;
+    }
+    if (password.length < 6) {
+      setError('Password must be at least 6 characters.');
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+    if (signedUpWithEmail) {
+      const digits = onboardPhone.replace(/\D/g, '');
+      if (digits.length !== 10) {
+        setError('Please enter a valid 10-digit mobile number.');
+        return;
+      }
+    } else if (!onboardEmail.includes('@') || !onboardEmail.includes('.')) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+    if (!onboardAddress.trim()) {
+      setError('Please enter your doorstep address.');
+      return;
+    }
+    if (!cleanCity || !/^[A-Za-z\s]+$/.test(cleanCity)) {
+      setError('City must contain only letters and spaces (no numbers).');
+      return;
+    }
+    if (cleanPin.length !== 6) {
+      setError('Please enter a valid 6-digit PIN code.');
+      return;
+    }
+
+    setLoading(true);
+    setError('');
+    try {
+      const payload = {
+        full_name: fullName.trim(),
+        password,
+        default_address: onboardAddress.trim(),
+        city: cleanCity,
+        pincode: cleanPin,
+      };
+      if (signedUpWithEmail) {
+        payload.phone = onboardPhone.replace(/\D/g, '');
+      } else {
+        payload.email = onboardEmail.trim().toLowerCase();
+      }
+      const res = await api.updateMe(payload);
+      if (res?.user) {
+        setCurrentUser(res.user);
+        onAuthSuccess(res.user);
+      } else {
+        onAuthSuccess(res);
+      }
+      onClose();
+    } catch (err) {
+      setError(err.message || 'Failed to save profile details.');
     } finally {
       setLoading(false);
     }
@@ -167,12 +250,22 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
               <span className="text-[11px] font-black uppercase tracking-wider text-[#A3E635]">ZUNO BUYBACK</span>
             </div>
             <h3 className="font-black text-base sm:text-lg">
-              {otpSent ? 'Enter Verification Code' : authMode === 'otp' ? 'Sign In / Register with OTP' : isRegister ? 'Create Account' : 'Sign In with Password'}
+              {authMode === 'onboarding'
+                ? 'Complete Your Profile'
+                : otpSent
+                  ? 'Enter Verification Code'
+                  : authMode === 'otp'
+                    ? 'Sign In / Register with OTP'
+                    : isRegister
+                      ? 'Create Account'
+                      : 'Sign In with Password'}
             </h3>
             <p className="text-[11px] sm:text-xs text-[#F2FCE2] mt-0.5">
-              {otpSent
-                ? `Code dispatched to ${maskedTarget}`
-                : 'Instant access using Mobile Number or Email'}
+              {authMode === 'onboarding'
+                ? 'Set your password, contact & pickup address'
+                : otpSent
+                  ? `Code dispatched to ${maskedTarget}`
+                  : 'Instant access using Mobile Number or Email'}
             </p>
           </div>
           <button
@@ -328,6 +421,120 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
                 </div>
               </form>
             )
+          ) : authMode === 'onboarding' ? (
+            <form onSubmit={handleOnboardingSubmit} className="space-y-3">
+              <div>
+                <label className="block text-xs font-extrabold text-[#111315] mb-1">Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Enter your full name"
+                  className="w-full px-3 py-2.5 border border-[#E7EEE9] rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#65A30D]"
+                />
+              </div>
+
+              {signedUpWithEmail ? (
+                <div>
+                  <label className="block text-xs font-extrabold text-[#111315] mb-1">Mobile Number *</label>
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    required
+                    value={onboardPhone}
+                    onChange={(e) => setOnboardPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                    placeholder="10-digit mobile number"
+                    className="w-full px-3 py-2.5 border border-[#E7EEE9] rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#65A30D]"
+                  />
+                </div>
+              ) : (
+                <div>
+                  <label className="block text-xs font-extrabold text-[#111315] mb-1">Email Address *</label>
+                  <input
+                    type="email"
+                    required
+                    value={onboardEmail}
+                    onChange={(e) => setOnboardEmail(e.target.value)}
+                    placeholder="name@example.com"
+                    className="w-full px-3 py-2.5 border border-[#E7EEE9] rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#65A30D]"
+                  />
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-extrabold text-[#111315] mb-1">Password *</label>
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Min 6 chars"
+                    className="w-full px-3 py-2.5 border border-[#E7EEE9] rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#65A30D]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-extrabold text-[#111315] mb-1">Retype Password *</label>
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Confirm password"
+                    className="w-full px-3 py-2.5 border border-[#E7EEE9] rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#65A30D]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-extrabold text-[#111315] mb-1">Doorstep Address *</label>
+                <textarea
+                  rows={2}
+                  required
+                  value={onboardAddress}
+                  onChange={(e) => setOnboardAddress(e.target.value)}
+                  placeholder="House/Flat No, Street, Landmark"
+                  className="w-full px-3 py-2 border border-[#E7EEE9] rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#65A30D]"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-extrabold text-[#111315] mb-1">City *</label>
+                  <input
+                    type="text"
+                    required
+                    value={onboardCity}
+                    onChange={(e) => setOnboardCity(e.target.value.replace(/[^a-zA-Z\s]/g, ''))}
+                    placeholder="City (letters only)"
+                    className="w-full px-3 py-2.5 border border-[#E7EEE9] rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#65A30D]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-extrabold text-[#111315] mb-1">Pincode *</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    required
+                    value={onboardPincode}
+                    onChange={(e) => setOnboardPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="6-digit PIN"
+                    className="w-full px-3 py-2.5 border border-[#E7EEE9] rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#65A30D]"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full bg-[#111315] hover:bg-[#65A30D] text-white font-black py-3 rounded-2xl shadow-lg transition flex items-center justify-center gap-2 text-xs sm:text-sm"
+              >
+                {loading ? <span>Saving Profile...</span> : <span>Save &amp; Continue</span>}
+              </button>
+            </form>
           ) : (
             // MODE B: PASSWORD FLOW (for Admins, Agents, or Password preference)
             <form onSubmit={handlePasswordSubmit} className="space-y-3 sm:space-y-4">
@@ -398,31 +605,33 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
           )}
 
           {/* Mode Switchers */}
-          <div className="border-t border-slate-100 pt-3 flex flex-col items-center gap-2">
-            {authMode === 'otp' ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMode('password');
-                  resetOtpFlow();
-                }}
-                className="text-xs font-bold text-slate-600 hover:text-[#65A30D] flex items-center gap-1.5 transition"
-              >
-                Sign in with Password instead
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMode('otp');
-                  resetOtpFlow();
-                }}
-                className="text-xs font-bold text-[#65A30D] hover:underline flex items-center gap-1.5 transition"
-              >
-                Sign in with OTP instead
-              </button>
-            )}
-          </div>
+          {authMode !== 'onboarding' && (
+            <div className="border-t border-slate-100 pt-3 flex flex-col items-center gap-2">
+              {authMode === 'otp' ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode('password');
+                    resetOtpFlow();
+                  }}
+                  className="text-xs font-bold text-slate-600 hover:text-[#65A30D] flex items-center gap-1.5 transition"
+                >
+                  Sign in with Password instead
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode('otp');
+                    resetOtpFlow();
+                  }}
+                  className="text-xs font-bold text-[#65A30D] hover:underline flex items-center gap-1.5 transition"
+                >
+                  Sign in with OTP instead
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>,

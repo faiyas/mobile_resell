@@ -160,6 +160,7 @@ const [alternatePhone, setAlternatePhone] = useState('');
 const [customerEmail, setCustomerEmail] = useState(currentUser?.email || '');
 const [pickupAddress, setPickupAddress] = useState(currentUser?.default_address || '');
 const [pickupCity, setPickupCity] = useState(currentUser?.city || '');
+const [upiInputMode, setUpiInputMode] = useState('NUMBER'); // 'NUMBER' | 'ID'
 const [pickupPincode, setPickupPincode] = useState(currentUser?.pincode || '');
 const [pickupDate, setPickupDate] = useState(getEarliestPickupDateStr());
 const [pickupSlot, setPickupSlot] = useState('Afternoon (1:00 PM - 5:00 PM)');
@@ -1540,8 +1541,8 @@ return (
                   <input
                     type="text"
                     value={pickupCity}
-                    onChange={(e) => setPickupCity(e.target.value)}
-                    placeholder="City"
+                    onChange={(e) => setPickupCity(e.target.value.replace(/[^a-zA-Z\s]/g, ''))}
+                    placeholder="City (letters only)"
                     className="p-2 text-xs rounded-xl border border-slate-200 font-bold"
                   />
                   <input
@@ -1613,15 +1614,53 @@ return (
                 </div>
 
                 {beneficiaryType === 'UPI' && (
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-600 mb-0.5">Instant UPI ID for Doorstep Transfer</label>
-                    <input
-                      type="text"
-                      value={beneficiaryUpiId}
-                      onChange={(e) => setBeneficiaryUpiId(e.target.value)}
-                      placeholder="e.g. name@okaxis or 9876543210@paytm"
-                      className="w-full p-2 text-xs rounded-xl border border-slate-200 font-mono"
-                    />
+                  <div className="space-y-2">
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setUpiInputMode('NUMBER')}
+                        className={`py-1.5 text-[11px] font-bold rounded-xl border transition ${
+                          upiInputMode === 'NUMBER'
+                            ? 'border-[#65A30D] bg-[#F2FCE2] text-[#111315]'
+                            : 'border-slate-200 bg-white text-slate-500'
+                        }`}
+                      >
+                        UPI Number
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setUpiInputMode('ID')}
+                        className={`py-1.5 text-[11px] font-bold rounded-xl border transition ${
+                          upiInputMode === 'ID'
+                            ? 'border-[#65A30D] bg-[#F2FCE2] text-[#111315]'
+                            : 'border-slate-200 bg-white text-slate-500'
+                        }`}
+                      >
+                        UPI ID
+                      </button>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-0.5">
+                        {upiInputMode === 'NUMBER'
+                          ? 'UPI Mobile Number (GPay / PhonePe / Paytm) *'
+                          : 'Instant UPI ID for Doorstep Transfer *'}
+                      </label>
+                      <input
+                        type={upiInputMode === 'NUMBER' ? 'tel' : 'text'}
+                        inputMode={upiInputMode === 'NUMBER' ? 'numeric' : 'text'}
+                        maxLength={upiInputMode === 'NUMBER' ? 10 : undefined}
+                        value={beneficiaryUpiId}
+                        onChange={(e) =>
+                          setBeneficiaryUpiId(
+                            upiInputMode === 'NUMBER'
+                              ? e.target.value.replace(/\D/g, '').slice(0, 10)
+                              : e.target.value
+                          )
+                        }
+                        placeholder={upiInputMode === 'NUMBER' ? 'e.g. 9876543210' : 'e.g. name@okaxis'}
+                        className="w-full p-2 text-xs rounded-xl border border-slate-200 font-mono"
+                      />
+                    </div>
                   </div>
                 )}
 
