@@ -8,7 +8,7 @@ export default function Footer() {
   const [legalTab, setLegalTab] = useState('privacy');
   const [biz, setBiz] = useState(() => {
     try {
-      const raw = localStorage.getItem('dolly_cached_business_settings');
+      const raw = localStorage.getItem('ZUNO_cached_business_settings');
       return raw ? JSON.parse(raw) : {};
     } catch {
       return {};
@@ -20,7 +20,7 @@ export default function Footer() {
       .then((data) => {
         if (data && typeof data === 'object') {
           setBiz(data);
-          try { localStorage.setItem('dolly_cached_business_settings', JSON.stringify(data)); } catch {}
+          try { localStorage.setItem('ZUNO_cached_business_settings', JSON.stringify(data)); } catch {}
         }
       })
       .catch(() => {});
@@ -28,13 +28,13 @@ export default function Footer() {
     const onUpdate = (e) => {
       if (e?.detail) setBiz(e.detail);
     };
-    window.addEventListener('dolly-biz-updated', onUpdate);
-    return () => window.removeEventListener('dolly-biz-updated', onUpdate);
+    window.addEventListener('ZUNO-biz-updated', onUpdate);
+    return () => window.removeEventListener('ZUNO-biz-updated', onUpdate);
   }, []);
 
   const supportPhone = (biz?.customer_helpline || '+91 90252 32453').trim();
   const cleanTel = supportPhone.replace(/[^\d+]/g, '');
-  const supportEmail = (biz?.support_email || 'support@dollyresell.com').trim();
+  const supportEmail = (biz?.support_email || 'support@zuno.net.in').trim();
 
   const openLegalModal = (tab = 'privacy') => {
     setLegalTab(tab);
@@ -100,7 +100,7 @@ export default function Footer() {
               alt="ZUNO BuyBack"
               className="w-8 h-8 rounded-xl object-cover border border-[#A3E635]/40 shrink-0"
             />
-            <span className="text-slate-500">· Strictly One-Way Buyback (No Retail Purchasing)</span>
+            <span className="text-slate-500">Â· Strictly One-Way Buyback (No Retail Purchasing)</span>
           </div>
 
           <p className="text-slate-500 text-center">

@@ -81,7 +81,7 @@ class RegisterSerializer(serializers.ModelSerializer):
         if not email or not str(email).strip():
             # Auto-assign domain email based on phone if omitted
             prefix = 'agent' if role == 'COLLECTION_AGENT' else 'user'
-            email = f"{prefix}_{clean_phone}@dollybuyback.com"
+            email = f"{prefix}_{clean_phone}@ZUNObuyback.com"
 
         user = User.objects.create_user(
             email=email,

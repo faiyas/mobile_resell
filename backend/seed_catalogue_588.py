@@ -24,7 +24,7 @@ def seed_catalogue():
         print(f"ERROR: Could not find {csv_path}")
         sys.exit(1)
 
-    print("Starting Dolly Buyback Catalogue Seeding (588 variants across 13 brands)...")
+    print("Starting ZUNO Buyback Catalogue Seeding (588 variants across 13 brands)...")
 
     with transaction.atomic():
         # Ensure 'Mobile' category exists
@@ -78,8 +78,8 @@ def seed_catalogue():
                 launch_year = int(row['Launch Year'].strip())
                 ram = row['RAM'].strip()
                 storage = row['Storage Variant'].strip()
-                mint_price = Decimal(row['Mint Condition Buyback (₹)'].strip())
-                lower_price = Decimal(row['Lower Condition Buyback (₹)'].strip())
+                mint_price = Decimal(row['Mint Condition Buyback (â‚¹)'].strip())
+                lower_price = Decimal(row['Lower Condition Buyback (â‚¹)'].strip())
                 warranty_status = row['Warranty Status'].strip()
                 has_warranty = 'possible' in warranty_status.lower() or launch_year >= 2025
 

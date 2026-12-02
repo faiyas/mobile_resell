@@ -20,14 +20,14 @@ class ApiService {
     }
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool('dolly_billing_enabled_v1', enabled);
+      await prefs.setBool('ZUNO_billing_enabled_v1', enabled);
     } catch (_) {}
   }
 
   static Future<void> loadCachedBillingEnabled() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      billingEnabledNotifier.value = prefs.getBool('dolly_billing_enabled_v1') ?? true;
+      billingEnabledNotifier.value = prefs.getBool('ZUNO_billing_enabled_v1') ?? true;
     } catch (_) {}
   }
 
@@ -1691,7 +1691,7 @@ class ApiService {
           _cachedBusinessSettings = map;
           try {
             final prefs = await SharedPreferences.getInstance();
-            await prefs.setString('dolly_cached_business_settings', jsonEncode(map));
+            await prefs.setString('ZUNO_cached_business_settings', jsonEncode(map));
           } catch (_) {}
           return map;
         }
@@ -1699,7 +1699,7 @@ class ApiService {
     } catch (_) {}
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString('dolly_cached_business_settings');
+      final raw = prefs.getString('ZUNO_cached_business_settings');
       if (raw != null && raw.isNotEmpty) {
         final decoded = jsonDecode(raw);
         if (decoded is Map) {
@@ -1723,7 +1723,7 @@ class ApiService {
       _cachedBusinessSettings = decoded;
       try {
         final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('dolly_cached_business_settings', jsonEncode(decoded));
+        await prefs.setString('ZUNO_cached_business_settings', jsonEncode(decoded));
       } catch (_) {}
       return decoded;
     }

@@ -20,7 +20,7 @@ class ContactLauncher {
   static Future<void> loadCached() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString('dolly_cached_business_settings');
+      final raw = prefs.getString('ZUNO_cached_business_settings');
       if (raw != null && raw.isNotEmpty) {
         final map = jsonDecode(raw);
         if (map is Map) {
@@ -109,6 +109,6 @@ class ContactLauncher {
 
   static void _copyAndNotify(BuildContext context, String text, String message) {
     Clipboard.setData(ClipboardData(text: text));
-    AppToast.show(context, '✓ $message! ($text)');
+    AppToast.show(context, 'âœ“ $message! ($text)');
   }
 }

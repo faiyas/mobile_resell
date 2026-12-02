@@ -251,12 +251,12 @@ class _AgentDashboardScreenState extends State<AgentDashboardScreen> with Single
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Hand over ₹${finalAmount.toStringAsFixed(0)} in cash to customer.',
+                'Hand over â‚¹${finalAmount.toStringAsFixed(0)} in cash to customer.',
                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppTheme.darkGreen),
               ),
               const SizedBox(height: 8),
               const Text(
-                'Ask the customer for the 4-digit Cash Handover OTP displayed on their Dolly tracking screen:',
+                'Ask the customer for the 4-digit Cash Handover OTP displayed on their ZUNO tracking screen:',
                 style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
               ),
               const SizedBox(height: 14),
@@ -302,7 +302,7 @@ class _AgentDashboardScreenState extends State<AgentDashboardScreen> with Single
       try {
         final res = await _api.markDeviceCollected(order.id, cashOtp: otpCtrl.text.trim());
         if (!mounted) return;
-        AppToast.show(context, res['message'] ?? '✓ Cash handover verified! Order marked as PAID.', backgroundColor: AppTheme.darkGreen);
+        AppToast.show(context, res['message'] ?? 'âœ“ Cash handover verified! Order marked as PAID.', backgroundColor: AppTheme.darkGreen);
         _loadAgentData();
       } catch (e) {
         if (!mounted) return;
@@ -315,7 +315,7 @@ class _AgentDashboardScreenState extends State<AgentDashboardScreen> with Single
     try {
       await _api.markDeviceCollected(order.id);
       if (!mounted) return;
-      AppToast.show(context, '✓ Device ${order.saleCode} physically collected!\nUnlocked for Super Admin payout release.', backgroundColor: AppTheme.primaryGreen);
+      AppToast.show(context, 'âœ“ Device ${order.saleCode} physically collected!\nUnlocked for Super Admin payout release.', backgroundColor: AppTheme.primaryGreen);
       _loadAgentData();
     } catch (e) {
       if (!mounted) return;
@@ -370,7 +370,7 @@ class _AgentDashboardScreenState extends State<AgentDashboardScreen> with Single
             ),
           ),
         ),
-        title: const Text('ZUNO · Agent Desk', style: TextStyle(fontWeight: FontWeight.w900)),
+        title: const Text('ZUNO Â· Agent Desk', style: TextStyle(fontWeight: FontWeight.w900)),
         actions: [
           ListenableBuilder(
             listenable: AppNotificationService(),
@@ -483,7 +483,7 @@ class _AgentDashboardScreenState extends State<AgentDashboardScreen> with Single
                                           ),
                                           SizedBox(height: 2),
                                           Text(
-                                            'Doorstep Inspections · Pickup Queue · Handover History',
+                                            'Doorstep Inspections Â· Pickup Queue Â· Handover History',
                                             style: TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w600),
                                           ),
                                         ],
@@ -509,7 +509,7 @@ class _AgentDashboardScreenState extends State<AgentDashboardScreen> with Single
                               const SizedBox(height: 10),
                               _buildKpiCard(
                                 'Total Inspected Value',
-                                '₹${_totalInspectedValue.toStringAsFixed(0)}',
+                                'â‚¹${_totalInspectedValue.toStringAsFixed(0)}',
                                 Icons.currency_rupee_rounded,
                                 AppTheme.darkGreen,
                               ),
@@ -749,7 +749,7 @@ class _AgentDashboardScreenState extends State<AgentDashboardScreen> with Single
               ),
               const SizedBox(height: 4),
               Text(
-                'Quoted Price: ₹${order.estimatedPrice.toStringAsFixed(0)}',
+                'Quoted Price: â‚¹${order.estimatedPrice.toStringAsFixed(0)}',
                 style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: AppTheme.darkGreen),
               ),
               const Divider(height: 18),
@@ -847,7 +847,7 @@ class _AgentDashboardScreenState extends State<AgentDashboardScreen> with Single
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'Final buyback offer ₹${(order.finalPrice ?? order.estimatedPrice).toStringAsFixed(0)} sent to customer.\nAwaiting customer acceptance before collection.',
+                          'Final buyback offer â‚¹${(order.finalPrice ?? order.estimatedPrice).toStringAsFixed(0)} sent to customer.\nAwaiting customer acceptance before collection.',
                           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Colors.amber.shade900),
                         ),
                       ),
@@ -871,7 +871,7 @@ class _AgentDashboardScreenState extends State<AgentDashboardScreen> with Single
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              '✓ Customer accepted offer (₹${(order.finalPrice ?? order.estimatedPrice).toStringAsFixed(0)})!',
+                              'âœ“ Customer accepted offer (â‚¹${(order.finalPrice ?? order.estimatedPrice).toStringAsFixed(0)})!',
                               style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 11, color: AppTheme.darkGreen),
                             ),
                           ),
@@ -909,7 +909,7 @@ class _AgentDashboardScreenState extends State<AgentDashboardScreen> with Single
                     children: [
                       Icon(Icons.verified_rounded, size: 16, color: Colors.blue),
                       SizedBox(width: 8),
-                      Text('Device Collected · Awaiting Super Admin Payout', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.blue)),
+                      Text('Device Collected Â· Awaiting Super Admin Payout', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.blue)),
                     ],
                   ),
                 ),
@@ -1082,7 +1082,7 @@ class _AgentDashboardScreenState extends State<AgentDashboardScreen> with Single
                             children: [
                               const Text('Final Handover Price: ', style: TextStyle(fontSize: 12, color: AppTheme.textSecondary, fontWeight: FontWeight.bold)),
                               Text(
-                                '₹${finalVal.toStringAsFixed(0)}',
+                                'â‚¹${finalVal.toStringAsFixed(0)}',
                                 style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: AppTheme.primaryGreen),
                               ),
                             ],
@@ -1113,7 +1113,7 @@ class _AgentDashboardScreenState extends State<AgentDashboardScreen> with Single
                                   SizedBox(width: 6),
                                   Expanded(
                                     child: Text(
-                                      'Device in custody · Payout unlocked for Super Admin',
+                                      'Device in custody Â· Payout unlocked for Super Admin',
                                       style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTheme.darkGreen),
                                     ),
                                   ),
@@ -1214,7 +1214,7 @@ class _AgentDashboardScreenState extends State<AgentDashboardScreen> with Single
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        '${order.pickupCity.isNotEmpty ? order.pickupCity : 'Local'} · PIN ${order.pickupPincode.isNotEmpty ? order.pickupPincode : '---'}\n${order.pickupAddress}',
+                        '${order.pickupCity.isNotEmpty ? order.pickupCity : 'Local'} Â· PIN ${order.pickupPincode.isNotEmpty ? order.pickupPincode : '---'}\n${order.pickupAddress}',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 11, color: AppTheme.textPrimary),
@@ -1225,7 +1225,7 @@ class _AgentDashboardScreenState extends State<AgentDashboardScreen> with Single
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         const Text('Quoted Payout', style: TextStyle(fontSize: 9, color: AppTheme.textSecondary)),
-                        Text('₹${(order.finalPrice ?? order.estimatedPrice).toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: AppTheme.primaryGreen)),
+                        Text('â‚¹${(order.finalPrice ?? order.estimatedPrice).toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: AppTheme.primaryGreen)),
                       ],
                     ),
                   ],

@@ -58,13 +58,13 @@ async function request(endpoint, options = {}) {
       });
     } catch (networkErr) {
       if (isAuthEndpoint || isOrderSubmit) {
-        window.dispatchEvent(new CustomEvent('dolly-server-unavailable', { detail: { endpoint, method } }));
+        window.dispatchEvent(new CustomEvent('ZUNO-server-unavailable', { detail: { endpoint, method } }));
       }
       throw networkErr;
     }
 
     if ([502, 503, 504].includes(response.status) && (isAuthEndpoint || isOrderSubmit)) {
-      window.dispatchEvent(new CustomEvent('dolly-server-unavailable', { detail: { endpoint, method } }));
+      window.dispatchEvent(new CustomEvent('ZUNO-server-unavailable', { detail: { endpoint, method } }));
     }
 
     const data = await response.json().catch(() => ({}));
@@ -111,7 +111,7 @@ async function cachedRequest(endpoint, options = {}) {
 export const clearCatalogCache = () => {
   try {
     Object.keys(sessionStorage).forEach(key => {
-      if (key.startsWith('dolly_swr_')) {
+      if (key.startsWith('ZUNO_swr_')) {
         sessionStorage.removeItem(key);
       }
     });

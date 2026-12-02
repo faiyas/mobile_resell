@@ -92,7 +92,7 @@ class StorageVariant(models.Model):
 
     def __str__(self):
         spec = f"{self.ram} / {self.storage}" if self.ram else self.storage
-        return f"{self.model} ({spec}) - Base: ₹{self.base_price}"
+        return f"{self.model} ({spec}) - Base: â‚¹{self.base_price}"
 
 class CMSHomeSection(models.Model):
     SECTION_TYPES = (
@@ -125,7 +125,7 @@ class BusinessSetting(models.Model):
     customer_helpline = models.CharField(max_length=30, default='+91 90252 32453')
     agent_helpline = models.CharField(max_length=30, default='+91 99885 52211')
     whatsapp_number = models.CharField(max_length=30, default='+91 99885 52211')
-    support_email = models.EmailField(default='support@dollyresell.com')
+    support_email = models.EmailField(default='support@zuno.net.in')
     office_address = models.TextField(default='1103 TechStudios, MG Road, Whitefield, Bangalore, Karnataka 560066')
     google_maps_url = models.URLField(blank=True, default='')
     website_url = models.URLField(blank=True, default='https://mobile-resell.vercel.app')

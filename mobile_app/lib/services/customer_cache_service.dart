@@ -14,7 +14,7 @@ class CustomerCacheService {
   static const String _keyBrands = 'customer_cache_brands_v2';
   static const String _keySyncBundle = 'customer_cache_sync_bundle_v1';
   static const String _keyLastSync = 'customer_cache_last_sync_timestamp';
-  static const String _keyVersions = 'dolly_local_versions_v1';
+  static const String _keyVersions = 'ZUNO_local_versions_v1';
   static final Set<int> _staleBrandIds = <int>{};
 
   static bool isBrandStale(int brandId) => _staleBrandIds.contains(brandId);

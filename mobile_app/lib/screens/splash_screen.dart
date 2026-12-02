@@ -171,7 +171,7 @@ class _SplashScreenState extends State<SplashScreen>
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // Single Prominent Dolly Brand 1:1 Logo Emblem with Ambient Glow
+                        // Single Prominent ZUNO Brand 1:1 Logo Emblem with Ambient Glow
                         Container(
                           width: 140,
                           height: 140,

@@ -1,6 +1,6 @@
 """
 seed_model_images.py
-High-Performance Automated Phone Model Image Seeder & Crawler for Dolly Platform.
+High-Performance Automated Phone Model Image Seeder & Crawler for ZUNO Platform.
 Multi-threaded parallel fetching, smart slug matching, and automatic compression to WebP base64.
 
 Usage:
@@ -38,7 +38,7 @@ HEADERS = {
 }
 
 WIKI_HEADERS = {
-    'User-Agent': 'DollyBuybackCatalog/1.0 (contact@dollyresell.com)'
+    'User-Agent': 'ZUNOBuybackCatalog/1.0 (contact@zuno.net.in)'
 }
 
 print_lock = threading.Lock()
@@ -160,7 +160,7 @@ def generate_fallback_phone_render(brand_name, model_name):
     short_brand = (brand_name[:8]).upper()
     try:
         draw.text((120, 110), short_brand, fill=(11, 170, 75), anchor="mm")
-        draw.text((120, 130), "DOLLY", fill=(148, 163, 184), anchor="mm")
+        draw.text((120, 130), "ZUNO", fill=(148, 163, 184), anchor="mm")
     except Exception:
         pass
         
@@ -205,10 +205,10 @@ def process_single_model(model_id, brand_name, model_name, counter, total):
         b64_str = process_and_compress_image(img_bytes)
         
         PhoneModel.objects.filter(id=model_id).update(image_base64=b64_str)
-        safe_print(f"[{counter}/{total}] ✓ {brand_name} {model_name} ({source_name})")
+        safe_print(f"[{counter}/{total}] âœ“ {brand_name} {model_name} ({source_name})")
         return True, fallback
     except Exception as e:
-        safe_print(f"[{counter}/{total}] ✗ {brand_name} {model_name} failed: {e}")
+        safe_print(f"[{counter}/{total}] âœ— {brand_name} {model_name} failed: {e}")
         return False, False
     finally:
         connection.close()
@@ -226,7 +226,7 @@ def seed_models(brand_filter=None, limit=None, force=False, concurrency=8):
         total = min(total, limit)
         
     print(f"\n" + "=" * 65)
-    print(f"  DOLLY CATALOG PARALLEL IMAGE SEEDER")
+    print(f"  ZUNO CATALOG PARALLEL IMAGE SEEDER")
     print(f"  Queued: {total} models | Concurrency: {concurrency} threads")
     if brand_filter:
         print(f"  Brand Filter: {brand_filter}")

@@ -528,11 +528,11 @@ def business_settings_view(request):
 
     if request.method == 'GET':
         from django.core.cache import cache
-        cached = cache.get('dolly_business_settings')
+        cached = cache.get('ZUNO_business_settings')
         if cached is not None:
             return Response(cached)
         data = BusinessSettingSerializer(setting).data
-        cache.set('dolly_business_settings', data, 300)
+        cache.set('ZUNO_business_settings', data, 300)
         return Response(data)
 
     if not is_admin_user(request.user):
@@ -542,7 +542,7 @@ def business_settings_view(request):
     if serializer.is_valid():
         serializer.save()
         from django.core.cache import cache
-        cache.delete('dolly_business_settings')
+        cache.delete('ZUNO_business_settings')
         bump_catalog_version('settings')
         return Response(serializer.data)
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -723,7 +723,7 @@ def bump_catalog_version(key, brand_id=None):
         section.data_json = data
         section.save(update_fields=['data_json'])
         from django.core.cache import cache
-        cache.set('dolly_catalog_versions', data, 300)
+        cache.set('ZUNO_catalog_versions', data, 300)
     except Exception:
         pass
 
@@ -732,11 +732,11 @@ def bump_catalog_version(key, brand_id=None):
 def catalog_versions_view(request):
     """Tiny <300-byte manifest so clients only reload sections/brands that actually changed."""
     from django.core.cache import cache
-    cached = cache.get('dolly_catalog_versions')
+    cached = cache.get('ZUNO_catalog_versions')
     if cached is not None:
         return Response(cached)
     _, data = _get_versions_dict()
-    cache.set('dolly_catalog_versions', data, 300)
+    cache.set('ZUNO_catalog_versions', data, 300)
     return Response(data)
 
 
@@ -819,7 +819,7 @@ def dev_smtp_test_view(request):
                 if fallback:
                     recipients = [fallback]
         msg = DjangoEmailMessage(
-            subject='ZUNO BuyBack — Developer SMTP Test Successful',
+            subject='ZUNO BuyBack â€” Developer SMTP Test Successful',
             body='Your ZUNO BuyBack SMTP Developer configuration is working properly for nightly PDF reports & PostgreSQL backups.',
             from_email=f'ZUNO BuyBack Reports <{sender_email}>',
             to=recipients,

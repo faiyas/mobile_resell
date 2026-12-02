@@ -46,7 +46,7 @@ def fetch_and_convert_to_png_base64(url):
     except ImportError:
         fitz = None
 
-    headers = {'User-Agent': 'DollyBuybackCatalog/1.0 (contact@dollyresell.com)'}
+    headers = {'User-Agent': 'ZUNOBuybackCatalog/1.0 (contact@zuno.net.in)'}
     r = requests.get(url, headers=headers, timeout=12)
     if r.status_code != 200:
         raise Exception(f"HTTP {r.status_code}")
@@ -93,7 +93,7 @@ def run():
                 if brand:
                     brand.logo_base64 = b64_str
                     brand.save(update_fields=['logo_base64'])
-                    print(f"  [✓] Updated logo for '{brand.name}'")
+                    print(f"  [âœ“] Updated logo for '{brand.name}'")
                     updated += 1
                 else:
                     print(f"  [-] Brand '{brand_name}' not in DB")

@@ -83,11 +83,11 @@ class AppNotificationService extends ChangeNotifier {
       // Purge any legacy local notification storage left by older app versions
       final prefs = await SharedPreferences.getInstance();
       for (final legacyKey in const [
-        'dolly_in_app_notifications_v1',
-        'dolly_dismissed_notif_ids_v1',
-        'dolly_fcm_shown_ids_v1',
-        'dolly_order_status_snapshot_v1',
-        'dolly_notifications_enabled_v1',
+        'ZUNO_in_app_notifications_v1',
+        'ZUNO_dismissed_notif_ids_v1',
+        'ZUNO_fcm_shown_ids_v1',
+        'ZUNO_order_status_snapshot_v1',
+        'ZUNO_notifications_enabled_v1',
       ]) {
         await prefs.remove(legacyKey);
       }

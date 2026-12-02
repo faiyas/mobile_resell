@@ -46,7 +46,7 @@ class _ServerUnavailableSheetState extends State<ServerUnavailableSheet> {
   Future<void> _loadCachedBusiness() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString('dolly_cached_business_settings');
+      final raw = prefs.getString('ZUNO_cached_business_settings');
       if (raw != null && raw.isNotEmpty && mounted) {
         final decoded = jsonDecode(raw);
         if (decoded is Map) {
@@ -65,7 +65,7 @@ class _ServerUnavailableSheetState extends State<ServerUnavailableSheet> {
     if (!mounted) return;
     if (ok) {
       Navigator.pop(context);
-      AppToast.show(context, '✓ Connected! You can proceed now.', backgroundColor: AppTheme.darkGreen);
+      AppToast.show(context, 'âœ“ Connected! You can proceed now.', backgroundColor: AppTheme.darkGreen);
     } else {
       setState(() {
         _retrying = false;

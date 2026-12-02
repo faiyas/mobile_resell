@@ -1,6 +1,6 @@
 """
 crawl_device_images.py
-Next-Gen High-Accuracy Device Image Crawler for Dolly Buyback Platform.
+Next-Gen High-Accuracy Device Image Crawler for ZUNO Buyback Platform.
 
 Upgraded Features:
 1. Multi-Tier Resolution Cascade:
@@ -43,7 +43,7 @@ HEADERS = {
 }
 
 WIKI_HEADERS = {
-    'User-Agent': 'DollyDeviceBuyback/2.0 (contact@dollybuyback.com)'
+    'User-Agent': 'ZUNODeviceBuyback/2.0 (contact@ZUNObuyback.com)'
 }
 
 BANNED_KEYWORDS = [
@@ -359,10 +359,10 @@ def process_model(model_id, brand_name, model_name, index, total):
         if img_bytes:
             b64_str, size_bytes = compress_to_webp_base64(img_bytes)
             PhoneModel.objects.filter(id=model_id).update(image_base64=b64_str)
-            safe_print(f"[{index}/{total}] ✓ [{brand_name}] {model_name} -> {source} ({size_bytes / 1024:.1f} KB)")
+            safe_print(f"[{index}/{total}] âœ“ [{brand_name}] {model_name} -> {source} ({size_bytes / 1024:.1f} KB)")
             return True
         else:
-            safe_print(f"[{index}/{total}] ✗ [{brand_name}] {model_name} -> No verified image passed quality gate")
+            safe_print(f"[{index}/{total}] âœ— [{brand_name}] {model_name} -> No verified image passed quality gate")
             return False
     except Exception as e:
         safe_print(f"[{index}/{total}] ! [{brand_name}] {model_name} -> Error: {e}")
@@ -390,7 +390,7 @@ def main():
         
     total = len(qs)
     print("=" * 65)
-    print("DOLLY HIGH-ACCURACY OFFICIAL DEVICE IMAGE CRAWLER (V2)")
+    print("ZUNO HIGH-ACCURACY OFFICIAL DEVICE IMAGE CRAWLER (V2)")
     print(f"Targeting {total} models with {args.concurrency} parallel threads...")
     print("=" * 65)
     

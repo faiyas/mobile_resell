@@ -133,7 +133,7 @@ def collection_agents_view(request):
         data['role'] = 'COLLECTION_AGENT'
         if not data.get('email') or not str(data.get('email', '')).strip():
             raw_ph = ''.join(c for c in str(data.get('phone', '')) if c.isdigit())
-            data['email'] = f"agent_{raw_ph or 'new'}@dollybuyback.com"
+            data['email'] = f"agent_{raw_ph or 'new'}@ZUNObuyback.com"
         serializer = RegisterSerializer(data=data, context={'is_admin': True})
         if serializer.is_valid():
             agent = serializer.save()
@@ -236,7 +236,7 @@ def customers_view(request):
         data['role'] = 'CUSTOMER'
         if not data.get('email') or not str(data.get('email', '')).strip():
             raw_ph = ''.join(c for c in str(data.get('phone', '')) if c.isdigit())
-            data['email'] = f"cust_{raw_ph or 'new'}@dollybuyback.com"
+            data['email'] = f"cust_{raw_ph or 'new'}@ZUNObuyback.com"
         serializer = RegisterSerializer(data=data, context={'is_admin': True})
         if serializer.is_valid():
             customer = serializer.save()
@@ -407,7 +407,7 @@ def delete_account_view(request):
     user.is_active = False
     # Anonymize personal info to protect privacy while maintaining transaction audit integrity
     user.phone = f"del_{user.id}_{user.phone[-4:]}"
-    user.email = f"deleted_{user.id}@dollyresell.com"
+    user.email = f"deleted_{user.id}@zuno.net.in"
     user.full_name = "Deleted User"
     user.default_address = ""
     user.default_upi_id = ""

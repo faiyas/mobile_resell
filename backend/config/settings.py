@@ -269,7 +269,7 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 50 * 1024 * 1024
 CACHES = {
     'default': {
         'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
-        'LOCATION': 'dolly-locmem-cache',
+        'LOCATION': 'ZUNO-locmem-cache',
         'TIMEOUT': 300,
         'OPTIONS': {'MAX_ENTRIES': 2000},
     }

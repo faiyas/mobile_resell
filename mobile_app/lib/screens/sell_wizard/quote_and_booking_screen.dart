@@ -312,7 +312,7 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
       await DraftSellService.clearDraft();
 
       if (mounted) {
-        AppToast.show(context, '✓ Free Doorstep Pickup Confirmed! ID: ${order.saleCode}', backgroundColor: AppTheme.primaryGreen);
+        AppToast.show(context, 'âœ“ Free Doorstep Pickup Confirmed! ID: ${order.saleCode}', backgroundColor: AppTheme.primaryGreen);
 
         // Open live order tracking screen clearing the entire wizard stack completely
         Navigator.pushAndRemoveUntil(
@@ -343,7 +343,7 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
         body: GlassBackgroundMesh(
           child: Center(
             child: RecellBrandLoader(
-              message: 'Calculating highest fair market offer...\nDolly Dynamic Valuation Engine',
+              message: 'Calculating highest fair market offer...\nZUNO Dynamic Valuation Engine',
             ),
           ),
         ),
@@ -960,7 +960,7 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '₹ ${_estimatedPrice.toStringAsFixed(0)}',
+                          'â‚¹ ${_estimatedPrice.toStringAsFixed(0)}',
                           style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: AppTheme.textPrimary),
                         ),
                         const SizedBox(height: 6),
@@ -999,7 +999,7 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             const Text('Get Value', style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
-                            Text('₹ ${_estimatedPrice.toStringAsFixed(0)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+                            Text('â‚¹ ${_estimatedPrice.toStringAsFixed(0)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
                           ],
                         ),
                         const SizedBox(height: 4),
@@ -1007,7 +1007,7 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             const Text('Get value', style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
-                            Text('₹ ${_estimatedPrice.toStringAsFixed(0)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+                            Text('â‚¹ ${_estimatedPrice.toStringAsFixed(0)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
                           ],
                         ),
 
@@ -1193,21 +1193,21 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
               ],
             ),
             const SizedBox(height: 14),
-            _buildPriceRow('Base Catalog Value (Mint)', '₹${widget.variant.basePrice.toStringAsFixed(0)}'),
+            _buildPriceRow('Base Catalog Value (Mint)', 'â‚¹${widget.variant.basePrice.toStringAsFixed(0)}'),
             _buildPriceRow(
               'Condition Deductions',
               _totalDeduction > 0
-                  ? '-₹${_totalDeduction.toStringAsFixed(0)}'
-                  : '₹0 (Flawless)',
+                  ? '-â‚¹${_totalDeduction.toStringAsFixed(0)}'
+                  : 'â‚¹0 (Flawless)',
               isNegative: _totalDeduction > 0,
             ),
             _buildPriceRow(
               'Doorstep Pickup Fee',
-              _doorstepFee > 0 ? '-₹${_doorstepFee.toStringAsFixed(0)}' : 'FREE',
+              _doorstepFee > 0 ? '-â‚¹${_doorstepFee.toStringAsFixed(0)}' : 'FREE',
               isNegative: _doorstepFee > 0,
             ),
             const Divider(height: 20),
-            _buildPriceRow('Calculated Net Offer', '₹${_estimatedPrice.toStringAsFixed(0)}', isBold: true),
+            _buildPriceRow('Calculated Net Offer', 'â‚¹${_estimatedPrice.toStringAsFixed(0)}', isBold: true),
             const SizedBox(height: 12),
             const Text(
               '* Verified at doorstep by certified technician before instant payment.',

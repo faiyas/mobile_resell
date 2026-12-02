@@ -9,7 +9,7 @@ export default function ServerUnavailableModal() {
   const [retryFailed, setRetryFailed] = useState(false);
   const [biz, setBiz] = useState(() => {
     try {
-      const raw = localStorage.getItem('dolly_cached_business_settings');
+      const raw = localStorage.getItem('ZUNO_cached_business_settings');
       return raw ? JSON.parse(raw) : {};
     } catch {
       return {};
@@ -22,12 +22,12 @@ export default function ServerUnavailableModal() {
       setRetryFailed(false);
       setOpen(true);
       try {
-        const raw = localStorage.getItem('dolly_cached_business_settings');
+        const raw = localStorage.getItem('ZUNO_cached_business_settings');
         if (raw) setBiz(JSON.parse(raw));
       } catch {}
     };
-    window.addEventListener('dolly-server-unavailable', handler);
-    return () => window.removeEventListener('dolly-server-unavailable', handler);
+    window.addEventListener('ZUNO-server-unavailable', handler);
+    return () => window.removeEventListener('ZUNO-server-unavailable', handler);
   }, []);
 
   if (!open) return null;
@@ -35,7 +35,7 @@ export default function ServerUnavailableModal() {
   const helpline = biz?.customer_helpline || '+91 99885 52211';
   const whatsappRaw = (biz?.whatsapp_number || helpline).replace(/\D/g, '');
   const whatsappNum = whatsappRaw.length === 10 ? `91${whatsappRaw}` : whatsappRaw;
-  const email = biz?.support_email || 'support@dollyresell.com';
+  const email = biz?.support_email || 'support@zuno.net.in';
   const company = biz?.company_name || 'ZUNO BuyBack Support';
 
   const isOrder = (contextInfo.endpoint || '').includes('/sales');
@@ -82,7 +82,7 @@ export default function ServerUnavailableModal() {
           </div>
           <h2 className="text-xl font-black tracking-tight">We&apos;ll be back shortly</h2>
           <p className="text-xs text-emerald-100 mt-1 leading-relaxed">
-            Our live services are temporarily unavailable. Your selections are safe — you can retry in a moment or contact our admin team directly.
+            Our live services are temporarily unavailable. Your selections are safe â€” you can retry in a moment or contact our admin team directly.
           </p>
         </div>
 

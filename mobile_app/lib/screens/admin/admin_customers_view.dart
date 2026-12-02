@@ -88,7 +88,7 @@ class _AdminCustomersViewState extends State<AdminCustomersView> {
     final nameCtrl = TextEditingController();
     final phoneCtrl = TextEditingController();
     final emailCtrl = TextEditingController();
-    final pwdCtrl = TextEditingController(text: 'Dolly@123');
+    final pwdCtrl = TextEditingController(text: 'ZUNO@123');
     final cityCtrl = TextEditingController();
     final addrCtrl = TextEditingController();
     bool isSaving = false;
@@ -178,7 +178,7 @@ class _AdminCustomersViewState extends State<AdminCustomersView> {
                   controller: pwdCtrl,
                   obscureText: true,
                   decoration: InputDecoration(
-                    hintText: 'Dolly@123',
+                    hintText: 'ZUNO@123',
                     filled: true,
                     fillColor: Colors.grey.shade100,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
@@ -942,7 +942,7 @@ class _AdminCustomersViewState extends State<AdminCustomersView> {
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
-                                '₹${totalPayout.toStringAsFixed(0)} Disbursed',
+                                'â‚¹${totalPayout.toStringAsFixed(0)} Disbursed',
                                 style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.green.shade800),
                               ),
                             ),
@@ -1004,7 +1004,7 @@ class _AdminCustomersViewState extends State<AdminCustomersView> {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        '#${o.id} • ${o.brandName} ${o.modelName}',
+                                        '#${o.id} â€¢ ${o.brandName} ${o.modelName}',
                                         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: AppTheme.textPrimary),
                                       ),
                                       const SizedBox(height: 2),
@@ -1016,7 +1016,7 @@ class _AdminCustomersViewState extends State<AdminCustomersView> {
                                   ),
                                 ),
                                 Text(
-                                  '₹${price.toStringAsFixed(0)}',
+                                  'â‚¹${price.toStringAsFixed(0)}',
                                   style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: AppTheme.primaryGreen),
                                 ),
                               ],

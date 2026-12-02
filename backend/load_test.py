@@ -1,5 +1,5 @@
 """
-High-Concurrency Load Tester for Dolly Mobile & Web Backend
+High-Concurrency Load Tester for ZUNO Mobile & Web Backend
 Simulates 100 concurrent users hitting the app startup endpoints simultaneously.
 
 Usage:
@@ -33,7 +33,7 @@ def make_request(url):
         req = urllib.request.Request(
             url,
             headers={
-                "User-Agent": "DollyLoadTester/1.0",
+                "User-Agent": "ZUNOLoadTester/1.0",
                 "Accept": "application/json",
             }
         )
@@ -53,7 +53,7 @@ def make_request(url):
 def run_stress_test(base_url, total_users, total_requests):
     base_url = base_url.rstrip("/")
     print("=" * 65)
-    print("🚀 DOLLY BACKEND CONCURRENCY & STRESS TEST")
+    print("ðŸš€ ZUNO BACKEND CONCURRENCY & STRESS TEST")
     print(f"Target Base URL    : {base_url}")
     print(f"Simultaneous Users : {total_users} concurrent workers")
     print(f"Total Requests     : {total_requests}")
@@ -90,7 +90,7 @@ def run_stress_test(base_url, total_users, total_requests):
     rps = total_requests / total_wall_time if total_wall_time > 0 else 0
 
     print("\n" + "=" * 65)
-    print("📊 BENCHMARK RESULTS")
+    print("ðŸ“Š BENCHMARK RESULTS")
     print("=" * 65)
     print(f"Total Wall Time      : {total_wall_time:.2f} seconds")
     print(f"Requests Completed   : {len(results)}/{total_requests}")
@@ -107,11 +107,11 @@ def run_stress_test(base_url, total_users, total_requests):
 
     # Health Verdict
     if len(failures) == 0 and p95_latency < 1000:
-        print("✅ VERDICT: PASS! Server comfortably supports 100 concurrent users.")
+        print("âœ… VERDICT: PASS! Server comfortably supports 100 concurrent users.")
     elif len(failures) == 0 and p95_latency < 3000:
-        print("⚠️ VERDICT: MODERATE. 100 users supported, but latency is high (>1s).")
+        print("âš ï¸ VERDICT: MODERATE. 100 users supported, but latency is high (>1s).")
     else:
-        print(f"❌ VERDICT: BOTTLENECK DETECTED! {len(failures)} errors or high latency.")
+        print(f"âŒ VERDICT: BOTTLENECK DETECTED! {len(failures)} errors or high latency.")
         if failures:
             print("Sample errors:")
             for f in failures[:5]:
@@ -119,7 +119,7 @@ def run_stress_test(base_url, total_users, total_requests):
     print("=" * 65)
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Dolly Concurrency Load Tester")
+    parser = argparse.ArgumentParser(description="ZUNO Concurrency Load Tester")
     parser.add_argument("--url", default=DEFAULT_BASE_URL, help="Target API Base URL")
     parser.add_argument("--concurrency", "-c", type=int, default=100, help="Concurrent users (default: 100)")
     parser.add_argument("--requests", "-n", type=int, default=500, help="Total requests to send (default: 500)")
