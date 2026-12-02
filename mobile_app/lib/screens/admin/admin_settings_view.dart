@@ -130,7 +130,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
       });
       await ContactLauncher.refreshFromServer();
       if (!mounted) return;
-      AppToast.show(context, 'âœ“ Support Mail ID & Phone Number updated across Web & Mobile!', backgroundColor: AppTheme.darkGreen);
+      AppToast.show(context, '\u2713 Support Mail ID & Phone Number updated across Web & Mobile!', backgroundColor: AppTheme.darkGreen);
     } catch (e) {
       if (mounted) {
         AppToast.show(context, 'Failed to save support contacts: $e', backgroundColor: Colors.red);
@@ -164,7 +164,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
       final updated = await _api.updateSystemSettings(payload);
       if (!mounted) return;
       setState(() => _loadedSettings = updated);
-      AppToast.show(context, 'âœ“ Serviceable pincodes & pricing safeguards saved!', backgroundColor: AppTheme.darkGreen);
+      AppToast.show(context, '\u2713 Serviceable pincodes & pricing safeguards saved!', backgroundColor: AppTheme.darkGreen);
     } catch (e) {
       if (mounted) {
         AppToast.show(context, 'Failed to save operational settings: $e', backgroundColor: Colors.red);
@@ -214,10 +214,10 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
         _isCheckingPincode = false;
         if (res != null && res['serviceable'] == true) {
           _pincodeServiceable = true;
-          _pincodeResult = 'âœ“ Serviceable: ${res['city'] ?? "Covered zone"}, ${res['state'] ?? "India"}';
+          _pincodeResult = '\u2713 Serviceable: ${res['city'] ?? "Covered zone"}, ${res['state'] ?? "India"}';
         } else {
           _pincodeServiceable = false;
-          _pincodeResult = 'âœ— Out of direct pickup coverage area';
+          _pincodeResult = '\u2717 Out of direct pickup coverage area';
         }
       });
     } catch (e) {
@@ -244,7 +244,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
       if (!mounted) return;
       _oldPassCtrl.clear();
       _newPassCtrl.clear();
-      AppToast.show(context, 'âœ“ Admin password updated successfully!', backgroundColor: AppTheme.darkGreen);
+      AppToast.show(context, '\u2713 Admin password updated successfully!', backgroundColor: AppTheme.darkGreen);
     } catch (e) {
       if (!mounted) return;
       AppToast.show(context, 'Password update failed: $e', backgroundColor: Colors.red);
@@ -378,7 +378,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                       controller: _minFloorCtrl,
                       keyboardType: TextInputType.number,
                       decoration: InputDecoration(
-                        labelText: 'Min Payout Floor (â‚¹)',
+                        labelText: 'Min Payout Floor (\u20B9)',
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         isDense: true,
                       ),
@@ -390,7 +390,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                       controller: _doorstepFeeCtrl,
                       keyboardType: TextInputType.number,
                       decoration: InputDecoration(
-                        labelText: 'Doorstep Fee (â‚¹)',
+                        labelText: 'Doorstep Fee (\u20B9)',
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         isDense: true,
                       ),
@@ -478,7 +478,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                   ),
                   const SizedBox(width: 8),
                   const Text(
-                    'Engine Online Â· ZUNO BuyBack v1.0.0',
+                    'Engine Online \u00B7 ZUNO BuyBack v1.0.0',
                     style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: AppTheme.textPrimary),
                   ),
                 ],
@@ -816,9 +816,9 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                             Text('Sender #${idx + 1}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
                             const SizedBox(width: 6),
                             if (lastStatus == 'OK')
-                              const Text('âœ“ Delivered', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Colors.green)),
+                              const Text('\u2713 Delivered', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Colors.green)),
                             if (lastStatus == 'FAILED')
-                              const Text('âœ— Failed', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Colors.red)),
+                              const Text('\u2717 Failed', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Colors.red)),
                             const Spacer(),
                             IconButton(
                               padding: EdgeInsets.zero,
@@ -844,7 +844,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                                           if (res['smtp'] is Map) {
                                             setState(() => _syncSmtpFromResponse(Map<String, dynamic>.from(res['smtp'])));
                                           }
-                                          AppToast.show(context, 'âœ“ ${res['message']}', backgroundColor: AppTheme.darkGreen);
+                                          AppToast.show(context, '\u2713 ${res['message']}', backgroundColor: AppTheme.darkGreen);
                                         }
                                       } catch (e) {
                                         if (mounted) {
@@ -1180,7 +1180,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                                     'type': 'sms',
                                   });
                                   if (mounted) {
-                                    AppToast.show(context, 'âœ“ ${res['message']} (Code: ${res['otp_code']})', backgroundColor: AppTheme.darkGreen);
+                                    AppToast.show(context, '\u2713 ${res['message']} (Code: ${res['otp_code']})', backgroundColor: AppTheme.darkGreen);
                                   }
                                 } catch (e) {
                                   if (mounted) {
@@ -1212,7 +1212,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                                     if (res['smtp'] is Map) {
                                       setState(() => _syncSmtpFromResponse(Map<String, dynamic>.from(res['smtp'])));
                                     }
-                                    AppToast.show(context, 'âœ“ ${res['message']} (Code: ${res['otp_code']})', backgroundColor: AppTheme.darkGreen);
+                                    AppToast.show(context, '\u2713 ${res['message']} (Code: ${res['otp_code']})', backgroundColor: AppTheme.darkGreen);
                                   }
                                 } catch (e) {
                                   if (mounted) {
@@ -1247,11 +1247,11 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
                       ),
                       child: Row(
                         children: [
-                          Text(ok ? 'âœ“' : 'âœ—', style: TextStyle(fontWeight: FontWeight.w900, color: ok ? Colors.green : Colors.red)),
+                          Text(ok ? '\u2713' : '\u2717', style: TextStyle(fontWeight: FontWeight.w900, color: ok ? Colors.green : Colors.red)),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
-                              '${log['sender']} â†’ ${log['recipients']}',
+                              '${log['sender']} \u2192 ${log['recipients']}',
                               style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600),
                               overflow: TextOverflow.ellipsis,
                             ),

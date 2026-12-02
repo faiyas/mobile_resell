@@ -100,7 +100,7 @@ export default function Footer() {
               alt="ZUNO BuyBack"
               className="w-8 h-8 rounded-xl object-cover border border-[#A3E635]/40 shrink-0"
             />
-            <span className="text-slate-500">Â· Strictly One-Way Buyback (No Retail Purchasing)</span>
+            <span className="text-slate-500">· Strictly One-Way Buyback (No Retail Purchasing)</span>
           </div>
 
           <p className="text-slate-500 text-center">

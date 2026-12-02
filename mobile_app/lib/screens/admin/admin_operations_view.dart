@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../config/theme.dart';
 import '../../models/models.dart';
+import '../../services/api_service.dart';
 import '../../utils/image_helper.dart';
 import '../../widgets/glass_container.dart';
 
@@ -385,6 +386,7 @@ class _AdminOperationsViewState extends State<AdminOperationsView> {
   }
 
   void _showAssignAgentSheet(SaleOrderModel order) {
+    final adminUser = ApiService().currentUser;
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
@@ -394,9 +396,28 @@ class _AdminOperationsViewState extends State<AdminOperationsView> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Assign Field Agent · Order ${order.saleCode.isNotEmpty ? order.saleCode : '#${order.id}'}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+            Text('Assign Field Agent \u00B7 Order ${order.saleCode.isNotEmpty ? order.saleCode : '#${order.id}'}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
             const SizedBox(height: 14),
-            if (widget.agents.isEmpty)
+            if (adminUser != null)
+              ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: AppTheme.primaryGreen.withValues(alpha: 0.16),
+                  child: const Icon(Icons.admin_panel_settings_rounded, color: AppTheme.darkGreen, size: 20),
+                ),
+                title: Text(
+                  '${adminUser.fullName.isNotEmpty ? adminUser.fullName : 'Me'} (Admin - Self Assign)',
+                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                ),
+                subtitle: Text(adminUser.phone.isNotEmpty ? adminUser.phone : adminUser.email, style: const TextStyle(fontSize: 12)),
+                trailing: order.assignedAgent?.toString() == adminUser.id.toString()
+                    ? const Icon(Icons.check_circle, color: AppTheme.primaryGreen)
+                    : null,
+                onTap: () {
+                  Navigator.pop(ctx);
+                  widget.onAssignAgent(order, adminUser.id);
+                },
+              ),
+            if (widget.agents.isEmpty && adminUser == null)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 20),
                 child: Text('No active agents found in system'),

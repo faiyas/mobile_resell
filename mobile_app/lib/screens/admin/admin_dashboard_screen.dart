@@ -271,7 +271,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                               'password': pass,
                             });
                             _loadAdminData();
-                            AppToast.show(context, 'âœ“ Collection Agent $name created successfully!', backgroundColor: AppTheme.primaryGreen);
+                            AppToast.show(context, '\u2713 Collection Agent $name created successfully!', backgroundColor: AppTheme.primaryGreen);
                           } catch (e) {
                             AppToast.show(context, 'Failed to create agent: $e');
                           }
@@ -503,7 +503,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                               await _api.adminResetAgentPassword(agentId: targetAg.id, newPassword: newPass);
                               if (ctx.mounted) Navigator.pop(ctx);
                               if (mounted) {
-                                AppToast.show(context, 'âœ“ Password for Agent ${targetAg.fullName} updated to: $newPass');
+                                AppToast.show(context, '\u2713 Password for Agent ${targetAg.fullName} updated to: $newPass');
                               }
                             } else {
                               final phone = phoneCtrl.text.trim();
@@ -517,7 +517,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                               );
                               if (ctx.mounted) Navigator.pop(ctx);
                               if (mounted) {
-                                AppToast.show(context, 'âœ“ Password for Customer $phone updated to: $newPass');
+                                AppToast.show(context, '\u2713 Password for Customer $phone updated to: $newPass');
                               }
                             }
                           } catch (e) {
@@ -547,7 +547,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
   }
 
   void _showAssignAgentDialog(SaleOrderModel order) {
-    if (_agents.isEmpty) {
+    final adminUser = _api.currentUser;
+    if (_agents.isEmpty && adminUser == null) {
       showDialog(
         context: context,
         builder: (ctx) => Dialog(
@@ -581,7 +582,20 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
       return;
     }
 
-    int selectedAgentId = _agents.first.id;
+    final List<Map<String, dynamic>> assignableList = [
+      if (adminUser != null)
+        {
+          'id': adminUser.id,
+          'label': '${adminUser.fullName.isNotEmpty ? adminUser.fullName : 'Me'} (Admin - Self Assign)',
+          'isAdmin': true,
+        },
+      ..._agents.map((a) => {
+            'id': a.id,
+            'label': '${a.fullName} (${a.phone})',
+            'isAdmin': false,
+          }),
+    ];
+    int selectedAgentId = assignableList.first['id'] as int;
     String selectedSlot = order.pickupSlot ?? 'Morning (10:00 AM - 1:00 PM)';
     final tomorrow = DateTime.now().add(const Duration(days: 1));
     final tomorrowStr = '${tomorrow.year.toString().padLeft(4, '0')}-${tomorrow.month.toString().padLeft(2, '0')}-${tomorrow.day.toString().padLeft(2, '0')}';
@@ -663,10 +677,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                       fillColor: Colors.white.withOpacity(0.85),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     ),
-                    items: _agents.map((a) {
+                    items: assignableList.map((entry) {
                       return DropdownMenuItem<int>(
-                        value: a.id,
-                        child: Text('${a.fullName} (${a.phone})', style: const TextStyle(fontSize: 12)),
+                        value: entry['id'] as int,
+                        child: Text(entry['label'] as String, style: const TextStyle(fontSize: 12)),
                       );
                     }).toList(),
                     onChanged: (val) {
@@ -755,7 +769,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                               'pickup_slot': selectedSlot,
                             });
                             if (!mounted) return;
-                            AppToast.show(context, 'âœ“ Agent successfully assigned to ${order.saleCode}', backgroundColor: AppTheme.primaryGreen);
+                            AppToast.show(context, '\u2713 Agent successfully assigned to ${order.saleCode}', backgroundColor: AppTheme.primaryGreen);
                             _loadAdminData();
                           } catch (e) {
                             if (!mounted) return;
@@ -779,7 +793,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
     try {
       await _api.shiftPickupToNextDay(order.id);
       if (!mounted) return;
-      AppToast.show(context, 'âœ“ Pickup for ${order.saleCode} shifted to tomorrow morning!', backgroundColor: AppTheme.primaryGreen);
+      AppToast.show(context, '\u2713 Pickup for ${order.saleCode} shifted to tomorrow morning!', backgroundColor: AppTheme.primaryGreen);
       _loadAdminData();
     } catch (e) {
       if (!mounted) return;
@@ -798,7 +812,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlgState) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-          title: Text('Update Price Â· ${order.saleCode}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+          title: Text('Update Price \u00B7 ${order.saleCode}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -812,8 +826,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                 controller: priceCtrl,
                 keyboardType: TextInputType.number,
                 decoration: InputDecoration(
-                  labelText: 'New Final Offer Price (â‚¹)',
-                  prefixText: 'â‚¹ ',
+                  labelText: 'New Final Offer Price (\u20B9)',
+                  prefixText: '\u20B9 ',
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
@@ -857,7 +871,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                         await _api.adminApproveFinalOffer(order.id, parsed, reason: reasonCtrl.text);
                         if (!mounted) return;
                         Navigator.pop(ctx);
-                        AppToast.show(context, 'âœ“ Price updated to â‚¹${parsed.toStringAsFixed(0)} for ${order.saleCode}', backgroundColor: AppTheme.primaryGreen);
+                        AppToast.show(context, '\u2713 Price updated to \u20B9${parsed.toStringAsFixed(0)} for ${order.saleCode}', backgroundColor: AppTheme.primaryGreen);
                         _loadAdminData();
                       } catch (e) {
                         setDlgState(() => saving = false);
@@ -908,7 +922,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text('Release Instant Payout', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: AppTheme.textPrimary)),
-                            Text('${order.saleCode} Â· â‚¹${amount.toStringAsFixed(0)}', style: const TextStyle(fontSize: 12, color: AppTheme.primaryGreen, fontWeight: FontWeight.w900)),
+                            Text('${order.saleCode} \u00B7 \u20B9${amount.toStringAsFixed(0)}', style: const TextStyle(fontSize: 12, color: AppTheme.primaryGreen, fontWeight: FontWeight.w900)),
                           ],
                         ),
                       ),
@@ -1062,7 +1076,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                               'admin_notes': 'Disbursed via ZUNO Admin Desk',
                             });
                             if (!mounted) return;
-                            AppToast.show(context, 'âœ“ Payout of â‚¹${amount.toStringAsFixed(0)} recorded successfully!', backgroundColor: AppTheme.primaryGreen);
+                            AppToast.show(context, '\u2713 Payout of \u20B9${amount.toStringAsFixed(0)} recorded successfully!', backgroundColor: AppTheme.primaryGreen);
                             _loadAdminData();
                           } catch (e) {
                             if (!mounted) return;
@@ -1115,7 +1129,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                   ],
                 ),
                 Text(
-                  'Inspector: ${order.inspection?.inspectorName ?? 'Field Agent'} Â· IMEI: ${order.inspection?.verifiedImei ?? 'Verified'}',
+                  'Inspector: ${order.inspection?.inspectorName ?? 'Field Agent'} \u00B7 IMEI: ${order.inspection?.verifiedImei ?? 'Verified'}',
                   style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
                 ),
                 const SizedBox(height: 12),
@@ -1253,7 +1267,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
             ),
           ),
         ),
-        title: const Text('ZUNO Â· Admin Desk', style: TextStyle(fontWeight: FontWeight.w900)),
+        title: const Text('ZUNO \u00B7 Admin Desk', style: TextStyle(fontWeight: FontWeight.w900)),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh_rounded, color: AppTheme.primaryGreen),
@@ -1326,7 +1340,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                                           ),
                                           SizedBox(height: 2),
                                           Text(
-                                            'Payout Approvals Â· Field Dispatch Â· Pricing Rules',
+                                            'Payout Approvals \u00B7 Field Dispatch \u00B7 Pricing Rules',
                                             style: TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w600),
                                           ),
                                         ],
@@ -1364,7 +1378,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                                   Expanded(
                                     child: _buildKpiCard(
                                       'Total Disbursed',
-                                      'â‚¹${_paymentSummary.totalDisbursed.toStringAsFixed(0)}',
+                                      '\u20B9${_paymentSummary.totalDisbursed.toStringAsFixed(0)}',
                                       Icons.account_balance_rounded,
                                       Colors.purple,
                                     ),
@@ -1500,7 +1514,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                     ),
                   ),
                   Text(
-                    'â‚¹${amount.toStringAsFixed(0)}',
+                    '\u20B9${amount.toStringAsFixed(0)}',
                     style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: AppTheme.primaryGreen),
                   ),
                 ],
@@ -1730,7 +1744,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                             children: [
                               Expanded(
                                 child: Text(
-                                  '${order.customerName} Â· ${order.customerPhone}',
+                                  '${order.customerName} \u00B7 ${order.customerPhone}',
                                   style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
                                 ),
                               ),
@@ -1766,7 +1780,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                                 const SizedBox(width: 4),
                                 Expanded(
                                   child: Text(
-                                    '${order.pickupDate ?? "Scheduled"} Â· ${order.pickupSlot} (IST)',
+                                    '${order.pickupDate ?? "Scheduled"} \u00B7 ${order.pickupSlot} (IST)',
                                     style: TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.bold,
@@ -1828,8 +1842,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                                 children: [
                                   Text(
                                     order.finalPrice != null
-                                        ? 'Final: â‚¹${order.finalPrice!.toStringAsFixed(0)} (Est: â‚¹${order.estimatedPrice.toStringAsFixed(0)})'
-                                        : 'Est: â‚¹${order.estimatedPrice.toStringAsFixed(0)}',
+                                        ? 'Final: \u20B9${order.finalPrice!.toStringAsFixed(0)} (Est: \u20B9${order.estimatedPrice.toStringAsFixed(0)})'
+                                        : 'Est: \u20B9${order.estimatedPrice.toStringAsFixed(0)}',
                                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppTheme.primaryGreen),
                                   ),
                                 ],
@@ -2009,7 +2023,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                   Row(
                     children: [
                       ChoiceChip(
-                        label: const Text('Flat (â‚¹)'),
+                        label: const Text('Flat (\u20B9)'),
                         selected: deductionType == 'FLAT',
                         onSelected: (v) => setDlgState(() => deductionType = 'FLAT'),
                       ),
@@ -2110,7 +2124,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                               await _api.deleteConditionOption(opt.id);
                               _loadAdminData();
                               if (mounted) {
-                                AppToast.show(context, 'âœ“ Option "${opt.title}" deleted!', backgroundColor: AppTheme.primaryGreen);
+                                AppToast.show(context, '\u2713 Option "${opt.title}" deleted!', backgroundColor: AppTheme.primaryGreen);
                               }
                             } catch (e) {
                               if (mounted) {
@@ -2144,7 +2158,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                                 'image_base64': img,
                               });
                               _loadAdminData();
-                              AppToast.show(context, 'âœ“ Defect rule & image updated successfully!');
+                              AppToast.show(context, '\u2713 Defect rule & image updated successfully!');
                             } catch (e) {
                               AppToast.show(context, 'Failed to update: $e');
                             }
@@ -2314,7 +2328,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                                           final updated = await _api.getDeviceCategories(forceRefresh: true);
                                           setSheetState(() => categories = updated);
                                           if (mounted) {
-                                            AppToast.show(context, 'âœ“ ${c.name} image updated!', backgroundColor: AppTheme.primaryGreen);
+                                            AppToast.show(context, '\u2713 ${c.name} image updated!', backgroundColor: AppTheme.primaryGreen);
                                           }
                                         }
                                       },
@@ -2437,7 +2451,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                               });
                               onAdded();
                               if (mounted) {
-                                AppToast.show(context, 'âœ“ Category "$name" created!', backgroundColor: AppTheme.primaryGreen);
+                                AppToast.show(context, '\u2713 Category "$name" created!', backgroundColor: AppTheme.primaryGreen);
                               }
                             } catch (e) {
                               if (mounted) {
@@ -2605,7 +2619,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                                           final updated = await _api.getBrands(forceRefresh: true);
                                           setSheetState(() => brands = updated);
                                           if (mounted) {
-                                            AppToast.show(context, 'âœ“ ${b.name} logo updated!', backgroundColor: AppTheme.primaryGreen);
+                                            AppToast.show(context, '\u2713 ${b.name} logo updated!', backgroundColor: AppTheme.primaryGreen);
                                           }
                                         }
                                       },
@@ -2731,7 +2745,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                               });
                               onAdded();
                               if (mounted) {
-                                AppToast.show(context, 'âœ“ Brand "$name" added!', backgroundColor: AppTheme.primaryGreen);
+                                AppToast.show(context, '\u2713 Brand "$name" added!', backgroundColor: AppTheme.primaryGreen);
                               }
                             } catch (e) {
                               if (mounted) {
@@ -2852,7 +2866,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                               });
                               onUpdated();
                               if (mounted) {
-                                AppToast.show(context, 'âœ“ Brand "$name" updated!', backgroundColor: AppTheme.primaryGreen);
+                                AppToast.show(context, '\u2713 Brand "$name" updated!', backgroundColor: AppTheme.primaryGreen);
                               }
                             } catch (e) {
                               if (mounted) {
@@ -3024,7 +3038,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                                   ),
                                   title: Text(m.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                                   subtitle: Text(
-                                    '${m.brandName ?? ''} Â· ${m.variants.length} Variants',
+                                    '${m.brandName ?? ''} \u00B7 ${m.variants.length} Variants',
                                     style: const TextStyle(fontSize: 10, color: AppTheme.textSecondary),
                                   ),
                                   trailing: Row(
@@ -3048,7 +3062,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                                             final updated = await _api.getModels();
                                             setSheetState(() => models = updated);
                                             if (mounted) {
-                                              AppToast.show(context, 'âœ“ ${m.name} picture updated!', backgroundColor: AppTheme.primaryGreen);
+                                              AppToast.show(context, '\u2713 ${m.name} picture updated!', backgroundColor: AppTheme.primaryGreen);
                                             }
                                           }
                                         },
@@ -3228,7 +3242,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                               });
                               onAdded();
                               if (mounted) {
-                                AppToast.show(context, 'âœ“ Model "$name" created!', backgroundColor: AppTheme.primaryGreen);
+                                AppToast.show(context, '\u2713 Model "$name" created!', backgroundColor: AppTheme.primaryGreen);
                               }
                             } catch (e) {
                               if (mounted) {
@@ -3397,7 +3411,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                               });
                               onUpdated();
                               if (mounted) {
-                                AppToast.show(context, 'âœ“ Model "$name" updated!', backgroundColor: AppTheme.primaryGreen);
+                                AppToast.show(context, '\u2713 Model "$name" updated!', backgroundColor: AppTheme.primaryGreen);
                               }
                             } catch (e) {
                               if (mounted) {
@@ -3555,7 +3569,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                                   child: const Icon(Icons.sd_storage_rounded, color: AppTheme.primaryGreen, size: 22),
                                 ),
                                 title: Text(v.ram != null && v.ram!.isNotEmpty ? '${v.ram} / ${v.storage}' : v.storage, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                                subtitle: Text('Base Buyback: â‚¹${v.basePrice.toStringAsFixed(0)}', style: const TextStyle(fontSize: 11, color: AppTheme.darkGreen, fontWeight: FontWeight.w700)),
+                                subtitle: Text('Base Buyback: \u20B9${v.basePrice.toStringAsFixed(0)}', style: const TextStyle(fontSize: 11, color: AppTheme.darkGreen, fontWeight: FontWeight.w700)),
                                 trailing: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
@@ -3633,7 +3647,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                   TextField(
                     controller: priceCtrl,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Base Buyback Price (â‚¹) *', hintText: 'e.g. 25000'),
+                    decoration: const InputDecoration(labelText: 'Base Buyback Price (\u20B9) *', hintText: 'e.g. 25000'),
                   ),
                   const SizedBox(height: 20),
                   Row(
@@ -3659,7 +3673,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                               });
                               onAdded();
                               if (mounted) {
-                                AppToast.show(context, 'âœ“ Storage variant added!', backgroundColor: AppTheme.primaryGreen);
+                                AppToast.show(context, '\u2713 Storage variant added!', backgroundColor: AppTheme.primaryGreen);
                               }
                             } catch (e) {
                               if (mounted) {
@@ -3782,7 +3796,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                         items: [
                           const DropdownMenuItem<int?>(
                             value: null,
-                            child: Text('ðŸŒ Universal / All Brands Questions'),
+                            child: Text('Universal / All Brands Questions'),
                           ),
                           ...brands.map((b) => DropdownMenuItem<int?>(
                                 value: b.id,
@@ -3901,7 +3915,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                 await _api.deleteConditionCategory(cat.id);
                 _loadAdminData();
                 if (mounted) {
-                  AppToast.show(context, 'âœ“ Step "${cat.name}" deleted successfully!', backgroundColor: AppTheme.primaryGreen);
+                  AppToast.show(context, '\u2713 Step "${cat.name}" deleted successfully!', backgroundColor: AppTheme.primaryGreen);
                 }
               } catch (e) {
                 if (mounted) {
@@ -4085,7 +4099,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                                               final updated = await _api.getSeries(brandId: filterBrandId);
                                               setSheetState(() => series = updated);
                                               if (mounted) {
-                                                AppToast.show(context, 'âœ“ Series "${s.name}" deleted!', backgroundColor: AppTheme.primaryGreen);
+                                                AppToast.show(context, '\u2713 Series "${s.name}" deleted!', backgroundColor: AppTheme.primaryGreen);
                                               }
                                             } catch (e) {
                                               if (mounted) {
@@ -4175,7 +4189,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                               });
                               onAdded();
                               if (mounted) {
-                                AppToast.show(context, 'âœ“ Series "$name" created!', backgroundColor: AppTheme.primaryGreen);
+                                AppToast.show(context, '\u2713 Series "$name" created!', backgroundColor: AppTheme.primaryGreen);
                               }
                             } catch (e) {
                               if (mounted) {
@@ -4316,7 +4330,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                               }
                               _loadAdminData();
                               if (mounted) {
-                                AppToast.show(context, 'âœ“ Step "$name" ${categoryToEdit == null ? "created" : "updated"}!', backgroundColor: AppTheme.primaryGreen);
+                                AppToast.show(context, '\u2713 Step "$name" ${categoryToEdit == null ? "created" : "updated"}!', backgroundColor: AppTheme.primaryGreen);
                               }
                             } catch (e) {
                               if (mounted) {
@@ -4387,7 +4401,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                   Row(
                     children: [
                       ChoiceChip(
-                        label: const Text('Flat (â‚¹)'),
+                        label: const Text('Flat (\u20B9)'),
                         selected: deductionType == 'FLAT',
                         onSelected: (v) => setDlgState(() => deductionType = 'FLAT'),
                       ),
@@ -4465,7 +4479,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                               });
                               _loadAdminData();
                               if (mounted) {
-                                AppToast.show(context, 'âœ“ Option "$title" added!', backgroundColor: AppTheme.primaryGreen);
+                                AppToast.show(context, '\u2713 Option "$title" added!', backgroundColor: AppTheme.primaryGreen);
                               }
                             } catch (e) {
                               if (mounted) {
@@ -4538,7 +4552,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                 ),
                 const SizedBox(width: 6),
                 ChoiceChip(
-                  label: Text('ðŸŒ Universal (${_conditionCategories.where((c) => c.brand == null).length})',
+                  label: Text('Universal (${_conditionCategories.where((c) => c.brand == null).length})',
                       style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                   selected: _selectedPricingBrandId == -1,
                   selectedColor: AppTheme.primaryGreen.withOpacity(0.2),
@@ -4554,7 +4568,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                     padding: const EdgeInsets.only(right: 6),
                     child: ChoiceChip(
                       label: Text(
-                        '${b.name} ($brandCount${exclusiveCount > 0 ? ' â€¢ $exclusiveCount exclusive' : ''})',
+                        '${b.name} ($brandCount${exclusiveCount > 0 ? ' \u2022 $exclusiveCount exclusive' : ''})',
                         style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
                       ),
                       selected: _selectedPricingBrandId == b.id,
@@ -4704,7 +4718,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                  '${opt.title}: -â‚¹${opt.defaultDeductionValue.toStringAsFixed(0)}',
+                                  '${opt.title}: -\u20B9${opt.defaultDeductionValue.toStringAsFixed(0)}',
                                   style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary),
                                 ),
                                 const SizedBox(width: 4),

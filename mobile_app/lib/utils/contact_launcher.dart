@@ -109,6 +109,6 @@ class ContactLauncher {
 
   static void _copyAndNotify(BuildContext context, String text, String message) {
     Clipboard.setData(ClipboardData(text: text));
-    AppToast.show(context, 'âœ“ $message! ($text)');
+    AppToast.show(context, '\u2713 $message! ($text)');
   }
 }

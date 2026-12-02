@@ -65,7 +65,7 @@ class _ServerUnavailableSheetState extends State<ServerUnavailableSheet> {
     if (!mounted) return;
     if (ok) {
       Navigator.pop(context);
-      AppToast.show(context, 'âœ“ Connected! You can proceed now.', backgroundColor: AppTheme.darkGreen);
+      AppToast.show(context, '\u2713 Connected! You can proceed now.', backgroundColor: AppTheme.darkGreen);
     } else {
       setState(() {
         _retrying = false;

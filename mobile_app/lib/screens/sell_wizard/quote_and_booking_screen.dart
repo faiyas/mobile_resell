@@ -317,7 +317,7 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
       await DraftSellService.clearDraft();
 
       if (mounted) {
-        AppToast.show(context, 'âœ“ Free Doorstep Pickup Confirmed! ID: ${order.saleCode}', backgroundColor: AppTheme.primaryGreen);
+        AppToast.show(context, '\u2713 Free Doorstep Pickup Confirmed! ID: ${order.saleCode}', backgroundColor: AppTheme.primaryGreen);
 
         // Open live order tracking screen clearing the entire wizard stack completely
         Navigator.pushAndRemoveUntil(
@@ -1241,21 +1241,21 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
               ],
             ),
             const SizedBox(height: 14),
-            _buildPriceRow('Base Catalog Value (Mint)', 'â‚¹${widget.variant.basePrice.toStringAsFixed(0)}'),
+            _buildPriceRow('Base Catalog Value (Mint)', '\u20B9${widget.variant.basePrice.toStringAsFixed(0)}'),
             _buildPriceRow(
               'Condition Deductions',
               _totalDeduction > 0
-                  ? '-â‚¹${_totalDeduction.toStringAsFixed(0)}'
-                  : 'â‚¹0 (Flawless)',
+                  ? '-\u20B9${_totalDeduction.toStringAsFixed(0)}'
+                  : '\u20B90 (Flawless)',
               isNegative: _totalDeduction > 0,
             ),
             _buildPriceRow(
               'Doorstep Pickup Fee',
-              _doorstepFee > 0 ? '-â‚¹${_doorstepFee.toStringAsFixed(0)}' : 'FREE',
+              _doorstepFee > 0 ? '-\u20B9${_doorstepFee.toStringAsFixed(0)}' : 'FREE',
               isNegative: _doorstepFee > 0,
             ),
             const Divider(height: 20),
-            _buildPriceRow('Calculated Net Offer', 'â‚¹${_estimatedPrice.toStringAsFixed(0)}', isBold: true),
+            _buildPriceRow('Calculated Net Offer', '\u20B9${_estimatedPrice.toStringAsFixed(0)}', isBold: true),
             const SizedBox(height: 12),
             const Text(
               '* Verified at doorstep by certified technician before instant payment.',

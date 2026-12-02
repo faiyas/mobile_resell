@@ -117,7 +117,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
         email: newAgentEmail.trim(),
         password: newAgentPassword,
       });
-      setSuccessToast(`âœ“ Field Agent "${newAgentName}" created successfully!`);
+      setSuccessToast(`✓ Field Agent "${newAgentName}" created successfully!`);
       setNewAgentName('');
       setNewAgentPhone('');
       setNewAgentEmail('');
@@ -153,7 +153,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
     setAgentPasswordError('');
     try {
       await api.updateAgent(selectedAgentForPassword.id, { password: newAgentPasswordToSet.trim() });
-      setSuccessToast(`âœ“ Password for "${selectedAgentForPassword.full_name}" updated successfully!`);
+      setSuccessToast(`✓ Password for "${selectedAgentForPassword.full_name}" updated successfully!`);
       setAgentPasswordModalOpen(false);
       setSelectedAgentForPassword(null);
       setNewAgentPasswordToSet('');
@@ -186,7 +186,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
     setMyPasswordError('');
     try {
       await api.changePassword({ old_password: myOldPassword, new_password: myNewPassword.trim() });
-      setSuccessToast('âœ“ Your password has been changed successfully!');
+      setSuccessToast('✓ Your password has been changed successfully!');
       setChangeMyPasswordModalOpen(false);
       setMyOldPassword('');
       setMyNewPassword('');
@@ -255,7 +255,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
         pincode: newCustPincode.trim(),
         default_upi_id: newCustUpi.trim(),
       });
-      setSuccessToast(`âœ“ Customer "${newCustName}" registered successfully!`);
+      setSuccessToast(`✓ Customer "${newCustName}" registered successfully!`);
       setNewCustName('');
       setNewCustPhone('');
       setNewCustEmail('');
@@ -306,7 +306,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
         payload.password = editCustPassword.trim();
       }
       await api.updateCustomer(editingCustomer.id, payload);
-      setSuccessToast(`âœ“ Customer "${editCustName}" updated successfully!`);
+      setSuccessToast(`✓ Customer "${editCustName}" updated successfully!`);
       setEditingCustomer(null);
       setEditCustPassword('');
       const freshCusts = await api.getCustomers().catch(() => []);
@@ -329,7 +329,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
     setResetPwdError('');
     try {
       await api.adminResetCustomerPassword(resetPwdCustomer.id, resetNewPassword);
-      setSuccessToast(`âœ“ New password set for ${resetPwdCustomer.full_name || resetPwdCustomer.phone}!`);
+      setSuccessToast(`✓ New password set for ${resetPwdCustomer.full_name || resetPwdCustomer.phone}!`);
       setResetPwdCustomer(null);
       setResetNewPassword('');
     } catch (err) {
@@ -343,7 +343,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
     if (!window.confirm(`Are you sure you want to promote customer "${c.full_name || c.phone}" to a Field Collection Agent?`)) return;
     try {
       await api.updateCustomer(c.id, { role: 'COLLECTION_AGENT' });
-      setSuccessToast(`âœ“ ${c.full_name || c.phone} is now a Field Collection Agent!`);
+      setSuccessToast(`✓ ${c.full_name || c.phone} is now a Field Collection Agent!`);
       const [freshCusts, freshAgents] = await Promise.all([
         api.getCustomers().catch(() => []),
         api.getAgents().catch(() => []),
@@ -358,7 +358,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
   const handleToggleCustomerActive = async (c) => {
     try {
       await api.toggleCustomerActive(c.id);
-      setSuccessToast(`âœ“ Customer account status updated!`);
+      setSuccessToast(`✓ Customer account status updated!`);
       const freshCusts = await api.getCustomers().catch(() => []);
       setCustomers(freshCusts);
     } catch (err) {
@@ -373,7 +373,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
     }
     try {
       await api.deleteCustomer(c.id);
-      setSuccessToast(`âœ“ Customer "${c.full_name || c.phone}" deleted successfully.`);
+      setSuccessToast(`✓ Customer "${c.full_name || c.phone}" deleted successfully.`);
       setCustomers(prev => prev.filter(item => item.id !== c.id));
     } catch (err) {
       alert(err.message || 'Failed to delete customer');
@@ -387,7 +387,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
     }
     try {
       await api.deleteAgent(ag.id);
-      setSuccessToast(`âœ“ Agent "${ag.full_name || ag.phone}" removed successfully.`);
+      setSuccessToast(`✓ Agent "${ag.full_name || ag.phone}" removed successfully.`);
       setAgents(prev => prev.filter(item => item.id !== ag.id));
     } catch (err) {
       alert(err.message || 'Failed to delete agent');
@@ -500,7 +500,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
       }
       setIsEditingPrice(false);
       setOverrideReason('');
-      setSuccessToast(`Final price updated to â‚¹${numericPrice.toLocaleString('en-IN')} for ${traceSale.sale_code}. Customer & Agent views updated.`);
+      setSuccessToast(`Final price updated to ₹${numericPrice.toLocaleString('en-IN')} for ${traceSale.sale_code}. Customer & Agent views updated.`);
       setTimeout(() => setSuccessToast(''), 4000);
     } catch (err) {
       setPriceEditError(err?.message || 'Failed to update final price.');
@@ -550,7 +550,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
       } : s));
 
       setAssignSale(null);
-      setSuccessToast(`âœ“ Pickup scheduled & assigned to ${targetAgent ? targetAgent.full_name : 'Agent'} for order ${code}!`);
+      setSuccessToast(`✓ Pickup scheduled & assigned to ${targetAgent ? targetAgent.full_name : 'Agent'} for order ${code}!`);
       setTimeout(() => setSuccessToast(''), 3500);
       loadDashboardData();
     } catch (err) {
@@ -563,7 +563,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
   const handleShiftToTomorrow = async (saleId) => {
     try {
       await api.shiftPickupToNextDay(saleId);
-      setSuccessToast('âœ“ Pickup successfully shifted to tomorrow!');
+      setSuccessToast('✓ Pickup successfully shifted to tomorrow!');
       setTimeout(() => setSuccessToast(''), 3500);
       loadDashboardData();
     } catch (err) {
@@ -710,7 +710,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                     <div className="text-right">
                       <span className="text-[11px] text-slate-400 block font-medium">Approved Payout</span>
                       <span className="text-2xl font-black text-emerald-600">
-                        â‚¹{Number(s.final_price || s.estimated_price).toLocaleString('en-IN')}
+                        ₹{Number(s.final_price || s.estimated_price).toLocaleString('en-IN')}
                       </span>
                     </div>
                   </div>
@@ -722,7 +722,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                       {s.alternate_phone ? ` · Alt: ${s.alternate_phone}` : ''})
                     </p>
                     <p>
-                      <strong className="text-slate-800">Method:</strong> {s.beneficiary_type} Â·{' '}
+                      <strong className="text-slate-800">Method:</strong> {s.beneficiary_type} ·{' '}
                       <span className="font-mono text-emerald-800 font-bold">
                         {s.beneficiary_upi_id || `${s.beneficiary_account_no} (${s.beneficiary_ifsc})`}
                       </span>
@@ -827,7 +827,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                     </td>
                     <td className="py-3.5 px-3 font-bold">
                       <span className="text-slate-900">
-                        â‚¹{Number(s.final_price || s.estimated_price).toLocaleString('en-IN')}
+                        ₹{Number(s.final_price || s.estimated_price).toLocaleString('en-IN')}
                       </span>
                     </td>
                     <td className="py-3.5 px-3 text-slate-600">
@@ -854,7 +854,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                         className="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg text-[11px] font-bold transition"
                         title="View Complete End-to-End Tracing"
                       >
-                        ðŸ” Trace
+                        Trace
                       </button>
                       {['SUBMITTED', 'PICKUP_SCHEDULED'].includes(s.status) && (
                         <>
@@ -869,7 +869,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                             className="px-2 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-lg text-[11px] font-bold transition"
                             title="Shift this pickup to tomorrow"
                           >
-                            â© Next Day
+                            Next Day
                           </button>
                         </>
                       )}
@@ -880,7 +880,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                       )}
                       {s.status === 'CUSTOMER_ACCEPTED' && (
                         <span className="inline-block px-2 py-0.5 bg-blue-100 text-blue-900 font-bold rounded-lg text-[10px]">
-                          Confirmed Â· Awaiting Collection
+                          Confirmed · Awaiting Collection
                         </span>
                       )}
                       {s.status === 'OWNERSHIP_TRANSFERRED' && (
@@ -949,7 +949,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
             </div>
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold bg-emerald-100 text-emerald-800 px-3 py-1.5 rounded-full">
-                Disbursed: â‚¹{Number(paymentsList.total_disbursed).toLocaleString('en-IN')} ({paymentsList.total_count || paymentsList.payments?.length || 0} Records)
+                Disbursed: ₹{Number(paymentsList.total_disbursed).toLocaleString('en-IN')} ({paymentsList.total_count || paymentsList.payments?.length || 0} Records)
               </span>
             </div>
           </div>
@@ -1033,7 +1033,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                       <p className="text-slate-500 font-mono text-[11px]">{p.beneficiary_upi_id || p.beneficiary_account_no}</p>
                     </td>
                     <td className="py-3.5 px-3 font-semibold text-slate-700">{p.payment_method}</td>
-                    <td className="py-3.5 px-3 font-black text-emerald-600">â‚¹{Number(p.amount).toLocaleString('en-IN')}</td>
+                    <td className="py-3.5 px-3 font-black text-emerald-600">₹{Number(p.amount).toLocaleString('en-IN')}</td>
                     <td className="py-3.5 px-3 font-mono font-bold text-slate-800">{p.utr_number}</td>
                     <td className="py-3.5 px-3 text-slate-500">{new Date(p.paid_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })} IST</td>
                     <td className="py-3.5 px-3 text-right">
@@ -1197,7 +1197,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                         }}
                         className="text-[#111315] hover:underline font-bold text-[11px] flex items-center gap-1"
                       >
-                        View Orders â†’
+                        View Orders →
                       </button>
                     </div>
                   </div>
@@ -1307,14 +1307,14 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                             </div>
                             <div>
                               <p className="font-extrabold text-slate-900 text-xs">{c.full_name || 'Anonymous Customer'}</p>
-                              <span className="text-[10px] text-slate-400">ID: #{c.id} Â· Joined {c.created_at ? new Date(c.created_at).toLocaleDateString() : 'Recent'}</span>
+                              <span className="text-[10px] text-slate-400">ID: #{c.id} · Joined {c.created_at ? new Date(c.created_at).toLocaleDateString() : 'Recent'}</span>
                             </div>
                           </div>
                         </td>
 
                         <td className="py-3.5 px-3">
-                          <p className="font-mono font-bold text-slate-800 text-xs">{c.phone || 'â€”'}</p>
-                          <p className="text-slate-500 text-[11px] truncate max-w-[160px]">{c.email || 'â€”'}</p>
+                          <p className="font-mono font-bold text-slate-800 text-xs">{c.phone || '—'}</p>
+                          <p className="text-slate-500 text-[11px] truncate max-w-[160px]">{c.email || '—'}</p>
                         </td>
 
                         <td className="py-3.5 px-3 max-w-[200px]">
@@ -1339,7 +1339,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                         </td>
 
                         <td className="py-3.5 px-3">
-                          <p className="font-black text-slate-900">â‚¹{Number(c.total_sales_value || 0).toLocaleString('en-IN')}</p>
+                          <p className="font-black text-slate-900">₹{Number(c.total_sales_value || 0).toLocaleString('en-IN')}</p>
                           <span className="text-[10px] text-slate-500 font-bold">{c.orders_count || 0} Orders</span>
                         </td>
 
@@ -1505,7 +1505,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                     </span>
                   </div>
                   <span className="font-black text-emerald-600 text-sm">
-                    â‚¹{Number(assignSale.final_price || assignSale.estimated_price || 0).toLocaleString('en-IN')}
+                    ₹{Number(assignSale.final_price || assignSale.estimated_price || 0).toLocaleString('en-IN')}
                   </span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] text-slate-600 pt-1 border-t border-slate-200/60">
@@ -1556,6 +1556,11 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                     className="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-bold text-slate-800 text-xs focus:ring-2 focus:ring-[#65A30D] focus:border-[#65A30D] outline-none transition"
                   >
                     <option value="">Select Field Staff</option>
+                    {currentUser && (
+                      <option value={currentUser.id}>
+                        {currentUser.full_name || 'Me'} (Admin - Self Assign)
+                      </option>
+                    )}
                     {agents.map((ag) => (
                       <option key={ag.id} value={ag.id}>
                         {ag.full_name} ({ag.phone})
@@ -1588,7 +1593,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                     className="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-black text-slate-800 text-xs focus:ring-2 focus:ring-[#65A30D] focus:border-[#65A30D] outline-none transition"
                   />
                   <p className="text-[11px] text-emerald-700 font-semibold mt-1.5 flex items-center gap-1">
-                    <span>âš¡</span> Doorstep logistics dispatch starts from tomorrow.
+                    Doorstep logistics dispatch starts from tomorrow.
                   </p>
                 </div>
 
@@ -1603,9 +1608,9 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                     onChange={(e) => setPickupSlot(e.target.value)}
                     className="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-semibold text-slate-800 text-xs focus:ring-2 focus:ring-[#65A30D] focus:border-[#65A30D] outline-none transition"
                   >
-                    <option value="Morning (10:00 AM - 1:00 PM)">ðŸŒ… Morning (10:00 AM - 1:00 PM)</option>
-                    <option value="Afternoon (1:00 PM - 4:00 PM)">â˜€ï¸ Afternoon (1:00 PM - 4:00 PM)</option>
-                    <option value="Evening (4:00 PM - 7:30 PM)">ðŸŒ‡ Evening (4:00 PM - 7:30 PM)</option>
+                    <option value="Morning (10:00 AM - 1:00 PM)">Morning (10:00 AM - 1:00 PM)</option>
+                    <option value="Afternoon (1:00 PM - 4:00 PM)">Afternoon (1:00 PM - 4:00 PM)</option>
+                    <option value="Evening (4:00 PM - 7:30 PM)">Evening (4:00 PM - 7:30 PM)</option>
                   </select>
                 </div>
 
@@ -1683,7 +1688,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                         : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                     }`}
                   >
-                    Flat Rupee (â‚¹)
+                    Flat Rupee (₹)
                   </button>
                   <button
                     type="button"
@@ -1701,7 +1706,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
 
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
-                  {newDeductionType === 'PERCENTAGE' ? 'Percentage Value (% of Base Price)' : 'Deduction Amount (INR â‚¹)'}
+                  {newDeductionType === 'PERCENTAGE' ? 'Percentage Value (% of Base Price)' : 'Deduction Amount (INR ₹)'}
                 </label>
                 <div className="relative">
                   <input
@@ -1715,12 +1720,12 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                     className="w-full p-2.5 border border-slate-300 rounded-xl text-base font-bold text-rose-600 focus:ring-2 focus:ring-[#65A30D] outline-none pr-8"
                   />
                   <span className="absolute right-3 top-3 text-slate-400 font-bold text-sm">
-                    {newDeductionType === 'PERCENTAGE' ? '%' : 'â‚¹'}
+                    {newDeductionType === 'PERCENTAGE' ? '%' : '₹'}
                   </span>
                 </div>
                 {newDeductionType === 'PERCENTAGE' && (
                   <p className="text-[11px] text-indigo-600 font-medium mt-1">
-                    â„¹ï¸ For a â‚¹40,000 device, {newDeductionValue || 0}% will deduct â‚¹{Math.round(40000 * ((Number(newDeductionValue) || 0) / 100)).toLocaleString('en-IN')}.
+                    For a ₹40,000 device, {newDeductionValue || 0}% will deduct ₹{Math.round(40000 * ((Number(newDeductionValue) || 0) / 100)).toLocaleString('en-IN')}.
                   </p>
                 )}
               </div>
@@ -1797,7 +1802,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                   <div><strong>Customer:</strong> {traceSale.customer_name} ({traceSale.customer_phone})</div>
                   <div><strong>Device:</strong> {traceSale.brand_name} {traceSale.model_name}</div>
                   <div><strong>Address:</strong> {traceSale.pickup_address}, {traceSale.pickup_city} - {traceSale.pickup_pincode}</div>
-                  <div><strong>Quoted Estimate:</strong> â‚¹{Number(traceSale.estimated_price).toLocaleString('en-IN')}</div>
+                  <div><strong>Quoted Estimate:</strong> ₹{Number(traceSale.estimated_price).toLocaleString('en-IN')}</div>
                   <div><strong>Payout Method:</strong> {traceSale.beneficiary_type}: {traceSale.beneficiary_upi_id || traceSale.beneficiary_account_no}</div>
                 </div>
               </div>
@@ -1833,7 +1838,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                       <div><strong>Verified IMEI:</strong> <span className="font-mono font-bold text-indigo-700">{traceSale.inspection.verified_imei || traceSale.imei_number}</span></div>
                       <div className="flex items-center gap-2 flex-wrap">
                         <strong>QC Final Price:</strong>
-                        <span className="font-bold text-emerald-700">â‚¹{Number(traceSale.final_price || traceSale.inspection.suggested_final_price || traceSale.estimated_price).toLocaleString('en-IN')}</span>
+                        <span className="font-bold text-emerald-700">₹{Number(traceSale.final_price || traceSale.inspection.suggested_final_price || traceSale.estimated_price).toLocaleString('en-IN')}</span>
                         {!['DEVICE_COLLECTED', 'OWNERSHIP_TRANSFERRED', 'PAYMENT_PENDING', 'PAYMENT_COMPLETED', 'CANCELLED'].includes(traceSale.status) && !isEditingPrice && (
                           <button
                             type="button"
@@ -1854,7 +1859,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                       <form onSubmit={handleSaveAdminPrice} className="p-2.5 bg-indigo-50/70 border border-indigo-200 rounded-lg space-y-2">
                         <div className="flex flex-wrap items-center gap-2">
                           <div className="relative flex-1 min-w-[130px]">
-                            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 font-bold">â‚¹</span>
+                            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 font-bold">₹</span>
                             <input
                               type="number"
                               min="1"
@@ -1938,12 +1943,12 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                     Customer Price Confirmation
                   </h4>
                   <span className={`text-[10px] font-bold ${['CUSTOMER_ACCEPTED', 'OWNERSHIP_TRANSFERRED', 'PAYMENT_COMPLETED'].includes(traceSale.status) ? 'text-emerald-700' : 'text-slate-400'}`}>
-                    {['CUSTOMER_ACCEPTED', 'OWNERSHIP_TRANSFERRED', 'PAYMENT_COMPLETED'].includes(traceSale.status) ? 'Confirmed âœ“' : 'Awaiting Confirmation'}
+                    {['CUSTOMER_ACCEPTED', 'OWNERSHIP_TRANSFERRED', 'PAYMENT_COMPLETED'].includes(traceSale.status) ? 'Confirmed ✓' : 'Awaiting Confirmation'}
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-600 mt-1">
                   {['CUSTOMER_ACCEPTED', 'OWNERSHIP_TRANSFERRED', 'PAYMENT_COMPLETED'].includes(traceSale.status)
-                    ? `Customer accepted the final buyback price of â‚¹${Number(traceSale.final_price || traceSale.estimated_price).toLocaleString('en-IN')}.`
+                    ? `Customer accepted the final buyback price of ₹${Number(traceSale.final_price || traceSale.estimated_price).toLocaleString('en-IN')}.`
                     : 'Customer has not yet reviewed / accepted the final offer price.'}
                 </p>
               </div>
@@ -1956,7 +1961,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                     Physical Device Collection & Handover
                   </h4>
                   <span className={`text-[10px] font-bold ${['OWNERSHIP_TRANSFERRED', 'PAYMENT_COMPLETED'].includes(traceSale.status) ? 'text-emerald-700' : 'text-slate-400'}`}>
-                    {['OWNERSHIP_TRANSFERRED', 'PAYMENT_COMPLETED'].includes(traceSale.status) ? 'Collected âœ“' : 'Pending Collection'}
+                    {['OWNERSHIP_TRANSFERRED', 'PAYMENT_COMPLETED'].includes(traceSale.status) ? 'Collected ✓' : 'Pending Collection'}
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-600 mt-1">
@@ -1974,12 +1979,12 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                     Super Admin Instant Payout
                   </h4>
                   <span className={`text-[10px] font-bold ${traceSale.status === 'PAYMENT_COMPLETED' ? 'text-emerald-700' : 'text-slate-400'}`}>
-                    {traceSale.status === 'PAYMENT_COMPLETED' ? 'Paid âœ“' : 'Pending'}
+                    {traceSale.status === 'PAYMENT_COMPLETED' ? 'Paid ✓' : 'Pending'}
                   </span>
                 </div>
                 {traceSale.payment || traceSale.status === 'PAYMENT_COMPLETED' ? (
                   <div className="mt-2 text-[11px] text-slate-700 space-y-1">
-                    <div><strong>Paid Amount:</strong> â‚¹{Number(traceSale.final_price || traceSale.estimated_price).toLocaleString('en-IN')}</div>
+                    <div><strong>Paid Amount:</strong> ₹{Number(traceSale.final_price || traceSale.estimated_price).toLocaleString('en-IN')}</div>
                     {traceSale.payment && (
                       <>
                         <div><strong>UTR Number:</strong> <span className="font-mono font-bold text-emerald-800">{traceSale.payment.utr_number}</span></div>
@@ -2481,7 +2486,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between">
                 <div>
                   <p className="text-xs font-black text-slate-800">{resetPwdCustomer.full_name || 'Customer'}</p>
-                  <p className="text-[11px] font-mono text-slate-500 font-bold">Mobile: {resetPwdCustomer.phone || 'â€”'}</p>
+                  <p className="text-[11px] font-mono text-slate-500 font-bold">Mobile: {resetPwdCustomer.phone || '—'}</p>
                 </div>
                 <span className="px-2.5 py-1 bg-amber-100 text-amber-800 text-[10px] font-black uppercase rounded-lg">
                   Customer #{resetPwdCustomer.id}

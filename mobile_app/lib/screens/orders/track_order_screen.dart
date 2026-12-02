@@ -140,7 +140,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
     try {
       await _api.acceptFinalOffer(order.id);
       if (!mounted) return;
-      AppToast.show(context, 'âœ“ Final buyback offer accepted! Please hand over device to agent.', backgroundColor: AppTheme.primaryGreen);
+      AppToast.show(context, '\u2713 Final buyback offer accepted! Please hand over device to agent.', backgroundColor: AppTheme.primaryGreen);
       _lookupOrder(order.saleCode);
     } catch (e) {
       if (!mounted) return;
@@ -265,7 +265,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
     try {
       await _api.cancelOrder(order.id, reason: selectedReason);
       if (!mounted) return;
-      AppToast.show(context, 'âœ“ Selling order has been cancelled successfully.', backgroundColor: Colors.black87);
+      AppToast.show(context, '\u2713 Selling order has been cancelled successfully.', backgroundColor: Colors.black87);
       _lookupOrder(order.saleCode);
     } catch (e) {
       if (!mounted) return;
@@ -359,7 +359,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
     try {
       await _api.cancelOrder(order.id, reason: '[ADMIN] $selectedReason');
       if (!mounted) return;
-      AppToast.show(context, 'âœ“ Order ${order.saleCode} cancelled by Admin ($selectedReason).', backgroundColor: AppTheme.darkGreen);
+      AppToast.show(context, '\u2713 Order ${order.saleCode} cancelled by Admin ($selectedReason).', backgroundColor: AppTheme.darkGreen);
       _lookupOrder(order.saleCode);
     } catch (e) {
       if (!mounted) return;
@@ -732,12 +732,12 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    'Slot: ${o.pickupDate ?? "Today"} Â· ${o.pickupSlot ?? "Morning"}',
+                                    'Slot: ${o.pickupDate ?? "Today"} \u00B7 ${o.pickupSlot ?? "Morning"}',
                                     style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    'â‚¹${(o.finalPrice ?? o.estimatedPrice).toStringAsFixed(0)}',
+                                    '\u20B9${(o.finalPrice ?? o.estimatedPrice).toStringAsFixed(0)}',
                                     style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: AppTheme.primaryGreen),
                                   ),
                                 ],
@@ -838,7 +838,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                 ),
               ),
               Text(
-                'â‚¹${amount.toStringAsFixed(0)}',
+                '\u20B9${amount.toStringAsFixed(0)}',
                 style: const TextStyle(
                   fontWeight: FontWeight.w900,
                   fontSize: 20,
@@ -1141,8 +1141,8 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                         const SizedBox(height: 4),
                         Text(
                           isPaid
-                              ? 'Paid â‚¹${(order.payment?.amount ?? order.finalPrice ?? order.estimatedPrice).toStringAsFixed(0)}'
-                              : '${order.pickupDate ?? "Today"} Â· ${order.pickupSlot ?? "Morning"}',
+                              ? 'Paid \u20B9${(order.payment?.amount ?? order.finalPrice ?? order.estimatedPrice).toStringAsFixed(0)}'
+                              : '${order.pickupDate ?? "Today"} \u00B7 ${order.pickupSlot ?? "Morning"}',
                           style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: AppTheme.textPrimary),
                         ),
                       ],
@@ -1193,7 +1193,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'â‚¹${(order.finalPrice ?? order.estimatedPrice).toStringAsFixed(0)}',
+                  '\u20B9${(order.finalPrice ?? order.estimatedPrice).toStringAsFixed(0)}',
                   style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppTheme.primaryGreen),
                 ),
                 const SizedBox(height: 12),
@@ -1248,7 +1248,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'Collect â‚¹${(order.finalPrice ?? order.estimatedPrice).toStringAsFixed(0)} in cash from the agent. Once you have counted and received the cash, share this 4-digit OTP with the agent:',
+                  'Collect \u20B9${(order.finalPrice ?? order.estimatedPrice).toStringAsFixed(0)} in cash from the agent. Once you have counted and received the cash, share this 4-digit OTP with the agent:',
                   textAlign: TextAlign.center,
                   style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary, height: 1.4),
                 ),
@@ -1302,7 +1302,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Doorstep physical check verified. Super Admin payout desk will release â‚¹${(order.finalPrice ?? order.estimatedPrice).toStringAsFixed(0)} directly to your registered ${order.beneficiaryType == "BANK" ? "bank account" : "UPI ID"}.',
+                        'Doorstep physical check verified. Super Admin payout desk will release \u20B9${(order.finalPrice ?? order.estimatedPrice).toStringAsFixed(0)} directly to your registered ${order.beneficiaryType == "BANK" ? "bank account" : "UPI ID"}.',
                         style: const TextStyle(fontSize: 11.5, color: AppTheme.textSecondary, height: 1.3),
                       ),
                     ],
@@ -1383,9 +1383,9 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
               const SizedBox(height: 4),
               Text('Order number #${order.saleCode}', style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary, fontFamily: 'monospace')),
               Divider(height: 18, color: Colors.grey.shade300),
-              _buildDetailRow('Device Subtotal', 'â‚¹${order.estimatedPrice.toStringAsFixed(0)}'),
+              _buildDetailRow('Device Subtotal', '\u20B9${order.estimatedPrice.toStringAsFixed(0)}'),
               if (order.finalPrice != null && order.finalPrice != order.estimatedPrice)
-                _buildDetailRow('QC Adjustments', '-â‚¹${(order.estimatedPrice - order.finalPrice!).toStringAsFixed(0)}'),
+                _buildDetailRow('QC Adjustments', '-\u20B9${(order.estimatedPrice - order.finalPrice!).toStringAsFixed(0)}'),
               _buildDetailRow('Doorstep Pickup Fee', 'FREE'),
               Divider(height: 18, color: Colors.grey.shade300),
               Row(
@@ -1393,7 +1393,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
                 children: [
                   const Text('Grand Total Payout:', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: AppTheme.textPrimary)),
                   Text(
-                    'â‚¹${(order.finalPrice ?? order.estimatedPrice).toStringAsFixed(0)}',
+                    '\u20B9${(order.finalPrice ?? order.estimatedPrice).toStringAsFixed(0)}',
                     style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: AppTheme.primaryGreen),
                   ),
                 ],

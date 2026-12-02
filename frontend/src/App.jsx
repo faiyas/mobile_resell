@@ -282,7 +282,7 @@ export default function App() {
                         </span>
                       </div>
                       <p className="text-xs text-[#64748B]">
-                        ZUNO Smart Buyback Engine Â· Instant Valuation & Doorstep Payout
+                        ZUNO Smart Buyback Engine · Instant Valuation & Doorstep Payout
                       </p>
                     </div>
                   </div>
@@ -457,7 +457,7 @@ export default function App() {
             onClick={() => setSessionExpiredNotice(false)}
             className="ml-2 text-amber-700 hover:text-amber-950 font-black"
           >
-            âœ•
+            ×
           </button>
         </div>
       )}

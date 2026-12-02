@@ -39,7 +39,7 @@ export default function PrivacyPolicyModal({ isOpen, onClose, initialTab = 'priv
             <div>
               <h2 className="text-lg sm:text-xl font-black tracking-tight">ZUNO BuyBack Legal &amp; Policies</h2>
               <p className="text-[11px] text-[#A3E635] font-bold">
-                Last Updated: November 2026 Â· Compliant with Indian IT &amp; E-Waste Rules
+                Last Updated: November 2026 · Compliant with Indian IT &amp; E-Waste Rules
               </p>
             </div>
           </div>
@@ -251,7 +251,7 @@ export default function PrivacyPolicyModal({ isOpen, onClose, initialTab = 'priv
 
           <section className="pt-2 border-t border-slate-100 text-[11px] text-slate-500 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
             <p>
-              Operated by <span className="font-bold text-slate-700">{company}</span> Â· CIN Registered E-Waste Partner
+              Operated by <span className="font-bold text-slate-700">{company}</span> · CIN Registered E-Waste Partner
             </p>
             <p>
               Legal &amp; Grievance Contact: <span className="font-bold text-slate-700">{email}</span>

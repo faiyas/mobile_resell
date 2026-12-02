@@ -268,7 +268,7 @@ export default function SystemSettingsView({ mode = 'settings' }) {
       });
       setDevMsg({
         type: 'success',
-        text: `âœ“ ${res.message || 'Test OTP sent successfully!'}`,
+        text: `✓ ${res.message || 'Test OTP sent successfully!'}`,
       });
     } catch (err) {
       setDevMsg({ type: 'error', text: err.message || 'Failed to send Test OTP SMS.' });
@@ -291,7 +291,7 @@ export default function SystemSettingsView({ mode = 'settings' }) {
       if (res.smtp) syncSmtpFromResponse(res.smtp);
       setDevMsg({
         type: 'success',
-        text: `âœ… ${res.message || 'Test OTP emailed successfully!'} (Code: ${res.otp_code})`,
+        text: `${res.message || 'Test OTP emailed successfully!'} (Code: ${res.otp_code})`,
       });
     } catch (err) {
       setDevMsg({ type: 'error', text: err.message || 'Failed to send Test OTP Email.' });
@@ -453,7 +453,7 @@ export default function SystemSettingsView({ mode = 'settings' }) {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Guaranteed Minimum Payout Floor (â‚¹)
+                  Guaranteed Minimum Payout Floor (₹)
                 </label>
                 <input
                   type="number"
@@ -468,7 +468,7 @@ export default function SystemSettingsView({ mode = 'settings' }) {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Doorstep Pickup Convenience Fee (â‚¹)
+                  Doorstep Pickup Convenience Fee (₹)
                 </label>
                 <input
                   type="number"
@@ -760,12 +760,12 @@ export default function SystemSettingsView({ mode = 'settings' }) {
                       <span className="text-xs font-extrabold text-slate-800">Sender #{idx + 1}</span>
                       {acc.last_status === 'OK' && (
                         <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
-                          âœ“ Delivered
+                          ✓ Delivered
                         </span>
                       )}
                       {acc.last_status === 'FAILED' && (
                         <span className="text-[10px] font-bold bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full" title={acc.last_error}>
-                          âœ— Failed
+                          × Failed
                         </span>
                       )}
                     </div>
@@ -901,9 +901,9 @@ export default function SystemSettingsView({ mode = 'settings' }) {
                     >
                       <div className="min-w-0">
                         <span className={`font-black mr-2 ${log.status === 'DELIVERED' ? 'text-emerald-700' : 'text-rose-600'}`}>
-                          {log.status === 'DELIVERED' ? 'âœ“ DELIVERED' : 'âœ— FAILED'}
+                          {log.status === 'DELIVERED' ? '✓ DELIVERED' : '× FAILED'}
                         </span>
-                        <span className="font-mono text-slate-700">{log.sender} â†’ {log.recipients}</span>
+                        <span className="font-mono text-slate-700">{log.sender} → {log.recipients}</span>
                         {log.error && <p className="text-[10px] text-rose-600 truncate">{log.error}</p>}
                       </div>
                       <span className="text-[10px] font-mono text-slate-400 shrink-0">

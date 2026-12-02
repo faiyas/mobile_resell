@@ -942,7 +942,7 @@ class _AdminCustomersViewState extends State<AdminCustomersView> {
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
-                                'â‚¹${totalPayout.toStringAsFixed(0)} Disbursed',
+                                '\u20B9${totalPayout.toStringAsFixed(0)} Disbursed',
                                 style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.green.shade800),
                               ),
                             ),
@@ -1004,7 +1004,7 @@ class _AdminCustomersViewState extends State<AdminCustomersView> {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        '#${o.id} â€¢ ${o.brandName} ${o.modelName}',
+                                        '#${o.id} \u2022 ${o.brandName} ${o.modelName}',
                                         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: AppTheme.textPrimary),
                                       ),
                                       const SizedBox(height: 2),
@@ -1016,7 +1016,7 @@ class _AdminCustomersViewState extends State<AdminCustomersView> {
                                   ),
                                 ),
                                 Text(
-                                  'â‚¹${price.toStringAsFixed(0)}',
+                                  '\u20B9${price.toStringAsFixed(0)}',
                                   style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: AppTheme.primaryGreen),
                                 ),
                               ],

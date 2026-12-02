@@ -90,7 +90,7 @@ class _AgentInspectionScreenState extends State<AgentInspectionScreen> {
                         _capturedPhotos[label] = b64;
                       });
                       if (mounted) {
-                        AppToast.show(context, 'âœ“ $label camera photo captured!', backgroundColor: AppTheme.primaryGreen);
+                        AppToast.show(context, '\u2713 $label camera photo captured!', backgroundColor: AppTheme.primaryGreen);
                       }
                     }
                   },
@@ -111,7 +111,7 @@ class _AgentInspectionScreenState extends State<AgentInspectionScreen> {
                         _capturedPhotos[label] = b64;
                       });
                       if (mounted) {
-                        AppToast.show(context, 'âœ“ $label photo selected from gallery!', backgroundColor: AppTheme.primaryGreen);
+                        AppToast.show(context, '\u2713 $label photo selected from gallery!', backgroundColor: AppTheme.primaryGreen);
                       }
                     }
                   },
@@ -335,11 +335,11 @@ class _AgentInspectionScreenState extends State<AgentInspectionScreen> {
       final completedCode = _selectedSale?.saleCode ?? 'Device';
       final completedId = _selectedSale?.id;
 
-      AppToast.show(context, 'âœ“ QC Inspection Completed for $completedCode!\nFinal price â‚¹${price.toStringAsFixed(0)} sent to Customer for confirmation.', backgroundColor: AppTheme.primaryGreen);
+      AppToast.show(context, '\u2713 QC Inspection Completed for $completedCode!\nFinal price \u20B9${price.toStringAsFixed(0)} sent to Customer for confirmation.', backgroundColor: AppTheme.primaryGreen);
 
       setState(() {
         _isSuccess = true;
-        _feedbackMessage = 'âœ“ Inspected! Final offer â‚¹${price.toStringAsFixed(0)} sent to Customer for confirmation.';
+        _feedbackMessage = '\u2713 Inspected! Final offer \u20B9${price.toStringAsFixed(0)} sent to Customer for confirmation.';
         _submitting = false;
         // Immediately remove inspected order from QC section
         _sales.removeWhere((s) => s.id == completedId);
@@ -393,7 +393,7 @@ class _AgentInspectionScreenState extends State<AgentInspectionScreen> {
             ),
           ),
         ),
-        title: const Text('ZUNO Â· Agent Desk', style: TextStyle(fontWeight: FontWeight.w900)),
+        title: const Text('ZUNO \u00B7 Agent Desk', style: TextStyle(fontWeight: FontWeight.w900)),
         actions: [
           IconButton(
             icon: const Icon(Icons.support_agent_rounded, color: AppTheme.primaryGreen),
@@ -531,7 +531,7 @@ class _AgentInspectionScreenState extends State<AgentInspectionScreen> {
                                               ),
                                               const SizedBox(height: 2),
                                               Text(
-                                                'â‚¹${(s.finalPrice ?? s.estimatedPrice).toStringAsFixed(0)}',
+                                                '\u20B9${(s.finalPrice ?? s.estimatedPrice).toStringAsFixed(0)}',
                                                 style: const TextStyle(fontSize: 13, color: AppTheme.primaryGreen, fontWeight: FontWeight.w900),
                                               ),
                                             ],
@@ -585,7 +585,7 @@ class _AgentInspectionScreenState extends State<AgentInspectionScreen> {
                                         _buildInfoRow(
                                           Icons.access_time_rounded,
                                           'Scheduled (IST)',
-                                          '${_selectedSale!.pickupDate ?? "Today"} Â· ${_selectedSale!.pickupSlot!} (IST)',
+                                          '${_selectedSale!.pickupDate ?? "Today"} \u00B7 ${_selectedSale!.pickupSlot!} (IST)',
                                         ),
                                     ],
                                   ),
@@ -822,7 +822,7 @@ class _AgentInspectionScreenState extends State<AgentInspectionScreen> {
 
                                 const SizedBox(height: 16),
 
-                                // ðŸ“¸ Doorstep Physical Inspection Photos Card
+                                // Doorstep Physical Inspection Photos Card
                                 GlassContainer(
                                   padding: const EdgeInsets.all(18),
                                   borderRadius: BorderRadius.circular(22),
@@ -917,7 +917,7 @@ class _AgentInspectionScreenState extends State<AgentInspectionScreen> {
                                         controller: _priceController,
                                         keyboardType: TextInputType.number,
                                         decoration: InputDecoration(
-                                          labelText: 'Recommended Final Buyback Price (â‚¹) *',
+                                          labelText: 'Recommended Final Buyback Price (\u20B9) *',
                                           prefixIcon: const Icon(Icons.currency_rupee_rounded, color: AppTheme.primaryGreen),
                                           filled: true,
                                           fillColor: Colors.white.withOpacity(0.85),

@@ -95,7 +95,7 @@ class _PrivacyPolicyModalState extends State<PrivacyPolicyModal> {
                       ),
                       SizedBox(height: 2),
                       Text(
-                        'Updated: November 2026 Â· ZUNO BuyBack Technologies Pvt Ltd',
+                        'Updated: November 2026 \u00B7 ZUNO BuyBack Technologies Pvt Ltd',
                         style: TextStyle(fontSize: 10, color: AppTheme.textSecondary),
                       ),
                     ],
@@ -184,7 +184,7 @@ class _PrivacyPolicyModalState extends State<PrivacyPolicyModal> {
                   title: '4. Account & Profile Deletion (App Compliance)',
                   content:
                       'In accordance with Google Play Section 4.8 and Apple App Store Guideline 5.1.1, you have the absolute right to request the permanent deletion of your customer profile, phone number, and history.\n\n'
-                      'You can initiate account deletion at any time from Profile â†’ Delete Account, or by writing to $supportEmail. All records except statutory tax invoices will be purged within 48 hours.',
+                      'You can initiate account deletion at any time from Profile \u2192 Delete Account, or by writing to $supportEmail. All records except statutory tax invoices will be purged within 48 hours.',
                 ),
                 const SizedBox(height: 16),
 
@@ -193,9 +193,9 @@ class _PrivacyPolicyModalState extends State<PrivacyPolicyModal> {
                   title: '5. Grievance Redressal & Contact',
                   content:
                       'For any queries regarding this policy or your personal data:\n'
-                      'â€¢ Grievance Officer: Mohamed Faiyas M\n'
-                      'â€¢ Email: $supportEmail\n'
-                      'â€¢ Customer Helpline: $supportPhone (Mon-Sat, 9AM-8PM)',
+                      '\u2022 Grievance Officer: Mohamed Faiyas M\n'
+                      '\u2022 Email: $supportEmail\n'
+                      '\u2022 Customer Helpline: $supportPhone (Mon-Sat, 9AM-8PM)',
                 ),
 
                 const SizedBox(height: 24),

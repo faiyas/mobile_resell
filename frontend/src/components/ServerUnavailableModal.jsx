@@ -82,7 +82,7 @@ export default function ServerUnavailableModal() {
           </div>
           <h2 className="text-xl font-black tracking-tight">We&apos;ll be back shortly</h2>
           <p className="text-xs text-emerald-100 mt-1 leading-relaxed">
-            Our live services are temporarily unavailable. Your selections are safe â€” you can retry in a moment or contact our admin team directly.
+            Our live services are temporarily unavailable. Your selections are safe — you can retry in a moment or contact our admin team directly.
           </p>
         </div>
 
