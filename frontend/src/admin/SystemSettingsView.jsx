@@ -278,14 +278,15 @@ export default function SystemSettingsView({ mode = 'settings' }) {
   };
 
   const handleTestDevOtpEmail = async (accountId = null) => {
-    if (accountId) setTestingAccountId(accountId);
+    const cleanAccountId = typeof accountId === 'string' ? accountId : null;
+    if (cleanAccountId) setTestingAccountId(cleanAccountId);
     setEmailOtpTesting(true);
     setDevMsg({ type: '', text: '' });
     try {
       const res = await api.testDevSms({
         pin: devPin,
         type: 'email',
-        account_id: accountId || '',
+        account_id: cleanAccountId || '',
       });
       if (res.smtp) syncSmtpFromResponse(res.smtp);
       setDevMsg({
@@ -1008,7 +1009,7 @@ export default function SystemSettingsView({ mode = 'settings' }) {
                 </button>
                 <button
                   type="button"
-                  onClick={handleTestDevOtpEmail}
+                  onClick={() => handleTestDevOtpEmail()}
                   disabled={emailOtpTesting}
                   className="border border-slate-300 hover:bg-slate-50 disabled:opacity-50 text-slate-800 text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 transition"
                 >
