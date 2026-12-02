@@ -147,7 +147,7 @@ export const api = {
   adminResetCustomerPassword: (id, newPassword) => request(`/auth/customers/${id}/reset-password/`, { method: 'POST', body: JSON.stringify({ new_password: newPassword }) }),
   adminResetCustomerPasswordByPhone: (phone, newPassword) => request('/auth/customers/reset-password/', { method: 'POST', body: JSON.stringify({ phone, new_password: newPassword }) }),
   toggleCustomerActive: (id) => request(`/auth/customers/${id}/?action=toggle`, { method: 'DELETE' }),
-  deleteCustomer: (id) => request(`/auth/customers/${id}/?action=delete`, { method: 'DELETE' }),
+  deleteCustomer: (id, deleteOrders = false) => request(`/auth/customers/${id}/?action=delete&delete_orders=${deleteOrders ? 'true' : 'false'}`, { method: 'DELETE' }),
 
   // Catalog & Categories (Cached via SWR for instant 0ms front-page paints)
   getCatalogStats: () => request('/catalog/stats/'),
@@ -263,6 +263,7 @@ export const api = {
 
   // Sales
   submitSale: (payload) => request('/sales/', { method: 'POST', body: JSON.stringify(payload) }),
+  deleteSale: (id) => request(`/sales/${id}/`, { method: 'DELETE' }),
   getSales: (params = {}) => {
     const query = new URLSearchParams(params).toString();
     return request(`/sales/${query ? `?${query}` : ''}`).then(res => (res && Array.isArray(res.results)) ? res.results : res);

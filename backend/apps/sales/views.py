@@ -317,12 +317,45 @@ def _get_sale_instance(pk):
         return sale
     return None
 
-@api_view(['GET'])
+@api_view(['GET', 'DELETE'])
 @permission_classes([AllowAny])
 def sale_detail_view(request, pk):
     sale = _get_sale_instance(pk)
     if not sale:
         return Response({'detail': f'Sale order not found for identifier: {pk}'}, status=status.HTTP_404_NOT_FOUND)
+
+    if request.method == 'DELETE':
+        user = request.user
+        if not (user and user.is_authenticated and getattr(user, 'is_admin_role', False)):
+            return Response({'detail': 'Admin access required to delete orders.'}, status=status.HTTP_403_FORBIDDEN)
+
+        sale_code = sale.sale_code
+        device_label = (
+            sale.custom_device_name
+            if (sale.is_custom_device or not sale.variant)
+            else f"{sale.variant.model.brand.name} {sale.variant.model.name} ({sale.variant.storage})"
+        )
+        from apps.accounts.audit_logger import log_audit_event
+        log_audit_event(
+            'ORDER_DELETED',
+            request=request,
+            target_user=sale.customer,
+            target_snapshot={
+                'user_id': sale.customer_id,
+                'full_name': sale.customer_name,
+                'phone': sale.customer_phone,
+                'email': sale.customer_email,
+                'role': 'CUSTOMER',
+                'sale_code': sale_code,
+                'device': device_label,
+                'status': sale.status,
+                'estimated_price': float(sale.estimated_price or 0),
+                'final_price': float(sale.final_price) if sale.final_price is not None else None,
+            },
+            summary=f"Order #{sale_code} permanently deleted by Admin ({sale.customer_name} · {sale.customer_phone})",
+        )
+        sale.delete()
+        return Response({'success': True, 'deleted': True, 'sale_code': sale_code}, status=status.HTTP_200_OK)
 
     # Strict Role-based access validation
     user = request.user

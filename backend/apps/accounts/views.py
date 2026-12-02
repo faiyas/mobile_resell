@@ -411,20 +411,40 @@ def customer_detail_view(request, user_id):
 
         # Permanent deletion of customer profile
         from apps.sales.models import PhoneSale
+        from django.db.models import Q
         from .audit_logger import log_audit_event, snapshot_user_details
         cust_snap = snapshot_user_details(customer)
-        PhoneSale.objects.filter(customer=customer).update(customer=None)
+        delete_orders_flag = str(request.GET.get('delete_orders', '') or '').strip().lower() in ('1', 'true', 'yes')
+        deleted_sale_codes = []
+        if delete_orders_flag:
+            order_q = Q(customer=customer)
+            clean_cphone = ''.join(c for c in str(customer.phone or '') if c.isdigit())
+            if len(clean_cphone) >= 10:
+                order_q |= Q(customer_phone__endswith=clean_cphone[-10:])
+            matching_orders = PhoneSale.objects.filter(order_q)
+            deleted_sale_codes = list(matching_orders.values_list('sale_code', flat=True))
+            matching_orders.delete()
+        else:
+            PhoneSale.objects.filter(customer=customer).update(customer=None)
         cust_name = customer.full_name or customer.phone or f"#{customer.id}"
         customer.delete()
         log_audit_event(
             'ACCOUNT_DELETED',
             request=request,
             target_snapshot=cust_snap,
-            summary=f"Customer deleted by Admin: {cust_name} ({cust_snap.get('phone', '')})",
+            summary=f"Customer deleted by Admin: {cust_name} ({cust_snap.get('phone', '')})"
+                    + (f" + {len(deleted_sale_codes)} order(s)" if delete_orders_flag else ""),
+            details={
+                'deleted_orders': delete_orders_flag,
+                'deleted_orders_count': len(deleted_sale_codes),
+                'deleted_sale_codes': deleted_sale_codes,
+            },
         )
         return Response({
-            'message': f"Customer '{cust_name}' deleted successfully",
-            'deleted': True
+            'message': f"Customer '{cust_name}' deleted successfully"
+                       + (f" along with {len(deleted_sale_codes)} order record(s)." if delete_orders_flag else "."),
+            'deleted': True,
+            'deleted_orders_count': len(deleted_sale_codes),
         }, status=status.HTTP_200_OK)
 
 @api_view(['POST'])

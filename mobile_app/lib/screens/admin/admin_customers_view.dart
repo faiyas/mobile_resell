@@ -503,28 +503,51 @@ class _AdminCustomersViewState extends State<AdminCustomersView> {
 
   void _confirmDeleteCustomer(_CustomerSummary customer) {
     if (customer.id == null) return;
+    bool deleteOrders = false;
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Delete Customer: ${customer.name}?'),
-        content: const Text('This will delete the customer profile permanently or unbind their registered access. Proceed?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            onPressed: () async {
-              Navigator.pop(ctx);
-              try {
-                await _api.deleteCustomer(customer.id!);
-                await _fetchRegisteredCustomers();
-                widget.onRefresh();
-              } catch (e) {
-                if (mounted) AppToast.show(context, 'Error: $e');
-              }
-            },
-            child: const Text('Delete', style: TextStyle(color: Colors.white)),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: Text('Delete Customer: ${customer.name}?'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'This will permanently delete the customer profile. Audit logs will remain preserved.',
+                style: TextStyle(fontSize: 12.5),
+              ),
+              const SizedBox(height: 10),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: deleteOrders,
+                onChanged: (val) => setDialogState(() => deleteOrders = val == true),
+                title: const Text(
+                  'Also delete all order & payout records for this customer',
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Colors.red),
+                ),
+                controlAffinity: ListTileControlAffinity.leading,
+              ),
+            ],
           ),
-        ],
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+              onPressed: () async {
+                Navigator.pop(ctx);
+                try {
+                  await _api.deleteCustomer(customer.id!, deleteOrders: deleteOrders);
+                  await _fetchRegisteredCustomers();
+                  widget.onRefresh();
+                } catch (e) {
+                  if (mounted) AppToast.show(context, 'Error: $e');
+                }
+              },
+              child: const Text('Delete', style: TextStyle(color: Colors.white)),
+            ),
+          ],
+        ),
       ),
     );
   }

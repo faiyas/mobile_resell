@@ -499,12 +499,24 @@ class ApiService {
     }
   }
 
-  Future<void> deleteCustomer(int customerId, {bool toggleOnly = false}) async {
-    final url = Uri.parse('${ApiConfig.baseUrl}/auth/customers/$customerId/${toggleOnly ? '?action=toggle' : ''}');
+  Future<void> deleteCustomer(int customerId, {bool toggleOnly = false, bool deleteOrders = false}) async {
+    final query = toggleOnly
+        ? '?action=toggle'
+        : '?action=delete&delete_orders=${deleteOrders ? 'true' : 'false'}';
+    final url = Uri.parse('${ApiConfig.baseUrl}/auth/customers/$customerId/$query');
     final res = await http.delete(url, headers: _headers);
     if (res.statusCode != 200 && res.statusCode != 204) {
       final err = jsonDecode(res.body);
       throw Exception(err['detail'] ?? 'Failed to delete customer');
+    }
+  }
+
+  Future<void> deleteSale(String saleIdOrCode) async {
+    final url = Uri.parse('${ApiConfig.baseUrl}/sales/$saleIdOrCode/');
+    final res = await http.delete(url, headers: _headers).timeout(const Duration(seconds: 20));
+    if (res.statusCode != 200 && res.statusCode != 204) {
+      final err = safeDecode(res.body);
+      throw Exception(err is Map ? (err['detail'] ?? 'Failed to delete order') : 'Failed to delete order');
     }
   }
 

@@ -290,13 +290,24 @@ class _AdminOperationsViewState extends State<AdminOperationsView> {
 
                 // Status dropdown button
                 PopupMenuButton<String>(
-                  onSelected: (newStatus) => widget.onUpdateStatus(order, newStatus),
+                  onSelected: (newStatus) {
+                    if (newStatus == 'DELETE_ORDER') {
+                      _confirmDeleteOrder(order);
+                    } else {
+                      widget.onUpdateStatus(order, newStatus);
+                    }
+                  },
                   itemBuilder: (ctx) => [
                     const PopupMenuItem(value: 'PENDING_PICKUP', child: Text('Mark Pending Pickup')),
                     const PopupMenuItem(value: 'INSPECTION', child: Text('Mark In Inspection')),
                     const PopupMenuItem(value: 'READY_FOR_PAYOUT', child: Text('Mark Ready for Payout')),
                     const PopupMenuItem(value: 'PAID', child: Text('Mark Paid / Completed')),
                     const PopupMenuItem(value: 'CANCELLED', child: Text('Cancel Order')),
+                    const PopupMenuDivider(),
+                    const PopupMenuItem(
+                      value: 'DELETE_ORDER',
+                      child: Text('Delete Order', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+                    ),
                   ],
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -336,6 +347,40 @@ class _AdminOperationsViewState extends State<AdminOperationsView> {
             ],
           ],
         ),
+      ),
+    );
+  }
+
+  void _confirmDeleteOrder(SaleOrderModel order) {
+    final label = order.saleCode.isNotEmpty ? order.saleCode : '#${order.id}';
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Delete Order $label?'),
+        content: const Text(
+          'This will permanently remove the order record. Audit logs will remain preserved in Settings.',
+          style: TextStyle(fontSize: 12.5),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () async {
+              Navigator.pop(ctx);
+              try {
+                await ApiService().deleteSale(order.id.toString());
+                widget.onRefresh();
+              } catch (e) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Failed to delete order: $e'), backgroundColor: Colors.red),
+                  );
+                }
+              }
+            },
+            child: const Text('Delete', style: TextStyle(color: Colors.white)),
+          ),
+        ],
       ),
     );
   }

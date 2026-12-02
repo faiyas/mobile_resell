@@ -38,12 +38,6 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
   String _purgeFrom = '';
   String _purgeTo = '';
 
-  @override
-  void initState() {
-    super.initState();
-    _loadAuditLogs();
-  }
-
   Future<void> _loadAuditLogs() async {
     if (mounted) setState(() => _auditLoading = true);
     try {
@@ -195,6 +189,7 @@ class _AdminSettingsViewState extends State<AdminSettingsView> {
     super.initState();
     _loadSystemSettings();
     _loadBusinessSettings();
+    _loadAuditLogs();
   }
 
   Future<void> _loadBusinessSettings() async {

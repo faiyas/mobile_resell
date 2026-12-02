@@ -46,6 +46,9 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
   const [sharingWaCode, setSharingWaCode] = useState(null);
   const [loadingVoucherCode, setLoadingVoucherCode] = useState(null);
   const [billingEnabled, setBillingEnabled] = useState(true);
+  const [deleteCustTarget, setDeleteCustTarget] = useState(null);
+  const [deleteCustOrders, setDeleteCustOrders] = useState(false);
+  const [deletingCust, setDeletingCust] = useState(false);
 
   useEffect(() => {
     api.getSystemSettings().then((res) => {
@@ -366,17 +369,45 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
     }
   };
 
-  const handleDeleteCustomer = async (c) => {
-    const custLabel = c.full_name ? `${c.full_name} (${c.phone || c.email || 'ID: #' + c.id})` : (c.phone || c.email || `Customer #${c.id}`);
-    if (!window.confirm(`Are you sure you want to permanently delete customer "${custLabel}"?\n\nThis action cannot be undone.`)) {
+  const handleDeleteCustomer = (c) => {
+    setDeleteCustOrders(false);
+    setDeleteCustTarget(c);
+  };
+
+  const confirmDeleteCustomer = async () => {
+    const c = deleteCustTarget;
+    if (!c) return;
+    setDeletingCust(true);
+    try {
+      await api.deleteCustomer(c.id, deleteCustOrders);
+      setSuccessToast(
+        `✓ Customer "${c.full_name || c.phone}" deleted` +
+          (deleteCustOrders ? ' along with their order records.' : '.')
+      );
+      setCustomers(prev => prev.filter(item => item.id !== c.id));
+      if (deleteCustOrders) {
+        const cleanPh = String(c.phone || '').replace(/\D/g, '').slice(-10);
+        setSales(prev => prev.filter(s => s.customer !== c.id && (!cleanPh || !String(s.customer_phone || '').endsWith(cleanPh))));
+      }
+      setDeleteCustTarget(null);
+    } catch (err) {
+      alert(err.message || 'Failed to delete customer');
+    } finally {
+      setDeletingCust(false);
+    }
+  };
+
+  const handleDeleteSale = async (sale) => {
+    const label = sale.sale_code || `#${sale.id}`;
+    if (!window.confirm(`Permanently delete order ${label}?\n\nAudit logs will remain preserved in System Settings.`)) {
       return;
     }
     try {
-      await api.deleteCustomer(c.id);
-      setSuccessToast(`✓ Customer "${c.full_name || c.phone}" deleted successfully.`);
-      setCustomers(prev => prev.filter(item => item.id !== c.id));
+      await api.deleteSale(sale.id || sale.sale_code);
+      setSales(prev => prev.filter(item => item.id !== sale.id));
+      setSuccessToast(`✓ Order ${label} deleted (audit log preserved).`);
     } catch (err) {
-      alert(err.message || 'Failed to delete customer');
+      alert(err.message || 'Failed to delete order');
     }
   };
 
@@ -855,6 +886,13 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                         title="View Complete End-to-End Tracing"
                       >
                         Trace
+                      </button>
+                      <button
+                        onClick={() => handleDeleteSale(s)}
+                        className="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-lg transition inline-flex items-center align-middle"
+                        title="Delete Order (Preserves Audit Log)"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                       {['SUBMITTED', 'PICKUP_SCHEDULED'].includes(s.status) && (
                         <>
@@ -2746,6 +2784,64 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
           initialIndex={zoomViewer.index}
           onClose={() => setZoomViewer(null)}
         />
+      )}
+
+      {/* Delete Customer Confirmation Modal */}
+      {deleteCustTarget && createPortal(
+        <div className="fixed inset-0 z-[1000] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-base font-black text-slate-900">Delete Customer Profile</h3>
+                <p className="text-xs text-slate-500 mt-1">
+                  {deleteCustTarget.full_name || 'Customer'} ({deleteCustTarget.phone || deleteCustTarget.email || `#${deleteCustTarget.id}`})
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeleteCustTarget(null)}
+                className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <label className="flex items-start gap-2.5 p-3 rounded-2xl bg-rose-50 border border-rose-200 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={deleteCustOrders}
+                onChange={(e) => setDeleteCustOrders(e.target.checked)}
+                className="mt-0.5 rounded border-rose-300 text-rose-600 focus:ring-rose-500"
+              />
+              <span className="text-xs font-bold text-rose-900 leading-relaxed">
+                Also permanently delete all order &amp; payout records for this customer
+              </span>
+            </label>
+
+            <p className="text-[11px] text-slate-500">
+              Audit logs in System Settings will remain preserved even if customer and order records are deleted.
+            </p>
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setDeleteCustTarget(null)}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deletingCust}
+                onClick={confirmDeleteCustomer}
+                className="px-4 py-2 rounded-xl text-xs font-black bg-rose-600 hover:bg-rose-700 text-white disabled:opacity-50"
+              >
+                {deletingCust ? 'Deleting...' : 'Confirm Delete'}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
       )}
 
     </div>
