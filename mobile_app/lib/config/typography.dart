@@ -103,8 +103,7 @@ class AppTypography {
 
   /// Builds a responsive Material 3 TextTheme using Inter + Noto Sans Tamil + Roboto.
   static TextTheme buildTextTheme(BuildContext context, {Color primaryColor = const Color(0xFF111827), Color secondaryColor = const Color(0xFF6B7280)}) {
-    final base = GoogleFonts.interTextTheme();
-    return base.copyWith(
+    return TextTheme(
       displaySmall: heroHeading(context, color: primaryColor),
       headlineMedium: pageTitle(context, color: primaryColor),
       headlineSmall: sectionHeading(context, color: primaryColor),

@@ -59,7 +59,10 @@ class AppTheme {
   static ThemeData _buildTheme(BuildContext? context) {
     final textTheme = context != null
         ? AppTypography.buildTextTheme(context, primaryColor: textPrimary, secondaryColor: textSecondary)
-        : GoogleFonts.interTextTheme();
+        : ThemeData.light().textTheme.apply(
+              fontFamily: GoogleFonts.inter().fontFamily,
+              fontFamilyFallback: AppTypography.fallbackFamilies,
+            );
 
     return ThemeData(
       useMaterial3: true,
