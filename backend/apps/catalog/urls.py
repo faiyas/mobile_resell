@@ -13,6 +13,7 @@ from .views import (
     dev_billing_toggle_view,
     dev_ai_status_view, dev_ai_save_view, dev_ai_test_view,
     dev_ai_check_image_view, dev_ai_suggest_price_view,
+    dev_ai_bulk_suggest_prices_view, dev_ai_bulk_apply_prices_view,
 )
 
 urlpatterns = [
@@ -66,4 +67,6 @@ urlpatterns = [
     path('dev-ai/test/', dev_ai_test_view, name='catalog-dev-ai-test'),
     path('dev-ai/check-image/', dev_ai_check_image_view, name='catalog-dev-ai-check-image'),
     path('dev-ai/suggest-price/', dev_ai_suggest_price_view, name='catalog-dev-ai-suggest-price'),
+    path('dev-ai/bulk-suggest-prices/', dev_ai_bulk_suggest_prices_view, name='catalog-dev-ai-bulk-suggest-prices'),
+    path('dev-ai/bulk-apply-prices/', dev_ai_bulk_apply_prices_view, name='catalog-dev-ai-bulk-apply-prices'),
 ]

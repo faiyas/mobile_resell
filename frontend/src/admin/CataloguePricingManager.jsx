@@ -179,6 +179,63 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
   const [aiPriceLoading, setAiPriceLoading] = useState(false);
   const [aiPriceSuggestion, setAiPriceSuggestion] = useState(null);
   const [aiPriceError, setAiPriceError] = useState('');
+  const [bulkAiLoading, setBulkAiLoading] = useState(false);
+  const [bulkAiApplying, setBulkAiApplying] = useState(false);
+  const [bulkAiModalOpen, setBulkAiModalOpen] = useState(false);
+  const [bulkAiRows, setBulkAiRows] = useState([]);
+  const [bulkAiSelectedIds, setBulkAiSelectedIds] = useState([]);
+  const [bulkAiModelUsed, setBulkAiModelUsed] = useState('');
+  const [bulkAiError, setBulkAiError] = useState('');
+
+  const handleOpenBulkAiOptimize = async (targetIds) => {
+    const cleanIds = (targetIds || []).slice(0, 25);
+    if (cleanIds.length === 0) {
+      showFeedback('error', 'No variants available on this page.');
+      return;
+    }
+    setBulkAiLoading(true);
+    setBulkAiError('');
+    try {
+      const res = await api.aiBulkSuggestPrices(cleanIds);
+      const rows = Array.isArray(res.suggestions) ? res.suggestions : [];
+      if (rows.length === 0) {
+        showFeedback('error', 'AI did not return suggestions for the selected variants.');
+        return;
+      }
+      setBulkAiRows(rows);
+      setBulkAiSelectedIds(rows.map((r) => r.id));
+      setBulkAiModelUsed(res.model_used || 'NVIDIA AI');
+      setBulkAiModalOpen(true);
+    } catch (err) {
+      showFeedback('error', err.message || 'Bulk AI price estimation failed.');
+    } finally {
+      setBulkAiLoading(false);
+    }
+  };
+
+  const handleConfirmBulkAiApply = async () => {
+    const selectedSet = new Set(bulkAiSelectedIds);
+    const toApply = bulkAiRows
+      .filter((r) => selectedSet.has(r.id))
+      .map((r) => ({ id: r.id, mint_price: r.mint_price, min_price: r.min_price }));
+    if (toApply.length === 0) {
+      setBulkAiError('Select at least one variant to update.');
+      return;
+    }
+    setBulkAiApplying(true);
+    setBulkAiError('');
+    try {
+      const res = await api.aiBulkApplyPrices(toApply, `Bulk AI market optimization (${bulkAiModelUsed})`);
+      setBulkAiModalOpen(false);
+      setSelectedIds([]);
+      showFeedback('success', `Updated ${res.updated || toApply.length} storage variant prices via AI.`);
+      loadAllData();
+    } catch (err) {
+      setBulkAiError(err.message || 'Failed to apply bulk AI prices.');
+    } finally {
+      setBulkAiApplying(false);
+    }
+  };
 
   const handleAiCheckApplyImage = async (modelObj) => {
     if (!modelObj?.id) return;
@@ -3039,6 +3096,32 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
 
             return (
               <>
+                <div className="mb-3 p-3 rounded-2xl bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs">
+                    <span className="font-black text-lime-400">Bulk AI Price Optimizer</span>
+                    <span className="text-slate-300 ml-2">
+                      {selectedIds.length > 0
+                        ? `${selectedIds.length} variant(s) selected (max 25 per batch)`
+                        : `Preview AI Mint & Min prices for up to 25 visible variants before applying`}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={bulkAiLoading || paginatedVariants.length === 0}
+                    onClick={() => handleOpenBulkAiOptimize(selectedIds.length > 0 ? selectedIds : paginatedVariants.map((v) => v.id))}
+                    className="px-3.5 py-1.5 rounded-xl bg-[#65A30D] hover:bg-lime-500 text-white text-xs font-bold flex items-center gap-1.5 transition disabled:opacity-60"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${bulkAiLoading ? 'animate-spin' : ''}`} />
+                    <span>
+                      {bulkAiLoading
+                        ? 'Analyzing Prices with AI...'
+                        : selectedIds.length > 0
+                          ? `AI Optimize Selected (${Math.min(selectedIds.length, 25)})`
+                          : `AI Optimize Page (${Math.min(paginatedVariants.length, 25)})`}
+                    </span>
+                  </button>
+                </div>
+
                 <BulkActionBar
                   totalCount={variantsTotalCount}
                   selectedIds={selectedIds}
@@ -4214,6 +4297,112 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
             </button>
           </div>
         </form>
+      </ResponsiveModal>
+
+      {/* ================= MODAL: BULK AI PRICE REVIEW ================= */}
+      <ResponsiveModal
+        isOpen={bulkAiModalOpen}
+        onClose={() => !bulkAiApplying && setBulkAiModalOpen(false)}
+        title={`Bulk AI Price Review (${bulkAiRows.length} Variants · ${bulkAiModelUsed})`}
+      >
+        <div className="space-y-3">
+          <p className="text-xs text-slate-600">
+            Review the AI-suggested Indian second-hand Mint &amp; Min prices below. Only checked rows will be updated when you confirm.
+          </p>
+          {bulkAiError && (
+            <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold">
+              {bulkAiError}
+            </div>
+          )}
+          <div className="max-h-80 overflow-y-auto border border-slate-200 rounded-xl">
+            <table className="w-full text-left text-[11px]">
+              <thead className="bg-slate-100 text-slate-700 font-bold sticky top-0">
+                <tr>
+                  <th className="p-2 w-8">
+                    <input
+                      type="checkbox"
+                      checked={bulkAiRows.length > 0 && bulkAiSelectedIds.length === bulkAiRows.length}
+                      onChange={() =>
+                        setBulkAiSelectedIds(
+                          bulkAiSelectedIds.length === bulkAiRows.length ? [] : bulkAiRows.map((r) => r.id)
+                        )
+                      }
+                    />
+                  </th>
+                  <th className="p-2">Device &amp; Spec</th>
+                  <th className="p-2">Current</th>
+                  <th className="p-2">AI Suggested</th>
+                  <th className="p-2">Reason</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {bulkAiRows.map((r) => {
+                  const checked = bulkAiSelectedIds.includes(r.id);
+                  const diffPct = r.current_mint > 0 ? Math.round(((r.mint_price - r.current_mint) / r.current_mint) * 100) : 0;
+                  return (
+                    <tr key={r.id} className={Math.abs(diffPct) >= 25 ? 'bg-amber-50/60' : 'bg-white'}>
+                      <td className="p-2">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() =>
+                            setBulkAiSelectedIds((prev) =>
+                              prev.includes(r.id) ? prev.filter((id) => id !== r.id) : [...prev, r.id]
+                            )
+                          }
+                        />
+                      </td>
+                      <td className="p-2">
+                        <div className="font-bold text-slate-900">{r.brand_name} {r.model_name}</div>
+                        <div className="text-[10px] text-slate-500 font-mono">{r.spec}</div>
+                      </td>
+                      <td className="p-2 font-mono text-slate-500">
+                        <div>Mint: ₹{Number(r.current_mint).toLocaleString('en-IN')}</div>
+                        <div>Min: ₹{Number(r.current_min).toLocaleString('en-IN')}</div>
+                      </td>
+                      <td className="p-2 font-mono">
+                        <div className="font-black text-emerald-700">
+                          Mint: ₹{Number(r.mint_price).toLocaleString('en-IN')}
+                          {diffPct !== 0 && (
+                            <span className={`ml-1 text-[9px] ${diffPct > 0 ? 'text-emerald-600' : 'text-amber-700'}`}>
+                              ({diffPct > 0 ? `+${diffPct}%` : `${diffPct}%`})
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-slate-700">Min: ₹{Number(r.min_price).toLocaleString('en-IN')}</div>
+                      </td>
+                      <td className="p-2 text-[10px] text-slate-600 max-w-[160px]">{r.reason}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="flex gap-2 pt-2">
+            <button
+              type="button"
+              disabled={bulkAiApplying}
+              onClick={() => setBulkAiModalOpen(false)}
+              className="w-1/3 border border-slate-300 py-2.5 rounded-xl font-bold text-xs hover:bg-slate-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={bulkAiApplying || bulkAiSelectedIds.length === 0}
+              onClick={handleConfirmBulkAiApply}
+              className="w-2/3 bg-[#65A30D] hover:bg-slate-900 disabled:opacity-50 text-white py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-md transition"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${bulkAiApplying ? 'animate-spin' : ''}`} />
+              <span>
+                {bulkAiApplying
+                  ? 'Applying Prices...'
+                  : `Confirm & Apply Checked (${bulkAiSelectedIds.length})`}
+              </span>
+            </button>
+          </div>
+        </div>
       </ResponsiveModal>
 
       {/* ================= MODAL: ADD / EDIT CATEGORY ================= */}

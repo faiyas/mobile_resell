@@ -10,7 +10,7 @@ from PIL import Image
 from django.utils import timezone
 
 from .dev_smtp import _decrypt_secret, _encrypt_secret, _mask_secret
-from .models import CMSHomeSection, PhoneModel
+from .models import CMSHomeSection, PhoneModel, StorageVariant
 
 DEV_AI_SECTION_TYPE = 'DEV_AI_SETTINGS'
 DEFAULT_NVIDIA_BASE_URL = 'https://integrate.api.nvidia.com/v1'
@@ -487,3 +487,109 @@ def ai_suggest_variant_prices(brand_name: str, model_name: str, category_name: s
         'model_used': ai_res['model_used'],
         'account_label': ai_res['account_label'],
     }
+
+
+def ai_bulk_suggest_variant_prices(variant_ids: list) -> dict:
+    """Generates batched Indian second-hand Mint & Min price previews for up to 25 variants (12 per AI prompt)."""
+    sec = _get_ai_section()
+    data = sec.data_json if isinstance(sec.data_json, dict) else {}
+    if not data.get('ai_enabled', True) or not data.get('ai_price_enabled', True):
+        raise ValueError('AI Price Suggestion is disabled in Developer Options.')
+
+    clean_ids = [int(v) for v in variant_ids if str(v).isdigit()][:25]
+    if not clean_ids:
+        raise ValueError('Select at least one storage variant.')
+
+    variants = list(
+        StorageVariant.objects.select_related('model', 'model__brand', 'model__brand__category')
+        .filter(id__in=clean_ids)
+    )
+    if not variants:
+        raise ValueError('No matching storage variants found.')
+
+    suggestions = []
+    model_used = ''
+    for start in range(0, len(variants), 12):
+        chunk = variants[start:start + 12]
+        rows_input = []
+        for v in chunk:
+            brand_name = getattr(getattr(v.model, 'brand', None), 'name', '') or 'Device'
+            cat_name = getattr(getattr(getattr(v.model, 'brand', None), 'category', None), 'name', '') or 'Mobile'
+            spec = f"{v.ram} / {v.storage}".strip(' /') or v.storage
+            rows_input.append({
+                'id': v.id,
+                'device': f"{cat_name} | {brand_name} {v.model.name} ({spec})",
+                'current_mint': int(float(v.base_price or 0)),
+                'current_min': int(float(v.min_price or 0)),
+            })
+
+        prompt = (
+            "You are an Indian second-hand electronics buyback pricing expert.\n"
+            "For each item below, estimate realistic Indian buyback prices in INR (integers only):\n"
+            "- mint_price: max buyback price for a flawless mint-condition used unit\n"
+            "- min_price: minimum floor buyback price for a heavily worn working unit (roughly 35%-55% of mint_price)\n"
+            "Return STRICT JSON array only (no markdown): "
+            '[{"id": 1, "mint_price": 15000, "min_price": 6500, "reason": "short note"}]\n'
+            f"Items: {json.dumps(rows_input)}"
+        )
+        ai_res = _call_ai_completion(
+            messages=[
+                {'role': 'system', 'content': 'Return ONLY a valid JSON array of objects with keys id, mint_price, min_price, reason.'},
+                {'role': 'user', 'content': prompt},
+            ],
+            use_vision=False,
+            max_tokens=2000,
+        )
+        model_used = ai_res['model_used']
+        raw = str(ai_res.get('content') or '').strip()
+        arr_match = re.search(r'\[[\s\S]*\]', raw)
+        if not arr_match:
+            raise ValueError(f"AI did not return valid JSON array (raw: {raw[:120]})")
+        parsed_list = json.loads(arr_match.group(0))
+        by_id = {int(item['id']): item for item in parsed_list if isinstance(item, dict) and str(item.get('id', '')).isdigit()}
+
+        for v in chunk:
+            ai_item = by_id.get(v.id)
+            if not ai_item:
+                continue
+            mint_price = max(500, int(round(float(ai_item.get('mint_price') or v.base_price or 500))))
+            min_price = max(200, int(round(float(ai_item.get('min_price') or (mint_price * 0.4)))))
+            if min_price > mint_price:
+                min_price = int(mint_price * 0.5)
+            brand_name = getattr(getattr(v.model, 'brand', None), 'name', '') or ''
+            spec = f"{v.ram} / {v.storage}".strip(' /') or v.storage
+            suggestions.append({
+                'id': v.id,
+                'brand_name': brand_name,
+                'model_name': v.model.name,
+                'spec': spec,
+                'current_mint': int(float(v.base_price or 0)),
+                'current_min': int(float(v.min_price or 0)),
+                'mint_price': mint_price,
+                'min_price': min_price,
+                'reason': str(ai_item.get('reason') or 'Indian second-hand market benchmark').strip()[:140],
+            })
+
+    return {
+        'suggestions': suggestions,
+        'count': len(suggestions),
+        'model_used': model_used,
+    }
+
+
+def ai_bulk_apply_variant_prices(items: list, reason: str = 'Bulk AI market optimization') -> dict:
+    from django.db import transaction
+    if not isinstance(items, list) or not items:
+        raise ValueError('No price updates supplied.')
+    updated = 0
+    with transaction.atomic():
+        for item in items[:100]:
+            if not isinstance(item, dict) or not str(item.get('id', '')).isdigit():
+                continue
+            vid = int(item['id'])
+            mint_p = max(500, int(round(float(item.get('mint_price') or 0))))
+            min_p = max(200, int(round(float(item.get('min_price') or (mint_p * 0.4)))))
+            if min_p > mint_p:
+                min_p = int(mint_p * 0.5)
+            updated += StorageVariant.objects.filter(pk=vid).update(base_price=mint_p, min_price=min_p)
+    return {'updated': updated, 'reason': reason}

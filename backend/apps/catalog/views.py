@@ -1007,3 +1007,32 @@ def dev_ai_suggest_price_view(request):
         return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
 
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def dev_ai_bulk_suggest_prices_view(request):
+    if not is_admin_user(request.user):
+        return Response({'detail': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+    from .dev_ai import ai_bulk_suggest_variant_prices
+    data = request.data if isinstance(request.data, dict) else {}
+    variant_ids = data.get('variant_ids') or []
+    try:
+        return Response(ai_bulk_suggest_variant_prices(variant_ids))
+    except Exception as exc:
+        return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def dev_ai_bulk_apply_prices_view(request):
+    if not is_admin_user(request.user):
+        return Response({'detail': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+    from .dev_ai import ai_bulk_apply_variant_prices
+    data = request.data if isinstance(request.data, dict) else {}
+    items = data.get('items') or []
+    reason = str(data.get('reason') or 'Bulk AI market optimization').strip()
+    try:
+        return Response(ai_bulk_apply_variant_prices(items, reason=reason))
+    except Exception as exc:
+        return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+

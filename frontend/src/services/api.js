@@ -248,6 +248,8 @@ export const api = {
   testDevAi: (data) => request('/catalog/dev-ai/test/', { method: 'POST', body: JSON.stringify(data) }),
   aiCheckModelImage: (modelId) => request('/catalog/dev-ai/check-image/', { method: 'POST', body: JSON.stringify({ model_id: modelId }) }),
   aiSuggestPrices: (data) => request('/catalog/dev-ai/suggest-price/', { method: 'POST', body: JSON.stringify(data) }),
+  aiBulkSuggestPrices: (variantIds) => request('/catalog/dev-ai/bulk-suggest-prices/', { method: 'POST', body: JSON.stringify({ variant_ids: variantIds }) }),
+  aiBulkApplyPrices: (items, reason = 'Bulk AI market optimization') => { clearCatalogCache(); return request('/catalog/dev-ai/bulk-apply-prices/', { method: 'POST', body: JSON.stringify({ items, reason }) }); },
 
   getVariants: (modelId, all = false, brandId = null, seriesId = null) => 
     request(`/catalog/variants/?${modelId ? `model=${modelId}&` : ''}${brandId ? `brand=${brandId}&` : ''}${seriesId ? `series=${seriesId}&` : ''}all=${all}`).then(res => (res && Array.isArray(res.results)) ? res.results : res),
