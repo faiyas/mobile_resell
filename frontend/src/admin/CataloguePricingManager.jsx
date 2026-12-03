@@ -177,7 +177,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
   const [variantForm, setVariantForm] = useState({ model: '', ram: '', storage: '128GB', base_price: '', min_price: '500', is_active: true, change_reason: '' });
   const [aiImageLoadingId, setAiImageLoadingId] = useState(null);
   const [aiPriceLoading, setAiPriceLoading] = useState(false);
-  const [aiPriceNote, setAiPriceNote] = useState('');
+  const [aiPriceSuggestion, setAiPriceSuggestion] = useState(null);
 
   const handleAiCheckApplyImage = async (modelObj) => {
     if (!modelObj?.id) return;
@@ -201,36 +201,50 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
   };
 
   const handleAiSuggestVariantPrice = async () => {
-    const modelObj = models.find((m) => String(m.id) === String(variantForm.model || editingVariant?.model || ''));
-    const brandObj = brands.find((b) => String(b.id) === String(modelObj?.brand || selectedBrandId || ''));
-    const brandName = modelObj?.brand_name || brandObj?.name || '';
-    const modelName = modelObj?.name || '';
-    if (!brandName || !modelName) {
-      showFeedback('error', 'Select a model before requesting AI price suggestion.');
+    const targetModelId = variantForm.model || editingVariant?.model_id || editingVariant?.model || '';
+    const modelObj = models.find((m) => String(m.id) === String(targetModelId));
+    const brandObj = brands.find((b) => String(b.id) === String(modelObj?.brand || filterBrandId || ''));
+    const brandName = modelObj?.brand_name || editingVariant?.brand_name || brandObj?.name || '';
+    const modelName = modelObj?.name || editingVariant?.model_name || '';
+    if (!modelName) {
+      showFeedback('error', 'Select a phone model before requesting AI price suggestion.');
       return;
     }
     setAiPriceLoading(true);
-    setAiPriceNote('');
+    setAiPriceSuggestion(null);
     try {
       const spec = [variantForm.ram, variantForm.storage].filter(Boolean).join(' / ') || '128GB';
       const res = await api.aiSuggestPrices({
-        brand_name: brandName,
+        brand_name: brandName || 'Smartphone',
         model_name: modelName,
         category_name: brandObj?.category_name || 'Mobile',
         storage_spec: spec,
       });
-      setVariantForm((prev) => ({
-        ...prev,
-        base_price: String(res.mint_price || prev.base_price),
-        min_price: String(res.min_price || prev.min_price),
-      }));
-      setAiPriceNote(`${res.reason || 'AI resale estimate'} (${res.model_used || 'NVIDIA AI'})`);
-      showFeedback('success', `AI suggested Mint ₹${res.mint_price} / Min ₹${res.min_price}`);
+      setAiPriceSuggestion({
+        mint_price: res.mint_price,
+        min_price: res.min_price,
+        reason: res.reason || 'Indian second-hand resale benchmark',
+        model_used: res.model_used || 'NVIDIA AI',
+      });
     } catch (err) {
       showFeedback('error', err.message || 'AI price suggestion failed.');
     } finally {
       setAiPriceLoading(false);
     }
+  };
+
+  const handleConfirmApplyAiPrice = () => {
+    if (!aiPriceSuggestion) return;
+    setVariantForm((prev) => ({
+      ...prev,
+      base_price: String(aiPriceSuggestion.mint_price),
+      min_price: String(aiPriceSuggestion.min_price),
+      change_reason: prev.change_reason?.trim()
+        ? prev.change_reason
+        : `AI market benchmark (${aiPriceSuggestion.model_used})`,
+    }));
+    showFeedback('success', `Applied AI suggestion: Mint ₹${Number(aiPriceSuggestion.mint_price).toLocaleString('en-IN')} / Min ₹${Number(aiPriceSuggestion.min_price).toLocaleString('en-IN')}`);
+    setAiPriceSuggestion(null);
   };
 
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
@@ -786,6 +800,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
 
   // ================= 3. VARIANT & BASE PRICE ACTIONS =================
   const handleOpenVariantModal = (variant = null) => {
+    setAiPriceSuggestion(null);
     if (variant) {
       setEditingVariant(variant);
       setVariantForm({
@@ -2762,9 +2777,10 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                                   type="button"
                                   onClick={() => handleAiCheckApplyImage(m)}
                                   disabled={aiImageLoadingId === m.id}
-                                  className="px-2 py-0.5 rounded-lg bg-[#65A30D] hover:bg-slate-900 text-white text-[10px] font-bold transition disabled:opacity-50"
+                                  className="px-2.5 py-1 rounded-lg bg-[#65A30D] hover:bg-slate-900 text-white text-[10px] font-bold flex items-center gap-1 transition disabled:opacity-60"
                                 >
-                                  {aiImageLoadingId === m.id ? 'Checking AI...' : 'AI Check & Apply Image'}
+                                  <RefreshCw className={`w-3 h-3 ${aiImageLoadingId === m.id ? 'animate-spin' : ''}`} />
+                                  <span>{aiImageLoadingId === m.id ? 'Checking AI...' : 'AI Check & Apply Image'}</span>
                                 </button>
                               </div>
                             )}
@@ -4093,15 +4109,46 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                 type="button"
                 onClick={handleAiSuggestVariantPrice}
                 disabled={aiPriceLoading}
-                className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-[#65A30D] text-white text-[10px] font-bold transition disabled:opacity-50"
+                className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-[#65A30D] text-white text-[10px] font-bold flex items-center gap-1 transition disabled:opacity-60"
               >
-                {aiPriceLoading ? 'Estimating...' : 'AI Suggest Mint & Min Price'}
+                <RefreshCw className={`w-3 h-3 ${aiPriceLoading ? 'animate-spin' : ''}`} />
+                <span>{aiPriceLoading ? 'Analyzing AI...' : 'AI Suggest Mint & Min Price'}</span>
               </button>
             </div>
-            {aiPriceNote && (
-              <p className="text-[10px] text-[#3F6212] bg-lime-50 border border-lime-200 rounded-lg px-2 py-1 mb-1.5 font-semibold">
-                {aiPriceNote}
-              </p>
+            {aiPriceSuggestion && (
+              <div className="mb-2.5 p-3 rounded-xl bg-lime-50 border border-lime-300 space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-extrabold text-[#3F6212]">AI Price Suggestion Preview</span>
+                  <span className="text-[10px] font-mono text-slate-500">{aiPriceSuggestion.model_used}</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="bg-white rounded-lg p-2 border border-lime-200">
+                    <span className="block text-[10px] text-slate-500">Suggested Mint</span>
+                    <span className="font-black text-emerald-700">₹{Number(aiPriceSuggestion.mint_price).toLocaleString('en-IN')}</span>
+                  </div>
+                  <div className="bg-white rounded-lg p-2 border border-lime-200">
+                    <span className="block text-[10px] text-slate-500">Suggested Min</span>
+                    <span className="font-black text-slate-800">₹{Number(aiPriceSuggestion.min_price).toLocaleString('en-IN')}</span>
+                  </div>
+                </div>
+                <p className="text-[10px] text-slate-600">{aiPriceSuggestion.reason}</p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={handleConfirmApplyAiPrice}
+                    className="flex-1 py-1.5 rounded-lg bg-[#65A30D] hover:bg-slate-900 text-white text-[11px] font-bold transition"
+                  >
+                    Confirm &amp; Apply Price
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAiPriceSuggestion(null)}
+                    className="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-[11px] font-bold hover:bg-slate-50 transition"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              </div>
             )}
             <input
               type="number"
