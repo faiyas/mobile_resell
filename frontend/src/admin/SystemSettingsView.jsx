@@ -16,6 +16,9 @@ export default function SystemSettingsView({ mode = 'settings' }) {
   // Developer Option (PIN 9565 protected SMTP for nightly PDF reports & SMS Gateway)
   const [devPin, setDevPin] = useState('');
   const [devUnlocked, setDevUnlocked] = useState(false);
+  const [devSubTab, setDevSubTab] = useState('smtp'); // 'smtp' | 'sms' | 'notifications' | 'billing' | 'ai'
+  const [logPage, setLogPage] = useState(1);
+  const [notifMetrics, setNotifMetrics] = useState(null);
   const [devLoading, setDevLoading] = useState(false);
   const [devSaving, setDevSaving] = useState(false);
   const [aiSaving, setAiSaving] = useState(false);
@@ -164,6 +167,7 @@ export default function SystemSettingsView({ mode = 'settings' }) {
       }));
       setNotificationsEnabled(res.notifications_enabled !== false);
       setBillingEnabled(res.billing_enabled !== false);
+      api.getNotificationMetrics().then((m) => setNotifMetrics(m)).catch(() => {});
       try {
         const aiRes = await api.getDevAiStatus(devPin);
         setAiConfig({
@@ -854,17 +858,29 @@ export default function SystemSettingsView({ mode = 'settings' }) {
         </div>
       )}
 
-      {/* Developer Option (PIN 9565 Protected SMTP for Nightly PDF Reports & DB Backup) */}
-      <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-          <div className="flex items-center gap-2 text-slate-900 font-extrabold text-sm">
-            <Lock className="w-4 h-4 text-[#65A30D]" />
-            <h3>Developer Option (Nightly Report SMTP &amp; SMS Gateway)</h3>
+      {/* Developer Options (PIN Protected) */}
+      <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="bg-gradient-to-r from-[#0F172A] via-[#1E293B] to-[#0F172A] px-5 py-4 flex flex-wrap items-center justify-between gap-3 text-white">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center font-mono text-sm font-black text-lime-400">
+              &lt;/&gt;
+            </div>
+            <div>
+              <h3 className="text-base font-black tracking-tight">Developer Options</h3>
+              <p className="text-[11px] text-slate-300">
+                {!devUnlocked && 'PIN-protected SMTP, SMS Gateway, Notifications, Billing & AI Engine'}
+                {devUnlocked && devSubTab === 'smtp' && 'Email SMTP & Reports (Single-Active Sender)'}
+                {devUnlocked && devSubTab === 'sms' && 'SMS Gateway & OTP (NizoraSMS)'}
+                {devUnlocked && devSubTab === 'notifications' && 'Notifications & Delivery Insights'}
+                {devUnlocked && devSubTab === 'billing' && 'Billing & Invoices Controls'}
+                {devUnlocked && devSubTab === 'ai' && 'AI Engine (NVIDIA NIM · Auto-Select + Fallback)'}
+              </p>
+            </div>
           </div>
           {devUnlocked && (
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-black uppercase bg-lime-100 text-lime-800 px-2.5 py-0.5 rounded-full">
-                Unlocked
+              <span className="text-[11px] font-black uppercase bg-emerald-400/20 text-emerald-300 border border-emerald-400/30 px-3 py-1 rounded-lg flex items-center gap-1.5">
+                <Lock className="w-3 h-3" /> UNLOCKED
               </span>
               <button
                 type="button"
@@ -877,39 +893,72 @@ export default function SystemSettingsView({ mode = 'settings' }) {
                   setDevForm(prev => ({ ...prev, app_password: '' }));
                   setSmsForm(prev => ({ ...prev, api_key: '' }));
                 }}
-                className="text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg flex items-center gap-1 transition"
+                className="text-xs font-bold bg-white/10 hover:bg-white/20 border border-white/15 text-white px-3 py-1 rounded-lg flex items-center gap-1.5 transition"
               >
-                <Lock className="w-3 h-3" /> Lock
+                <Lock className="w-3.5 h-3.5" /> Lock
               </button>
             </div>
           )}
         </div>
-        <p className="text-xs text-slate-500">
-          Configure the sender Gmail ID for 12:00 AM IST reports and your NinzaSMS Live API key for delivering authentication OTPs directly to mobile phones.
-        </p>
 
+        <div className="p-5 space-y-4">
         {!devUnlocked ? (
-          <form onSubmit={handleUnlockDev} className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-end">
-            <div className="flex-1 max-w-xs">
-              <label className="block text-xs font-bold text-slate-700 mb-1">Developer PIN *</label>
-              <input
-                type="password"
-                value={devPin}
-                onChange={(e) => setDevPin(e.target.value)}
-                placeholder="Enter Developer PIN"
-                className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:bg-white focus:border-[#65A30D] outline-none"
-              />
+          <div className="space-y-3">
+            <div className="p-3 rounded-xl bg-blue-50/80 border border-blue-200 text-blue-900 text-xs flex items-center gap-2">
+              <Shield className="w-4 h-4 text-blue-600 shrink-0" />
+              <span>Enter your Developer PIN to manage SMTP senders, NizoraSMS OTP keys, global Notification &amp; Billing switches, and NVIDIA AI keys.</span>
             </div>
-            <button
-              type="submit"
-              disabled={devLoading || !devPin.trim()}
-              className="bg-[#111315] hover:bg-[#65A30D] disabled:opacity-50 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition"
-            >
-              {devLoading ? 'Verifying...' : 'Unlock Developer Option'}
-            </button>
-          </form>
+            <form onSubmit={handleUnlockDev} className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-end">
+              <div className="flex-1 max-w-xs">
+                <label className="block text-xs font-bold text-slate-700 mb-1">Developer PIN *</label>
+                <input
+                  type="password"
+                  value={devPin}
+                  onChange={(e) => setDevPin(e.target.value)}
+                  placeholder="Enter Developer PIN"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:bg-white focus:border-[#65A30D] outline-none"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={devLoading || !devPin.trim()}
+                className="bg-[#111315] hover:bg-[#65A30D] disabled:opacity-50 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition"
+              >
+                {devLoading ? 'Verifying...' : 'Unlock Developer Option'}
+              </button>
+            </form>
+          </div>
         ) : (
           <div className="space-y-4">
+            <div className="flex flex-wrap gap-1.5 border-b border-slate-200 pb-3">
+              {[
+                { id: 'smtp', label: 'SMTP (Email & Reports)', icon: Mail },
+                { id: 'sms', label: 'SMS Gateway (NizoraSMS)', icon: Smartphone },
+                { id: 'notifications', label: 'Notifications', icon: Bell },
+                { id: 'billing', label: 'Billing & Invoices', icon: IndianRupee },
+                { id: 'ai', label: 'AI Engine (NVIDIA)', icon: Sparkles },
+              ].map((t) => {
+                const Icon = t.icon;
+                const active = devSubTab === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setDevSubTab(t.id)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition ${
+                      active
+                        ? 'bg-[#0F172A] text-white border-[#0F172A] shadow-xs'
+                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    <span>{t.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {devSubTab === 'smtp' && (
+            <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
                 <h4 className="text-xs font-extrabold text-slate-900">SMTP Sender Accounts (One active at a time)</h4>
@@ -1079,35 +1128,87 @@ export default function SystemSettingsView({ mode = 'settings' }) {
             </div>
 
             {deliveryLogs.length > 0 && (
-              <div className="border-t border-slate-100 pt-3 space-y-2">
-                <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-800">
-                  <Activity className="w-3.5 h-3.5 text-[#65A30D]" />
-                  <span>Live Email OTP Delivery Monitor (Last {deliveryLogs.length})</span>
-                </div>
-                <div className="max-h-40 overflow-y-auto space-y-1.5 text-[11px]">
-                  {deliveryLogs.map((log, i) => (
-                    <div
-                      key={i}
-                      className="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 border border-slate-150"
-                    >
-                      <div className="min-w-0">
-                        <span className={`font-black mr-2 ${log.status === 'DELIVERED' ? 'text-emerald-700' : 'text-rose-600'}`}>
-                          {log.status === 'DELIVERED' ? '✓ DELIVERED' : '× FAILED'}
-                        </span>
-                        <span className="font-mono text-slate-700">{log.sender} → {log.recipients}</span>
-                        {log.error && <p className="text-[10px] text-rose-600 truncate">{log.error}</p>}
-                      </div>
-                      <span className="text-[10px] font-mono text-slate-400 shrink-0">
-                        {log.latency_ms ? `${log.latency_ms}ms` : ''}
-                      </span>
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 border-t border-slate-100 pt-3">
+                <div className="lg:col-span-2 bg-slate-50/70 rounded-2xl border border-slate-200 p-3.5 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-800">
+                      <Activity className="w-3.5 h-3.5 text-[#65A30D]" />
+                      <span>Live Email OTP Delivery Monitor (Last {deliveryLogs.length})</span>
                     </div>
-                  ))}
+                    <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
+                      {deliveryLogs.filter((l) => l.status === 'DELIVERED').length} Delivered
+                    </span>
+                  </div>
+                  <div className="space-y-1.5 text-[11px]">
+                    {deliveryLogs.slice((logPage - 1) * 5, logPage * 5).map((log, i) => (
+                      <div
+                        key={i}
+                        className="flex items-center justify-between gap-2 p-2 rounded-xl bg-white border border-slate-150"
+                      >
+                        <div className="min-w-0">
+                          <span className={`font-black mr-2 ${log.status === 'DELIVERED' ? 'text-emerald-700' : 'text-rose-600'}`}>
+                            {log.status === 'DELIVERED' ? '✓ DELIVERED' : '× FAILED'}
+                          </span>
+                          <span className="font-mono text-slate-700">{log.sender} → {log.recipients}</span>
+                          {log.error && <p className="text-[10px] text-rose-600 truncate">{log.error}</p>}
+                        </div>
+                        <span className="text-[10px] font-mono text-slate-400 shrink-0">
+                          {log.latency_ms ? `${log.latency_ms}ms` : ''}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  {deliveryLogs.length > 5 && (
+                    <div className="flex items-center justify-between pt-1 text-[11px] text-slate-500">
+                      <span>Showing {(logPage - 1) * 5 + 1}–{Math.min(logPage * 5, deliveryLogs.length)} of {deliveryLogs.length}</span>
+                      <div className="flex gap-1">
+                        {Array.from({ length: Math.ceil(deliveryLogs.length / 5) }, (_, idx) => idx + 1).map((p) => (
+                          <button
+                            key={p}
+                            type="button"
+                            onClick={() => setLogPage(p)}
+                            className={`w-6 h-6 rounded-md font-bold text-[11px] ${
+                              logPage === p ? 'bg-[#0F172A] text-white' : 'bg-white border border-slate-200 text-slate-600'
+                            }`}
+                          >
+                            {p}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="bg-slate-50/70 rounded-2xl border border-slate-200 p-3.5 space-y-2.5">
+                  <h5 className="text-xs font-extrabold text-slate-900">Email Delivery Insights</h5>
+                  <div className="p-2.5 bg-white rounded-xl border border-slate-100 flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-slate-600">Delivered (Last 20)</span>
+                    <span className="text-xs font-black text-emerald-700">{deliveryLogs.filter((l) => l.status === 'DELIVERED').length}</span>
+                  </div>
+                  <div className="p-2.5 bg-white rounded-xl border border-slate-100 flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-slate-600">Avg Delivery Speed</span>
+                    <span className="text-xs font-black text-slate-800">
+                      {(() => {
+                        const ok = deliveryLogs.filter((l) => l.status === 'DELIVERED' && l.latency_ms);
+                        return ok.length ? `${Math.round(ok.reduce((s, l) => s + Number(l.latency_ms || 0), 0) / ok.length)} ms` : '—';
+                      })()}
+                    </span>
+                  </div>
+                  <div className="p-2.5 bg-white rounded-xl border border-slate-100">
+                    <span className="text-[11px] font-bold text-slate-600 block">Active Sender</span>
+                    <span className="text-[11px] font-mono font-bold text-[#65A30D] truncate block mt-0.5">
+                      {(smtpAccounts.find((a) => a.is_enabled) || smtpAccounts[0])?.sender_email || 'Not configured'}
+                    </span>
+                  </div>
                 </div>
               </div>
             )}
+            </div>
+            )}
 
             {/* NVIDIA AI Configuration & Fallback Keys */}
-            <div className="border-t border-slate-100 pt-4 mt-2 space-y-3">
+            {devSubTab === 'ai' && (
+            <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h4 className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
@@ -1284,9 +1385,11 @@ export default function SystemSettingsView({ mode = 'settings' }) {
                 </button>
               </div>
             </div>
+            )}
 
             {/* SMS Gateway (NizoraSMS & Test OTP) */}
-            <div className="border-t border-slate-100 pt-4 mt-2">
+            {devSubTab === 'sms' && (
+            <div className="space-y-3">
               <div className="flex items-center gap-2 mb-2">
                 <Smartphone className="w-4 h-4 text-[#65A30D]" />
                 <h4 className="text-xs font-black uppercase text-slate-800 tracking-wider">
@@ -1388,78 +1491,161 @@ export default function SystemSettingsView({ mode = 'settings' }) {
                 </button>
               </div>
             </div>
+            )}
 
-            {/* Global Notifications Master Toggle across App & Web */}
-            <div className="pt-4 mt-4 border-t border-slate-200 flex items-center justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900">
-                  <Bell className="w-4 h-4 text-[#65A30D]" />
-                  <span>Enable Notifications Across App &amp; Web</span>
+            {/* Global Notifications Master Toggle + Live Metrics */}
+            {devSubTab === 'notifications' && (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <div className="lg:col-span-2 bg-slate-50/70 rounded-2xl border border-slate-200 p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-extrabold text-slate-900">Recent Push Delivery Logs (7 Days)</h4>
+                  <button
+                    type="button"
+                    onClick={() => api.getNotificationMetrics().then((m) => setNotifMetrics(m)).catch(() => {})}
+                    className="text-[11px] font-bold text-[#65A30D] hover:underline flex items-center gap-1"
+                  >
+                    <RefreshCw className="w-3 h-3" /> Refresh
+                  </button>
                 </div>
-                <p className="text-[11px] text-slate-500 mt-0.5">
-                  Master switch for Customer, Agent, and Admin notifications (in-app bells, popups &amp; background alerts).
-                </p>
+                {notifMetrics?.recent_logs?.length > 0 ? (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-[11px] text-left">
+                      <thead className="text-slate-500 border-b border-slate-200">
+                        <tr>
+                          <th className="py-1.5 pr-2">Status</th>
+                          <th className="py-1.5 pr-2">Notification</th>
+                          <th className="py-1.5 pr-2">OK / Fail</th>
+                          <th className="py-1.5 text-right">Time</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {notifMetrics.recent_logs.slice(0, 8).map((l) => (
+                          <tr key={l.id}>
+                            <td className="py-1.5 pr-2 font-black text-emerald-700">{l.status}</td>
+                            <td className="py-1.5 pr-2 text-slate-800 truncate max-w-[200px]">{l.notification__title || `#${l.notification_id}`}</td>
+                            <td className="py-1.5 pr-2 font-mono text-slate-600">{l.success_count} / {l.failure_count}</td>
+                            <td className="py-1.5 text-right font-mono text-slate-500">{l.duration_ms} ms</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-500 py-4 text-center">No FCM delivery logs recorded in the last 7 days.</p>
+                )}
               </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={notificationsEnabled}
-                disabled={notifToggling}
-                onClick={handleToggleNotifications}
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none disabled:opacity-50 ${
-                  notificationsEnabled ? 'bg-[#65A30D]' : 'bg-slate-300'
-                }`}
-              >
-                <span
-                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ${
-                    notificationsEnabled ? 'translate-x-5' : 'translate-x-0'
-                  }`}
-                />
-              </button>
+
+              <div className="space-y-3">
+                <div className="bg-slate-50/70 rounded-2xl border border-slate-200 p-3.5 space-y-2">
+                  <h5 className="text-xs font-extrabold text-slate-900">Notification Insights</h5>
+                  <div className="p-2.5 bg-white rounded-xl border border-slate-100 flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-slate-600">Active Push Devices</span>
+                    <span className="text-xs font-black text-slate-900">{notifMetrics?.active_device_tokens ?? 0}</span>
+                  </div>
+                  <div className="p-2.5 bg-white rounded-xl border border-slate-100 flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-slate-600">7d Delivered</span>
+                    <span className="text-xs font-black text-[#65A30D]">{notifMetrics?.total_success ?? 0}</span>
+                  </div>
+                  <div className="p-2.5 bg-white rounded-xl border border-slate-100 flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-slate-600">7d Failed</span>
+                    <span className="text-xs font-black text-rose-600">{notifMetrics?.total_failure ?? 0}</span>
+                  </div>
+                </div>
+
+                <div className="bg-slate-50/70 rounded-2xl border border-slate-200 p-3.5 flex items-center justify-between gap-4">
+                  <div>
+                    <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900">
+                      <Bell className="w-4 h-4 text-[#65A30D]" />
+                      <span>Enable Notifications Across App &amp; Web</span>
+                    </div>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      Master switch for Customer, Agent, and Admin notifications (in-app bells, popups &amp; background alerts).
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={notificationsEnabled}
+                    disabled={notifToggling}
+                    onClick={handleToggleNotifications}
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none disabled:opacity-50 ${
+                      notificationsEnabled ? 'bg-[#65A30D]' : 'bg-slate-300'
+                    }`}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ${
+                        notificationsEnabled ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+              </div>
             </div>
+            )}
 
             {/* Global Billing & Invoices Master Toggle across App & Web */}
-            <div className="pt-4 mt-4 border-t border-slate-200 flex items-center justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900">
-                  <IndianRupee className="w-4 h-4 text-[#65A30D]" />
-                  <span>Enable Billing &amp; Invoices Across App &amp; Web</span>
+            {devSubTab === 'billing' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="bg-slate-50/70 rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900">
+                    <IndianRupee className="w-4 h-4 text-[#65A30D]" />
+                    <span>Enable Billing &amp; Invoices Across App &amp; Web</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Master switch for Customer &amp; Admin bill downloads, handover vouchers, and automated invoice emails.
+                  </p>
                 </div>
-                <p className="text-[11px] text-slate-500 mt-0.5">
-                  Master switch for Customer &amp; Admin bill downloads, handover vouchers, and automated invoice emails.
-                </p>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={billingEnabled}
-                disabled={billingToggling}
-                onClick={handleToggleBilling}
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none disabled:opacity-50 ${
-                  billingEnabled ? 'bg-[#65A30D]' : 'bg-slate-300'
-                }`}
-              >
-                <span
-                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ${
-                    billingEnabled ? 'translate-x-5' : 'translate-x-0'
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={billingEnabled}
+                  disabled={billingToggling}
+                  onClick={handleToggleBilling}
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none disabled:opacity-50 ${
+                    billingEnabled ? 'bg-[#65A30D]' : 'bg-slate-300'
                   }`}
-                />
-              </button>
+                >
+                  <span
+                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ${
+                      billingEnabled ? 'translate-x-5' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </div>
+              <div className="bg-slate-50/70 rounded-2xl border border-slate-200 p-4 space-y-2 text-xs">
+                <h5 className="font-extrabold text-slate-900">Active Invoice Profile (from System Settings)</h5>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Company:</span>
+                  <span className="font-bold text-slate-800">{bizForm.company_name || 'ZUNO BuyBack'}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">GSTIN:</span>
+                  <span className="font-mono font-bold text-slate-800">{bizForm.gst_number || 'Not Set (No GST)'}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Support Mail:</span>
+                  <span className="font-mono text-slate-700">{bizForm.support_email || 'support@zuno.net.in'}</span>
+                </div>
+              </div>
             </div>
+            )}
           </div>
         )}
 
         {devMsg.text && (
           <div
-            className={`p-2.5 rounded-xl text-xs font-bold border ${
+            className={`p-3 rounded-xl text-xs font-bold border flex items-center gap-2 ${
               devMsg.type === 'error'
                 ? 'bg-rose-50 border-rose-200 text-rose-800'
                 : 'bg-emerald-50 border-emerald-200 text-emerald-800'
             }`}
           >
-            {devMsg.text}
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>{devMsg.text}</span>
           </div>
         )}
+        </div>
       </div>
 
       {/* Audit Logs & Account Activity */}
