@@ -243,6 +243,11 @@ export const api = {
   testDevSms: (data) => request('/catalog/dev-sms/test/', { method: 'POST', body: JSON.stringify(data) }),
   toggleDevNotifications: (data) => request('/catalog/dev-notifications/toggle/', { method: 'POST', body: JSON.stringify(data) }),
   toggleDevBilling: (data) => request('/catalog/dev-billing/toggle/', { method: 'POST', body: JSON.stringify(data) }),
+  getDevAiStatus: (pin) => request('/catalog/dev-ai/status/', { method: 'POST', body: JSON.stringify({ pin }) }),
+  saveDevAi: (data) => request('/catalog/dev-ai/save/', { method: 'POST', body: JSON.stringify(data) }),
+  testDevAi: (data) => request('/catalog/dev-ai/test/', { method: 'POST', body: JSON.stringify(data) }),
+  aiCheckModelImage: (modelId) => request('/catalog/dev-ai/check-image/', { method: 'POST', body: JSON.stringify({ model_id: modelId }) }),
+  aiSuggestPrices: (data) => request('/catalog/dev-ai/suggest-price/', { method: 'POST', body: JSON.stringify(data) }),
 
   getVariants: (modelId, all = false, brandId = null, seriesId = null) => 
     request(`/catalog/variants/?${modelId ? `model=${modelId}&` : ''}${brandId ? `brand=${brandId}&` : ''}${seriesId ? `series=${seriesId}&` : ''}all=${all}`).then(res => (res && Array.isArray(res.results)) ? res.results : res),

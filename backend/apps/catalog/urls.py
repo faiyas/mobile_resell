@@ -10,7 +10,9 @@ from .views import (
     catalog_stats_view, catalog_versions_view,
     dev_smtp_unlock_view, dev_smtp_save_view, dev_smtp_test_view,
     dev_sms_save_view, dev_sms_test_view, dev_notifications_toggle_view,
-    dev_billing_toggle_view
+    dev_billing_toggle_view,
+    dev_ai_status_view, dev_ai_save_view, dev_ai_test_view,
+    dev_ai_check_image_view, dev_ai_suggest_price_view,
 )
 
 urlpatterns = [
@@ -57,4 +59,11 @@ urlpatterns = [
     path('dev-sms/test/', dev_sms_test_view, name='catalog-dev-sms-test'),
     path('dev-notifications/toggle/', dev_notifications_toggle_view, name='catalog-dev-notifications-toggle'),
     path('dev-billing/toggle/', dev_billing_toggle_view, name='catalog-dev-billing-toggle'),
+
+    # Developer Option AI Settings & Admin AI Helpers
+    path('dev-ai/status/', dev_ai_status_view, name='catalog-dev-ai-status'),
+    path('dev-ai/save/', dev_ai_save_view, name='catalog-dev-ai-save'),
+    path('dev-ai/test/', dev_ai_test_view, name='catalog-dev-ai-test'),
+    path('dev-ai/check-image/', dev_ai_check_image_view, name='catalog-dev-ai-check-image'),
+    path('dev-ai/suggest-price/', dev_ai_suggest_price_view, name='catalog-dev-ai-suggest-price'),
 ]

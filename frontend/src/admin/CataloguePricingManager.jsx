@@ -175,6 +175,63 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
   const [variantModalOpen, setVariantModalOpen] = useState(false);
   const [editingVariant, setEditingVariant] = useState(null);
   const [variantForm, setVariantForm] = useState({ model: '', ram: '', storage: '128GB', base_price: '', min_price: '500', is_active: true, change_reason: '' });
+  const [aiImageLoadingId, setAiImageLoadingId] = useState(null);
+  const [aiPriceLoading, setAiPriceLoading] = useState(false);
+  const [aiPriceNote, setAiPriceNote] = useState('');
+
+  const handleAiCheckApplyImage = async (modelObj) => {
+    if (!modelObj?.id) return;
+    setAiImageLoadingId(modelObj.id);
+    try {
+      const res = await api.aiCheckModelImage(modelObj.id);
+      if (res.applied && res.image_base64) {
+        setModels((prev) => prev.map((m) => (m.id === modelObj.id ? { ...m, image_base64: res.image_base64 } : m)));
+        if (editingModel?.id === modelObj.id) {
+          setModelForm((prev) => ({ ...prev, image_base64: res.image_base64 }));
+        }
+        showFeedback('success', res.message || 'AI verified & applied image.');
+      } else {
+        showFeedback('success', res.message || 'Model already has an image.');
+      }
+    } catch (err) {
+      showFeedback('error', err.message || 'AI image check failed.');
+    } finally {
+      setAiImageLoadingId(null);
+    }
+  };
+
+  const handleAiSuggestVariantPrice = async () => {
+    const modelObj = models.find((m) => String(m.id) === String(variantForm.model || editingVariant?.model || ''));
+    const brandObj = brands.find((b) => String(b.id) === String(modelObj?.brand || selectedBrandId || ''));
+    const brandName = modelObj?.brand_name || brandObj?.name || '';
+    const modelName = modelObj?.name || '';
+    if (!brandName || !modelName) {
+      showFeedback('error', 'Select a model before requesting AI price suggestion.');
+      return;
+    }
+    setAiPriceLoading(true);
+    setAiPriceNote('');
+    try {
+      const spec = [variantForm.ram, variantForm.storage].filter(Boolean).join(' / ') || '128GB';
+      const res = await api.aiSuggestPrices({
+        brand_name: brandName,
+        model_name: modelName,
+        category_name: brandObj?.category_name || 'Mobile',
+        storage_spec: spec,
+      });
+      setVariantForm((prev) => ({
+        ...prev,
+        base_price: String(res.mint_price || prev.base_price),
+        min_price: String(res.min_price || prev.min_price),
+      }));
+      setAiPriceNote(`${res.reason || 'AI resale estimate'} (${res.model_used || 'NVIDIA AI'})`);
+      showFeedback('success', `AI suggested Mint ₹${res.mint_price} / Min ₹${res.min_price}`);
+    } catch (err) {
+      showFeedback('error', err.message || 'AI price suggestion failed.');
+    } finally {
+      setAiPriceLoading(false);
+    }
+  };
 
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState(null);
@@ -2695,11 +2752,21 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                             </button>
                           </div>
 
-                          <div className="h-24 flex items-center justify-center p-2 my-2 bg-slate-50 rounded-xl">
+                          <div className="h-24 flex items-center justify-center p-2 my-2 bg-slate-50 rounded-xl relative">
                             {m.image_base64 ? (
                               <img src={formatImageSrc(m.image_base64)} alt={m.name} className="max-h-20 max-w-full object-contain" />
                             ) : (
-                              <Smartphone className="w-10 h-10 text-slate-400" />
+                              <div className="flex flex-col items-center gap-1.5">
+                                <Smartphone className="w-8 h-8 text-slate-400" />
+                                <button
+                                  type="button"
+                                  onClick={() => handleAiCheckApplyImage(m)}
+                                  disabled={aiImageLoadingId === m.id}
+                                  className="px-2 py-0.5 rounded-lg bg-[#65A30D] hover:bg-slate-900 text-white text-[10px] font-bold transition disabled:opacity-50"
+                                >
+                                  {aiImageLoadingId === m.id ? 'Checking AI...' : 'AI Check & Apply Image'}
+                                </button>
+                              </div>
                             )}
                           </div>
 
@@ -4020,7 +4087,22 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
           </div>
 
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Mint Condition Base Price (INR ₹) *</label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block font-bold text-slate-700">Mint Condition Base Price (INR ₹) *</label>
+              <button
+                type="button"
+                onClick={handleAiSuggestVariantPrice}
+                disabled={aiPriceLoading}
+                className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-[#65A30D] text-white text-[10px] font-bold transition disabled:opacity-50"
+              >
+                {aiPriceLoading ? 'Estimating...' : 'AI Suggest Mint & Min Price'}
+              </button>
+            </div>
+            {aiPriceNote && (
+              <p className="text-[10px] text-[#3F6212] bg-lime-50 border border-lime-200 rounded-lg px-2 py-1 mb-1.5 font-semibold">
+                {aiPriceNote}
+              </p>
+            )}
             <input
               type="number"
               step="100"

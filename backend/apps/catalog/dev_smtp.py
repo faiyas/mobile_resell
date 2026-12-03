@@ -417,9 +417,9 @@ def send_test_otp_email(target_email, otp_code: str = None, subject: str = None,
     if account_id:
         candidate_accounts = [a for a in all_accounts if a['id'] == account_id]
     else:
-        candidate_accounts = [a for a in all_accounts if a['is_enabled']]
-        if not candidate_accounts and all_accounts:
-            candidate_accounts = [all_accounts[0]]
+        # Strict single-active rule: use only the single active sender (never send simultaneously across all mails)
+        active = next((a for a in all_accounts if a['is_enabled']), all_accounts[0] if all_accounts else None)
+        candidate_accounts = [active] if active is not None else []
 
     if not candidate_accounts:
         candidate_accounts = [None]  # Fall back to env vars if configured
@@ -500,8 +500,15 @@ def save_dev_smtp_config(sender_email: str = '', app_password: str = '', smtp_ho
                 'last_error': str(prev.get('last_error') or ''),
                 'last_sent_at': str(prev.get('last_sent_at') or ''),
             })
+        # Enforce strict single-active invariant (exactly 1 active sender when list is non-empty)
+        active_idx = next((idx for idx, a in enumerate(new_list) if a['is_enabled']), None)
+        if new_list:
+            if active_idx is None:
+                active_idx = 0
+            for idx, a in enumerate(new_list):
+                a['is_enabled'] = (idx == active_idx)
         data['smtp_accounts'] = new_list
-        primary = next((a for a in new_list if a['is_enabled']), new_list[0] if new_list else None)
+        primary = new_list[active_idx] if new_list else None
         data['sender_email'] = primary['sender_email'] if primary else ''
         data['app_password_enc'] = primary['app_password_enc'] if primary else ''
         data['smtp_host'] = primary['smtp_host'] if primary else 'smtp.gmail.com'

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { 
   Settings, ShieldCheck, CheckCircle2, Clock, IndianRupee, 
   MapPin, Bell, Globe, Save, RefreshCw, Key, Shield, UserCheck, AlertCircle,
-  Lock, Mail, Eye, EyeOff, Send, Smartphone, Plus, Trash2, Check, Activity
+  Lock, Mail, Eye, EyeOff, Send, Smartphone, Plus, Trash2, Check, Activity, Sparkles
 } from 'lucide-react';
 import { api } from '../services/api';
 
@@ -18,6 +18,11 @@ export default function SystemSettingsView({ mode = 'settings' }) {
   const [devUnlocked, setDevUnlocked] = useState(false);
   const [devLoading, setDevLoading] = useState(false);
   const [devSaving, setDevSaving] = useState(false);
+  const [aiSaving, setAiSaving] = useState(false);
+  const [aiTesting, setAiTesting] = useState(false);
+  const [aiAccounts, setAiAccounts] = useState([]);
+  const [aiConfig, setAiConfig] = useState({ ai_enabled: true, ai_image_enabled: true, ai_price_enabled: true });
+  const [visibleAiKeys, setVisibleAiKeys] = useState({});
 
   // Audit Logs & Account Activity
   const [auditLogs, setAuditLogs] = useState([]);
@@ -159,6 +164,19 @@ export default function SystemSettingsView({ mode = 'settings' }) {
       }));
       setNotificationsEnabled(res.notifications_enabled !== false);
       setBillingEnabled(res.billing_enabled !== false);
+      try {
+        const aiRes = await api.getDevAiStatus(devPin);
+        setAiConfig({
+          ai_enabled: aiRes.ai_enabled !== false,
+          ai_image_enabled: aiRes.ai_image_enabled !== false,
+          ai_price_enabled: aiRes.ai_price_enabled !== false,
+        });
+        setAiAccounts(
+          Array.isArray(aiRes.ai_accounts) && aiRes.ai_accounts.length > 0
+            ? aiRes.ai_accounts.map((a) => ({ ...a, api_key: '' }))
+            : [{ id: 'ai_primary', label: 'NVIDIA Primary', base_url: 'https://integrate.api.nvidia.com/v1', api_key: '', masked_api_key: '', is_enabled: true, is_configured: false, vision_model: 'nvidia/nemotron-3.5-super-vl-120b-a12b', text_model: 'nvidia/nemotron-3.5-lightning-30b-a3b', available_models: [], last_status: 'UNTESTED', last_error: '' }]
+        );
+      } catch (_) {}
       setDevUnlocked(true);
     } catch (err) {
       setDevMsg({ type: 'error', text: err.message || 'Invalid Developer PIN' });
@@ -176,7 +194,7 @@ export default function SystemSettingsView({ mode = 'settings' }) {
         app_password: '',
         smtp_host: 'smtp.gmail.com',
         smtp_port: 587,
-        is_enabled: true,
+        is_enabled: prev.length === 0,
         is_configured: false,
         masked_password: '',
         last_status: 'UNTESTED',
@@ -187,11 +205,128 @@ export default function SystemSettingsView({ mode = 'settings' }) {
   };
 
   const handleDeleteSmtpAccount = (id) => {
-    setSmtpAccounts((prev) => prev.filter((a) => a.id !== id));
+    setSmtpAccounts((prev) => {
+      if (prev.length <= 1) {
+        setDevMsg({ type: 'error', text: 'At least one SMTP sender must remain active.' });
+        return prev;
+      }
+      const next = prev.filter((a) => a.id !== id);
+      if (next.length > 0 && !next.some((a) => a.is_enabled)) {
+        next[0] = { ...next[0], is_enabled: true };
+      }
+      return next;
+    });
   };
 
   const handleUpdateSmtpField = (id, field, value) => {
+    if (field === 'is_enabled') {
+      setSmtpAccounts((prev) => {
+        if (value) {
+          return prev.map((a) => ({ ...a, is_enabled: a.id === id }));
+        }
+        if (prev.length <= 1) {
+          setDevMsg({ type: 'error', text: 'At least one SMTP sender must remain active.' });
+          return prev;
+        }
+        const curIdx = prev.findIndex((a) => a.id === id);
+        const nextIdx = (curIdx + 1) % prev.length;
+        return prev.map((a, idx) => ({ ...a, is_enabled: idx === nextIdx }));
+      });
+      return;
+    }
     setSmtpAccounts((prev) => prev.map((a) => (a.id === id ? { ...a, [field]: value } : a)));
+  };
+
+  const handleAddAiAccount = () => {
+    setAiAccounts((prev) => [
+      ...prev,
+      {
+        id: `ai_${Date.now()}`,
+        label: `NVIDIA Fallback #${prev.length + 1}`,
+        base_url: 'https://integrate.api.nvidia.com/v1',
+        api_key: '',
+        masked_api_key: '',
+        is_enabled: prev.length === 0,
+        is_configured: false,
+        vision_model: 'nvidia/nemotron-3.5-super-vl-120b-a12b',
+        text_model: 'nvidia/nemotron-3.5-lightning-30b-a3b',
+        available_models: [],
+        last_status: 'UNTESTED',
+        last_error: '',
+      },
+    ]);
+  };
+
+  const handleDeleteAiAccount = (id) => {
+    setAiAccounts((prev) => {
+      if (prev.length <= 1) {
+        setDevMsg({ type: 'error', text: 'At least one AI key slot must remain.' });
+        return prev;
+      }
+      const next = prev.filter((a) => a.id !== id);
+      if (next.length > 0 && !next.some((a) => a.is_enabled)) {
+        next[0] = { ...next[0], is_enabled: true };
+      }
+      return next;
+    });
+  };
+
+  const handleUpdateAiField = (id, field, value) => {
+    if (field === 'is_enabled') {
+      setAiAccounts((prev) => {
+        if (value) return prev.map((a) => ({ ...a, is_enabled: a.id === id }));
+        if (prev.length <= 1) return prev;
+        const curIdx = prev.findIndex((a) => a.id === id);
+        const nextIdx = (curIdx + 1) % prev.length;
+        return prev.map((a, idx) => ({ ...a, is_enabled: idx === nextIdx }));
+      });
+      return;
+    }
+    setAiAccounts((prev) => prev.map((a) => (a.id === id ? { ...a, [field]: value } : a)));
+  };
+
+  const handleSaveDevAi = async () => {
+    setAiSaving(true);
+    setDevMsg({ type: '', text: '' });
+    try {
+      const res = await api.saveDevAi({
+        pin: devPin,
+        ...aiConfig,
+        ai_accounts: aiAccounts.map((a) => ({
+          id: a.id,
+          label: a.label,
+          base_url: a.base_url,
+          api_key: a.api_key || '',
+          is_enabled: !!a.is_enabled,
+          vision_model: a.vision_model || '',
+          text_model: a.text_model || '',
+        })),
+      });
+      if (Array.isArray(res.ai_accounts)) {
+        setAiAccounts(res.ai_accounts.map((a) => ({ ...a, api_key: '' })));
+      }
+      setDevMsg({ type: 'success', text: res.message || 'AI configuration saved & models auto-detected.' });
+    } catch (err) {
+      setDevMsg({ type: 'error', text: err.message || 'Failed to save AI configuration.' });
+    } finally {
+      setAiSaving(false);
+    }
+  };
+
+  const handleTestDevAi = async (accountId = null) => {
+    setAiTesting(true);
+    setDevMsg({ type: '', text: '' });
+    try {
+      const res = await api.testDevAi({ pin: devPin, account_id: accountId });
+      if (res.ai && Array.isArray(res.ai.ai_accounts)) {
+        setAiAccounts(res.ai.ai_accounts.map((a) => ({ ...a, api_key: '' })));
+      }
+      setDevMsg({ type: 'success', text: res.message || 'NVIDIA AI connected!' });
+    } catch (err) {
+      setDevMsg({ type: 'error', text: err.message || 'NVIDIA AI test failed.' });
+    } finally {
+      setAiTesting(false);
+    }
   };
 
   const handleSaveDevSmtp = async () => {
@@ -777,8 +912,8 @@ export default function SystemSettingsView({ mode = 'settings' }) {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h4 className="text-xs font-extrabold text-slate-900">SMTP Sender Accounts (Tick active senders)</h4>
-                <p className="text-[11px] text-slate-500">Tick which email(s) should send OTPs &amp; reports. Multiple ticked emails act as automatic failover.</p>
+                <h4 className="text-xs font-extrabold text-slate-900">SMTP Sender Accounts (One active at a time)</h4>
+                <p className="text-[11px] text-slate-500">Only one email sender is active at a time. Deactivating one automatically activates the next sender.</p>
               </div>
               <button
                 type="button"
@@ -970,6 +1105,185 @@ export default function SystemSettingsView({ mode = 'settings' }) {
                 </div>
               </div>
             )}
+
+            {/* NVIDIA AI Configuration & Fallback Keys */}
+            <div className="border-t border-slate-100 pt-4 mt-2 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-[#65A30D]" />
+                    <span>AI Engine (NVIDIA NIM · Auto-Select + Fallback)</span>
+                  </h4>
+                  <p className="text-[11px] text-slate-500">
+                    One key is active at a time; fallback keys auto-engage only if the active key fails. Models auto-select on save.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleAddAiAccount}
+                  className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-[#65A30D] text-white text-xs font-bold flex items-center gap-1.5 transition shrink-0"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Add Fallback Key
+                </button>
+              </div>
+
+              <div className="flex flex-wrap gap-3 text-xs">
+                <label className="flex items-center gap-1.5 font-bold text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={aiConfig.ai_enabled}
+                    onChange={(e) => setAiConfig((p) => ({ ...p, ai_enabled: e.target.checked }))}
+                  />
+                  Enable AI Features
+                </label>
+                <label className="flex items-center gap-1.5 font-bold text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={aiConfig.ai_image_enabled}
+                    onChange={(e) => setAiConfig((p) => ({ ...p, ai_image_enabled: e.target.checked }))}
+                  />
+                  Auto Check &amp; Apply Missing Images
+                </label>
+                <label className="flex items-center gap-1.5 font-bold text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={aiConfig.ai_price_enabled}
+                    onChange={(e) => setAiConfig((p) => ({ ...p, ai_price_enabled: e.target.checked }))}
+                  />
+                  Second-Hand Mint &amp; Min Price AI
+                </label>
+              </div>
+
+              <div className="space-y-2.5">
+                {aiAccounts.map((acc) => (
+                  <div
+                    key={acc.id}
+                    className={`p-3 rounded-2xl border transition space-y-2.5 ${
+                      acc.is_enabled ? 'border-[#65A30D]/50 bg-lime-50/30' : 'border-slate-200 bg-slate-50/50 opacity-85'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleUpdateAiField(acc.id, 'is_enabled', !acc.is_enabled)}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-black flex items-center gap-1 border transition ${
+                            acc.is_enabled ? 'bg-[#65A30D] text-white border-[#65A30D]' : 'bg-white text-slate-500 border-slate-300'
+                          }`}
+                        >
+                          <Check className="w-3 h-3" />
+                          <span>{acc.is_enabled ? 'Active' : 'Fallback'}</span>
+                        </button>
+                        <input
+                          type="text"
+                          value={acc.label}
+                          onChange={(e) => handleUpdateAiField(acc.id, 'label', e.target.value)}
+                          className="px-2 py-1 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-800 w-40"
+                        />
+                        {acc.last_status === 'OK' && (
+                          <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">OK</span>
+                        )}
+                        {acc.last_status === 'FAILED' && (
+                          <span className="text-[10px] font-bold bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full" title={acc.last_error}>Failed</span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleTestDevAi(acc.id)}
+                          disabled={aiTesting || !acc.is_configured}
+                          className="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:border-[#65A30D] text-[11px] font-bold text-slate-700 disabled:opacity-50"
+                        >
+                          Test Key
+                        </button>
+                        {aiAccounts.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteAiAccount(acc.id)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                          NVIDIA API Key {acc.masked_api_key ? `(blank keeps ${acc.masked_api_key})` : '*'}
+                        </label>
+                        <div className="relative">
+                          <input
+                            type={visibleAiKeys[acc.id] ? 'text' : 'password'}
+                            value={acc.api_key || ''}
+                            onChange={(e) => handleUpdateAiField(acc.id, 'api_key', e.target.value)}
+                            placeholder="nvapi-..."
+                            className="w-full p-2 pr-9 bg-white border border-slate-300 rounded-xl text-xs font-mono focus:border-[#65A30D] outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setVisibleAiKeys((p) => ({ ...p, [acc.id]: !p[acc.id] }))}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                          >
+                            {visibleAiKeys[acc.id] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          </button>
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-700 mb-1">API Base URL</label>
+                        <input
+                          type="text"
+                          value={acc.base_url}
+                          onChange={(e) => handleUpdateAiField(acc.id, 'base_url', e.target.value)}
+                          className="w-full p-2 bg-white border border-slate-300 rounded-xl text-xs font-mono focus:border-[#65A30D] outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-700 mb-1">Auto-Selected Vision Model</label>
+                        <input
+                          type="text"
+                          value={acc.vision_model}
+                          onChange={(e) => handleUpdateAiField(acc.id, 'vision_model', e.target.value)}
+                          className="w-full p-2 bg-white border border-slate-200 rounded-xl text-[11px] font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-700 mb-1">Auto-Selected Pricing/Text Model</label>
+                        <input
+                          type="text"
+                          value={acc.text_model}
+                          onChange={(e) => handleUpdateAiField(acc.id, 'text_model', e.target.value)}
+                          className="w-full p-2 bg-white border border-slate-200 rounded-xl text-[11px] font-mono"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={handleSaveDevAi}
+                  disabled={aiSaving}
+                  className="bg-[#65A30D] hover:bg-[#111315] disabled:opacity-50 text-white text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 transition"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  {aiSaving ? 'Saving & Auto-Detecting...' : 'Save AI & Auto-Select Models'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleTestDevAi(null)}
+                  disabled={aiTesting}
+                  className="border border-slate-300 hover:bg-slate-50 disabled:opacity-50 text-slate-800 text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 transition"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  {aiTesting ? 'Testing AI...' : 'Test Active AI'}
+                </button>
+              </div>
+            </div>
 
             {/* SMS Gateway (NizoraSMS & Test OTP) */}
             <div className="border-t border-slate-100 pt-4 mt-2">

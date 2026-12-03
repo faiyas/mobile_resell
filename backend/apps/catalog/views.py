@@ -918,3 +918,92 @@ def dev_billing_toggle_view(request):
     })
 
 
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def dev_ai_status_view(request):
+    if not is_admin_user(request.user):
+        return Response({'detail': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+    from .dev_smtp import verify_dev_pin
+    from .dev_ai import get_dev_ai_public_status
+    data = request.data if isinstance(request.data, dict) else {}
+    if not verify_dev_pin(data.get('pin', '')):
+        return Response({'detail': 'Invalid Developer PIN.'}, status=status.HTTP_403_FORBIDDEN)
+    return Response(get_dev_ai_public_status())
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def dev_ai_save_view(request):
+    if not is_admin_user(request.user):
+        return Response({'detail': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+    from .dev_smtp import verify_dev_pin
+    from .dev_ai import save_dev_ai_config
+    data = request.data if isinstance(request.data, dict) else {}
+    if not verify_dev_pin(data.get('pin', '')):
+        return Response({'detail': 'Invalid Developer PIN.'}, status=status.HTTP_403_FORBIDDEN)
+    res = save_dev_ai_config(
+        ai_accounts=data.get('ai_accounts') if isinstance(data.get('ai_accounts'), list) else None,
+        ai_enabled=data.get('ai_enabled', True),
+        ai_image_enabled=data.get('ai_image_enabled', True),
+        ai_price_enabled=data.get('ai_price_enabled', True),
+    )
+    res['message'] = 'AI keys & model preferences saved securely.'
+    return Response(res)
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def dev_ai_test_view(request):
+    if not is_admin_user(request.user):
+        return Response({'detail': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+    from .dev_smtp import verify_dev_pin
+    from .dev_ai import test_dev_ai_connection, get_dev_ai_public_status
+    data = request.data if isinstance(request.data, dict) else {}
+    if not verify_dev_pin(data.get('pin', '')):
+        return Response({'detail': 'Invalid Developer PIN.'}, status=status.HTTP_403_FORBIDDEN)
+    try:
+        res = test_dev_ai_connection(account_id=data.get('account_id'))
+        res['ai'] = get_dev_ai_public_status()
+        return Response(res)
+    except Exception as exc:
+        return Response({'detail': str(exc), 'ai': get_dev_ai_public_status()}, status=status.HTTP_400_BAD_REQUEST)
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def dev_ai_check_image_view(request):
+    if not is_admin_user(request.user):
+        return Response({'detail': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+    from .dev_ai import ai_check_and_apply_model_image
+    data = request.data if isinstance(request.data, dict) else {}
+    model_id = data.get('model_id')
+    if not model_id:
+        return Response({'detail': 'model_id is required'}, status=status.HTTP_400_BAD_REQUEST)
+    try:
+        return Response(ai_check_and_apply_model_image(int(model_id)))
+    except Exception as exc:
+        return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def dev_ai_suggest_price_view(request):
+    if not is_admin_user(request.user):
+        return Response({'detail': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+    from .dev_ai import ai_suggest_variant_prices
+    data = request.data if isinstance(request.data, dict) else {}
+    brand_name = str(data.get('brand_name') or '').strip()
+    model_name = str(data.get('model_name') or '').strip()
+    if not brand_name or not model_name:
+        return Response({'detail': 'brand_name and model_name are required'}, status=status.HTTP_400_BAD_REQUEST)
+    try:
+        return Response(ai_suggest_variant_prices(
+            brand_name=brand_name,
+            model_name=model_name,
+            category_name=str(data.get('category_name') or 'Mobile').strip(),
+            storage_spec=str(data.get('storage_spec') or '128GB').strip(),
+        ))
+    except Exception as exc:
+        return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+
