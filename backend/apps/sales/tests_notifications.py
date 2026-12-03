@@ -16,13 +16,13 @@ User = get_user_model()
 class NotificationSystemTests(APITestCase):
     def setUp(self):
         self.customer_a = User.objects.create_user(
-            username='cust_a', phone='9876543210', email='a@example.com', password='pass1234', role='CUSTOMER'
+            phone='9876543210', email='a@example.com', password='pass1234', role='CUSTOMER'
         )
         self.customer_b = User.objects.create_user(
-            username='cust_b', phone='9876500000', email='b@example.com', password='pass1234', role='CUSTOMER'
+            phone='9876500000', email='b@example.com', password='pass1234', role='CUSTOMER'
         )
         self.admin = User.objects.create_user(
-            username='admin_u', phone='9000000001', email='admin@example.com', password='pass1234', role='ADMIN', is_staff=True
+            phone='9000000001', email='admin@example.com', password='pass1234', role='ADMIN', is_staff=True
         )
 
     def test_v2_fcm_payload_contains_canonical_and_legacy_keys_without_pii(self):

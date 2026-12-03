@@ -8,7 +8,7 @@ User = get_user_model()
 class SecurityHardeningTests(APITestCase):
     def setUp(self):
         self.customer = User.objects.create_user(
-            username='sec_cust', phone='9876543211', email='sec@example.com', password='pass1234', role='CUSTOMER'
+            phone='9876543211', email='sec@example.com', password='pass1234', role='CUSTOMER'
         )
 
     def test_api_responses_include_no_store_cache_headers_and_nosniff(self):
