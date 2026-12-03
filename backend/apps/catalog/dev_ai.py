@@ -446,15 +446,36 @@ def ai_suggest_variant_prices(brand_name: str, model_name: str, category_name: s
         f"Return STRICT JSON only: {{\"mint_price\": 15000, \"min_price\": 6000, \"reason\": \"brief note\"}}"
     )
     ai_res = _call_ai_completion(
-        messages=[{'role': 'user', 'content': prompt}],
+        messages=[
+            {'role': 'system', 'content': 'Return ONLY a valid JSON object with keys mint_price, min_price, reason. Do not include markdown or extra text.'},
+            {'role': 'user', 'content': prompt},
+        ],
         use_vision=False,
-        max_tokens=600,
+        max_tokens=1500,
     )
     raw = str(ai_res.get('content') or '').strip()
-    match = re.search(r'\{[\s\S]*\}', raw)
-    if not match:
-        raise ValueError('AI did not return valid JSON pricing.')
-    parsed = json.loads(match.group(0))
+    # Try strict JSON object extraction (take last {...} block in case reasoning precedes JSON)
+    matches = re.findall(r'\{[^{}]*\}', raw)
+    parsed = None
+    for cand in reversed(matches):
+        try:
+            obj = json.loads(cand)
+            if isinstance(obj, dict) and ('mint_price' in obj or 'min_price' in obj):
+                parsed = obj
+                break
+        except Exception:
+            continue
+    if not parsed:
+        m_mint = re.search(r'mint_price["\']?\s*[:=]\s*([0-9][0-9,]*)', raw, re.IGNORECASE)
+        m_min = re.search(r'min_price["\']?\s*[:=]\s*([0-9][0-9,]*)', raw, re.IGNORECASE)
+        if m_mint:
+            parsed = {
+                'mint_price': int(m_mint.group(1).replace(',', '')),
+                'min_price': int(m_min.group(1).replace(',', '')) if m_min else 0,
+                'reason': 'Indian second-hand resale benchmark',
+            }
+    if not parsed:
+        raise ValueError(f"AI did not return valid JSON pricing (raw: {raw[:120]})")
     mint_price = max(500, int(round(float(parsed.get('mint_price') or 0))))
     min_price = max(200, int(round(float(parsed.get('min_price') or (mint_price * 0.4)))))
     if min_price > mint_price:
