@@ -18,6 +18,8 @@ class SecurityHardeningTests(APITestCase):
         self.assertEqual(res.headers.get('Pragma'), 'no-cache')
         self.assertEqual(res.headers.get('X-Content-Type-Options'), 'nosniff')
         self.assertEqual(res.headers.get('X-Frame-Options'), 'DENY')
+        # HSTS is owned by nginx so Django must not emit a duplicate Strict-Transport-Security header
+        self.assertNotIn('Strict-Transport-Security', res.headers)
 
     def test_unauthenticated_cannot_access_protected_admin_metrics_or_sales(self):
         self.assertIn(self.client.get('/api/v1/sales/notifications/metrics/').status_code, [401, 403])
