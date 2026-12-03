@@ -168,7 +168,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
     final nameCtrl = TextEditingController();
     final phoneCtrl = TextEditingController();
     final emailCtrl = TextEditingController();
-    final passCtrl = TextEditingController(text: 'agent123');
+    final passCtrl = TextEditingController();
 
     showDialog(
       context: context,
@@ -232,9 +232,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                 const SizedBox(height: 10),
                 TextField(
                   controller: passCtrl,
+                  obscureText: true,
                   decoration: const InputDecoration(
                     labelText: 'Initial Password *',
-                    hintText: 'e.g. agent123',
+                    hintText: 'Enter strong initial password',
                     prefixIcon: Icon(Icons.lock_outline_rounded, color: AppTheme.primaryGreen),
                   ),
                 ),

@@ -1,3 +1,19 @@
+@import "tailwindcss";
+
+@theme {
+  --color-xgreen-50: #F7FEE7;
+  --color-xgreen-100: #F2FCE2;
+  --color-xgreen-500: #84CC16;
+  --color-xgreen-600: #65A30D;
+  --color-xgreen-700: #4D7C0F;
+  --color-xgreen-800: #181B1F;
+  --color-xgreen-900: #111315;
+  --color-xcanvas: #F8FAFC;
+  --color-xtext: #111315;
+  --color-xmuted: #64748B;
+  --color-xborder: #E2E8F0;
+}
+
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }

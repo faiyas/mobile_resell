@@ -7,6 +7,7 @@ import { api } from '../services/api';
 
 export default function NotificationManagerView() {
   const [notifications, setNotifications] = useState([]);
+  const [metrics, setMetrics] = useState(null);
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
@@ -47,6 +48,7 @@ export default function NotificationManagerView() {
 
   useEffect(() => {
     loadNotifications();
+    api.getNotificationMetrics().then((m) => setMetrics(m)).catch(() => {});
   }, [loadNotifications]);
 
   const handleDelete = async (id) => {
@@ -86,6 +88,7 @@ export default function NotificationManagerView() {
     try {
       await api.broadcastNotification(form);
       setStatusMsg({ type: 'success', text: 'Broadcast notification dispatched successfully!' });
+      api.getNotificationMetrics().then((m) => setMetrics(m)).catch(() => {});
       setForm({
         title: '',
         message: '',
@@ -112,6 +115,23 @@ export default function NotificationManagerView() {
           Broadcast instant milestone alerts, promotional updates, and operational notices to mobile apps and website customers.
         </p>
       </div>
+
+      {metrics && (
+        <div className="grid grid-cols-3 gap-3">
+          <div className="bg-white rounded-2xl p-3 border border-slate-200">
+            <div className="text-[11px] font-bold text-slate-500">Active Push Devices</div>
+            <div className="text-lg font-black text-slate-900">{metrics.active_device_tokens ?? 0}</div>
+          </div>
+          <div className="bg-white rounded-2xl p-3 border border-slate-200">
+            <div className="text-[11px] font-bold text-slate-500">7d Push Delivered</div>
+            <div className="text-lg font-black text-[#65A30D]">{metrics.total_success ?? 0}</div>
+          </div>
+          <div className="bg-white rounded-2xl p-3 border border-slate-200">
+            <div className="text-[11px] font-bold text-slate-500">7d Push Failed</div>
+            <div className="text-lg font-black text-rose-600">{metrics.total_failure ?? 0}</div>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left 1-Col: Broadcast Form */}

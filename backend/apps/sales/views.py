@@ -2,9 +2,10 @@ import datetime
 from decimal import Decimal
 from django.utils import timezone
 from rest_framework import status
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from .models import PhoneSale, PhoneSaleConditionAnswer, UserNotification
@@ -837,15 +838,37 @@ def pincode_lookup_view(request):
     return Response(res, status=status.HTTP_200_OK if res.get('valid') else status.HTTP_400_BAD_REQUEST)
 
 # ================= NOTIFICATIONS ENGINE =================
-def create_system_notification(title, message, category='ORDERS', recipient=None, target_audience='ORDER', related_order=None, redirect_route='', action_type=''):
+def create_system_notification(
+    title,
+    message,
+    category='ORDERS',
+    recipient=None,
+    target_audience='ORDER',
+    related_order=None,
+    redirect_route='',
+    action_type='',
+    priority='NORMAL',
+    expires_at=None,
+    idempotency_key=None,
+):
+    import logging
+    from django.db import transaction
+    notif_logger = logging.getLogger('apps.notifications')
     try:
         from apps.catalog.dev_smtp import is_notifications_enabled
         if not is_notifications_enabled():
             return None
 
-        # Prevent duplicate/redundant notifications for the same order milestone or recent repeat
         from django.utils import timezone
         from datetime import timedelta
+
+        clean_key = str(idempotency_key).strip()[:128] if idempotency_key else None
+        if clean_key:
+            existing_keyed = UserNotification.objects.filter(idempotency_key=clean_key).first()
+            if existing_keyed:
+                return existing_keyed
+
+        # Prevent duplicate/redundant notifications for the same order milestone or recent repeat
         dedup_qs = UserNotification.objects.filter(
             title=title,
             category=category,
@@ -864,21 +887,25 @@ def create_system_notification(title, message, category='ORDERS', recipient=None
             if existing:
                 return existing
 
-        notif = UserNotification.objects.create(
-            title=title,
-            message=message,
-            category=category,
-            recipient=recipient,
-            target_audience=target_audience,
-            related_order=related_order,
-            redirect_route=redirect_route,
-            action_type=action_type,
-        )
-        from .firebase_push import send_push_for_notification
-        send_push_for_notification(notif)
+        with transaction.atomic():
+            notif = UserNotification.objects.create(
+                title=title,
+                message=message,
+                category=category,
+                recipient=recipient,
+                target_audience=target_audience,
+                related_order=related_order,
+                redirect_route=redirect_route,
+                action_type=action_type,
+                priority=priority if priority in ('NORMAL', 'HIGH') else 'NORMAL',
+                expires_at=expires_at,
+                idempotency_key=clean_key,
+            )
+            from .firebase_push import enqueue_push_for_notification
+            transaction.on_commit(lambda n=notif, k=clean_key: enqueue_push_for_notification(n, idempotency_key=k or ''))
         return notif
     except Exception as e:
-        print(f"Failed to create notification: {e}")
+        notif_logger.error("Failed to create notification: %s", e)
         return None
 
 def _is_admin_user_obj(user):
@@ -892,44 +919,51 @@ def _is_admin_user_obj(user):
     )
 
 
-def _get_visible_notifications(user, phone='', category='', target_audience='', search='', date_from='', date_to=''):
+def _get_visible_notifications_queryset(user, phone='', category='', target_audience='', search='', date_from='', date_to='', since=None):
     from django.db.models import Q
     from apps.catalog.dev_smtp import is_notifications_enabled
     if not is_notifications_enabled():
-        return []
+        return UserNotification.objects.none()
 
-    role = getattr(user, 'role', '') if user else ''
+    role = str(getattr(user, 'role', '') or '').upper() if user else ''
     is_admin = _is_admin_user_obj(user)
-    q_filter = Q(target_audience='ALL')
+    now = timezone.now()
 
     if user and getattr(user, 'is_authenticated', False):
-        q_filter |= Q(recipient=user)
-        user_phone = getattr(user, 'phone', '') or ''
+        q_filter = Q(target_audience='ALL') | Q(recipient=user)
+        user_phone = ''.join(filter(str.isdigit, str(getattr(user, 'phone', '') or '')))[-10:]
         if user_phone:
-            q_filter |= Q(related_order__customer_phone=user_phone)
+            q_filter |= Q(related_order__customer_phone__endswith=user_phone)
         if is_admin:
             q_filter |= Q(target_audience__in=['CUSTOMERS', 'AGENTS', 'ADMINS'])
         elif role == 'COLLECTION_AGENT':
-            # Field agents only see their personal assigned alerts and true agent-wide broadcasts
             q_filter |= Q(target_audience='AGENTS', recipient__isnull=True)
         else:
-            q_filter |= Q(target_audience='CUSTOMERS')
+            q_filter |= Q(target_audience='CUSTOMERS', recipient__isnull=True, related_order__isnull=True)
     else:
-        # Guest customers browsing mobile app or web only see public customer-facing alerts
-        q_filter |= Q(target_audience='CUSTOMERS')
+        # Guest customers browsing mobile app or web only see public customer-facing alerts (zero order/personal leakage)
+        q_filter = Q(target_audience__in=['ALL', 'CUSTOMERS'], recipient__isnull=True, related_order__isnull=True)
 
     if phone and is_admin:
-        q_filter |= Q(related_order__customer_phone=phone)
+        norm_phone = ''.join(filter(str.isdigit, str(phone)))[-10:]
+        if norm_phone:
+            q_filter |= Q(related_order__customer_phone__endswith=norm_phone)
 
-    qs = UserNotification.objects.filter(q_filter, is_dismissed=False)
+    qs = UserNotification.objects.select_related('related_order').filter(
+        q_filter,
+        is_dismissed=False,
+    ).filter(
+        Q(expires_at__isnull=True) | Q(expires_at__gt=now)
+    )
 
-    # New users should not see old broadcasts created before they signed up
-    if user and getattr(user, 'is_authenticated', False) and not is_admin:
-        joined_at = getattr(user, 'date_joined', None)
-        if joined_at is not None:
-            qs = qs.filter(
-                Q(recipient__isnull=False) | Q(related_order__isnull=False) | Q(created_at__gte=joined_at)
-            )
+    if user and getattr(user, 'is_authenticated', False):
+        qs = qs.exclude(user_states__user=user, user_states__is_dismissed=True)
+        if not is_admin:
+            joined_at = getattr(user, 'date_joined', None)
+            if joined_at is not None:
+                qs = qs.filter(
+                    Q(recipient__isnull=False) | Q(related_order__isnull=False) | Q(created_at__gte=joined_at)
+                )
 
     if category and category.upper() != 'ALL':
         qs = qs.filter(category=category.upper())
@@ -941,20 +975,48 @@ def _get_visible_notifications(user, phone='', category='', target_audience='', 
         qs = qs.filter(created_at__date__gte=date_from)
     if date_to:
         qs = qs.filter(created_at__date__lte=date_to)
+    if since is not None:
+        qs = qs.filter(updated_at__gte=since)
 
-    qs = qs.order_by('-created_at')
+    return qs.order_by('-created_at').distinct()
+
+
+def _get_visible_notifications(user, phone='', category='', target_audience='', search='', date_from='', date_to='', since=None, limit=100, offset=0):
+    qs = _get_visible_notifications_queryset(
+        user,
+        phone=phone,
+        category=category,
+        target_audience=target_audience,
+        search=search,
+        date_from=date_from,
+        date_to=date_to,
+        since=since,
+    )
+    items = list(qs[offset:offset + limit])
     if user and getattr(user, 'is_authenticated', False):
         uid = user.id
-        return [n for n in qs[:100] if uid not in (n.dismissed_by_user_ids or [])]
-    return list(qs[:100])
+        items = [n for n in items if uid not in (n.dismissed_by_user_ids or [])]
+    return items
 
 
 def _is_personal_notification(notif):
     return bool(notif.recipient_id or notif.related_order_id)
 
 
-def _is_notif_read_for_user(notif, user):
+def _get_user_states_map(user, notif_ids):
+    if not user or not getattr(user, 'is_authenticated', False) or not notif_ids:
+        return {}
+    from .models import UserNotificationState
+    return {
+        st.notification_id: st
+        for st in UserNotificationState.objects.filter(user=user, notification_id__in=notif_ids)
+    }
+
+
+def _is_notif_read_for_user(notif, user, states_map=None):
     if notif.is_read:
+        return True
+    if states_map and notif.id in states_map and states_map[notif.id].is_read:
         return True
     if user and getattr(user, 'is_authenticated', False):
         return user.id in (notif.read_by_user_ids or [])
@@ -964,7 +1026,11 @@ def _is_notif_read_for_user(notif, user):
 @api_view(['GET', 'POST'])
 @permission_classes([AllowAny])
 def notifications_list_view(request):
-    """Get active notifications for current user/audience or send a new notification (Admin)"""
+    """Get active notifications (paginated + incremental sync) or send a broadcast (Admin)."""
+    import logging
+    from django.utils.dateparse import parse_datetime
+    from datetime import timedelta
+
     if request.method == 'GET':
         from apps.catalog.dev_smtp import is_notifications_enabled, is_billing_enabled
         user = request.user if request.user.is_authenticated else None
@@ -974,11 +1040,22 @@ def notifications_list_view(request):
         search = request.GET.get('search', '').strip()
         date_from = request.GET.get('date_from', '').strip()
         date_to = request.GET.get('date_to', '').strip()
+        since_raw = request.GET.get('since', '').strip()
+        since_dt = parse_datetime(since_raw) if since_raw else None
+        try:
+            limit = max(1, min(100, int(request.GET.get('limit', 50))))
+        except (TypeError, ValueError):
+            limit = 50
+        try:
+            offset = max(0, int(request.GET.get('offset', 0)))
+        except (TypeError, ValueError):
+            offset = 0
+
         enabled = is_notifications_enabled()
         billing_enabled = is_billing_enabled()
 
-        active_notifs = (
-            _get_visible_notifications(
+        if enabled:
+            batch = _get_visible_notifications(
                 user,
                 phone=phone,
                 category=category,
@@ -986,29 +1063,36 @@ def notifications_list_view(request):
                 search=search,
                 date_from=date_from,
                 date_to=date_to,
+                since=since_dt,
+                limit=limit + 1,
+                offset=offset,
             )
-            if enabled
-            else []
-        )
-        unread_count = sum(1 for n in active_notifs if not _is_notif_read_for_user(n, user))
-        notifs = active_notifs[:50]
+            has_more = len(batch) > limit
+            notifs = batch[:limit]
+            states_map = _get_user_states_map(user, [n.id for n in notifs])
+            unread_count = sum(1 for n in notifs if not _is_notif_read_for_user(n, user, states_map))
+        else:
+            has_more = False
+            notifs = []
+            states_map = {}
+            unread_count = 0
 
         return Response({
             'notifications_enabled': enabled,
             'billing_enabled': billing_enabled,
             'unread_count': unread_count,
-            'results': UserNotificationSerializer(notifs, many=True, context={'request': request}).data
+            'has_more': has_more,
+            'next_offset': (offset + limit) if has_more else None,
+            'server_time': timezone.now().isoformat(),
+            'results': UserNotificationSerializer(
+                notifs,
+                many=True,
+                context={'request': request, 'user_states_map': states_map},
+            ).data,
         })
 
     elif request.method == 'POST':
-        # Admin broadcast or manual alert creation
-        is_admin = request.user.is_authenticated and (
-            getattr(request.user, 'is_admin_role', False) or
-            getattr(request.user, 'is_staff', False) or
-            getattr(request.user, 'is_superuser', False) or
-            str(getattr(request.user, 'role', '')).upper() in ['ADMIN', 'SUPER_ADMIN']
-        )
-        if not is_admin:
+        if not _is_admin_user_obj(request.user):
             return Response({'detail': 'Admin access required to broadcast notifications'}, status=status.HTTP_403_FORBIDDEN)
 
         title = request.data.get('title')
@@ -1019,27 +1103,42 @@ def notifications_list_view(request):
         target_audience = request.data.get('target_audience', 'ALL')
         category = request.data.get('category', 'SYSTEM')
         redirect_route = request.data.get('redirect_route', '')
+        priority = str(request.data.get('priority', 'NORMAL')).upper()
+        expires_at = None
+        if request.data.get('expires_in_hours'):
+            try:
+                hrs = max(1, min(720, int(request.data.get('expires_in_hours'))))
+                expires_at = timezone.now() + timedelta(hours=hrs)
+            except (TypeError, ValueError):
+                pass
 
         notif = create_system_notification(
             title=title,
             message=message,
             category=category,
             target_audience=target_audience,
-            redirect_route=redirect_route
+            redirect_route=redirect_route,
+            priority=priority,
+            expires_at=expires_at,
         )
         if not notif:
             return Response({'detail': 'Failed to create notification. Please ensure database migrations are applied.'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+        logging.getLogger('apps.audit').info(
+            "ADMIN_BROADCAST_NOTIFICATION admin_id=%s notif_id=%s audience=%s category=%s",
+            request.user.id, notif.id, target_audience, category,
+        )
         return Response(UserNotificationSerializer(notif, context={'request': request}).data, status=status.HTTP_201_CREATED)
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def notification_mark_read_view(request, pk):
+    from .models import UserNotificationState
     try:
-        notif = UserNotification.objects.get(pk=pk)
+        notif = UserNotification.objects.select_related('related_order').get(pk=pk)
         user = request.user
         if _is_personal_notification(notif):
-            is_admin = getattr(user, 'is_admin_role', False)
+            is_admin = _is_admin_user_obj(user)
             user_phone = ''.join(filter(str.isdigit, str(getattr(user, 'phone', '') or '')))[-10:]
             order_phone = ''.join(filter(str.isdigit, str(getattr(notif.related_order, 'customer_phone', '') or '')))[-10:] if notif.related_order_id else ''
             is_owner = (notif.recipient_id == user.id) or (user_phone and order_phone and user_phone == order_phone)
@@ -1047,27 +1146,32 @@ def notification_mark_read_view(request, pk):
                 return Response({'detail': 'Not authorized to modify this notification'}, status=status.HTTP_403_FORBIDDEN)
             if not notif.is_read:
                 notif.is_read = True
-                notif.save(update_fields=['is_read'])
+                notif.save(update_fields=['is_read', 'updated_at'])
         else:
-            read_ids = list(notif.read_by_user_ids or [])
-            if user.id not in read_ids:
-                read_ids.append(user.id)
-                notif.read_by_user_ids = read_ids
-                notif.save(update_fields=['read_by_user_ids'])
+            UserNotificationState.objects.update_or_create(
+                user=user,
+                notification=notif,
+                defaults={'is_read': True, 'read_at': timezone.now()},
+            )
         return Response({'success': True, 'id': notif.id})
     except UserNotification.DoesNotExist:
         return Response({'detail': 'Notification not found'}, status=status.HTTP_404_NOT_FOUND)
 
+
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def notification_dismiss_view(request, pk):
+    import logging
+    from .models import UserNotificationState
     try:
-        notif = UserNotification.objects.get(pk=pk)
+        notif = UserNotification.objects.select_related('related_order').get(pk=pk)
         user = request.user
         notif_id = notif.id
         is_admin = _is_admin_user_obj(user)
         if is_admin:
-            # Admin deletion removes the notification globally for all existing & future users
+            logging.getLogger('apps.audit').info(
+                "ADMIN_DELETE_NOTIFICATION admin_id=%s notif_id=%s", user.id, notif_id,
+            )
             notif.delete()
         elif _is_personal_notification(notif):
             user_phone = ''.join(filter(str.isdigit, str(getattr(user, 'phone', '') or '')))[-10:]
@@ -1077,115 +1181,236 @@ def notification_dismiss_view(request, pk):
                 return Response({'detail': 'Not authorized to delete this notification'}, status=status.HTTP_403_FORBIDDEN)
             notif.delete()
         else:
-            dismissed_ids = list(notif.dismissed_by_user_ids or [])
-            if user.id not in dismissed_ids:
-                dismissed_ids.append(user.id)
-                notif.dismissed_by_user_ids = dismissed_ids
-                notif.save(update_fields=['dismissed_by_user_ids'])
+            UserNotificationState.objects.update_or_create(
+                user=user,
+                notification=notif,
+                defaults={'is_dismissed': True, 'dismissed_at': timezone.now()},
+            )
         return Response({'success': True, 'id': notif_id})
     except UserNotification.DoesNotExist:
         return Response({'detail': 'Notification not found'}, status=status.HTTP_404_NOT_FOUND)
 
+
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def notification_mark_all_read_view(request):
+    from .models import UserNotificationState
     user = request.user
     phone = (request.data.get('phone') or request.GET.get('phone') or '').strip() if isinstance(request.data, dict) else ''
 
-    active_notifs = _get_visible_notifications(user, phone)
+    active_notifs = _get_visible_notifications(user, phone, limit=200)
     personal_ids = [n.id for n in active_notifs if _is_personal_notification(n) and not n.is_read]
     if personal_ids:
-        UserNotification.objects.filter(id__in=personal_ids).update(is_read=True)
-    for n in active_notifs:
-        if not _is_personal_notification(n):
-            read_ids = list(n.read_by_user_ids or [])
-            if user.id not in read_ids:
-                read_ids.append(user.id)
-                n.read_by_user_ids = read_ids
-                n.save(update_fields=['read_by_user_ids'])
+        UserNotification.objects.filter(id__in=personal_ids).update(is_read=True, updated_at=timezone.now())
+
+    shared_ids = [n.id for n in active_notifs if not _is_personal_notification(n)]
+    if shared_ids:
+        now = timezone.now()
+        existing = set(
+            UserNotificationState.objects.filter(user=user, notification_id__in=shared_ids).values_list('notification_id', flat=True)
+        )
+        missing = [nid for nid in shared_ids if nid not in existing]
+        if missing:
+            UserNotificationState.objects.bulk_create(
+                [UserNotificationState(user=user, notification_id=nid, is_read=True, read_at=now) for nid in missing],
+                ignore_conflicts=True,
+            )
+        if existing:
+            UserNotificationState.objects.filter(user=user, notification_id__in=existing, is_read=False).update(
+                is_read=True, read_at=now
+            )
 
     return Response({'success': True, 'message': 'All notifications marked as read'})
+
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def notification_clear_all_view(request):
+    import logging
+    from .models import UserNotificationState
     user = request.user
     phone = (request.data.get('phone') or request.GET.get('phone') or '').strip() if isinstance(request.data, dict) else ''
 
-    active_notifs = _get_visible_notifications(user, phone)
+    active_notifs = _get_visible_notifications(user, phone, limit=200)
     if _is_admin_user_obj(user):
-        # Admin clear-all deletes all visible notifications globally for all existing & future users
         all_ids = [n.id for n in active_notifs]
         if all_ids:
+            logging.getLogger('apps.audit').info(
+                "ADMIN_CLEAR_ALL_NOTIFICATIONS admin_id=%s count=%s", user.id, len(all_ids),
+            )
             UserNotification.objects.filter(id__in=all_ids).delete()
     else:
         personal_ids = [n.id for n in active_notifs if _is_personal_notification(n)]
         if personal_ids:
             UserNotification.objects.filter(id__in=personal_ids).delete()
-        for n in active_notifs:
-            if not _is_personal_notification(n):
-                dismissed_ids = list(n.dismissed_by_user_ids or [])
-                if user.id not in dismissed_ids:
-                    dismissed_ids.append(user.id)
-                    n.dismissed_by_user_ids = dismissed_ids
-                    n.save(update_fields=['dismissed_by_user_ids'])
+        shared_ids = [n.id for n in active_notifs if not _is_personal_notification(n)]
+        if shared_ids:
+            now = timezone.now()
+            existing = set(
+                UserNotificationState.objects.filter(user=user, notification_id__in=shared_ids).values_list('notification_id', flat=True)
+            )
+            missing = [nid for nid in shared_ids if nid not in existing]
+            if missing:
+                UserNotificationState.objects.bulk_create(
+                    [UserNotificationState(user=user, notification_id=nid, is_dismissed=True, dismissed_at=now) for nid in missing],
+                    ignore_conflicts=True,
+                )
+            if existing:
+                UserNotificationState.objects.filter(user=user, notification_id__in=existing, is_dismissed=False).update(
+                    is_dismissed=True, dismissed_at=now
+                )
 
     return Response({'success': True, 'message': 'Notifications cleared'})
 
-@api_view(['POST'])
-@permission_classes([AllowAny])
-def notification_ack_view(request):
-    """
-    Lightweight retention pruning:
-    - Personal/order notifications stay on server for multi-device sync until dismissed or >14 days old.
-    - Public broadcasts older than 14 days are pruned to keep server storage minimal.
-    """
-    from datetime import timedelta
-    cutoff_old = timezone.now() - timedelta(days=14)
-    cutoff_dismissed = timezone.now() - timedelta(days=3)
-    UserNotification.objects.filter(created_at__lt=cutoff_old).delete()
-    UserNotification.objects.filter(is_dismissed=True, created_at__lt=cutoff_dismissed).delete()
 
-    return Response({'success': True, 'deleted': 0})
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def notification_ack_view(request):
+    """Marks a batch of notification IDs as read for the authenticated user (cleanup runs in scheduled Celery Beat)."""
+    from .models import UserNotificationState
+    ids = request.data.get('ids') if isinstance(request.data, dict) else []
+    if not isinstance(ids, list):
+        ids = []
+    clean_ids = [int(i) for i in ids if str(i).isdigit()][:100]
+    if clean_ids:
+        now = timezone.now()
+        visible_ids = {n.id for n in _get_visible_notifications(request.user, limit=200) if n.id in clean_ids}
+        for nid in visible_ids:
+            UserNotificationState.objects.update_or_create(
+                user=request.user,
+                notification_id=nid,
+                defaults={'is_read': True, 'read_at': now},
+            )
+    return Response({'success': True, 'acked': len(clean_ids)})
 
 
 @api_view(['POST', 'DELETE'])
 @permission_classes([AllowAny])
+@throttle_classes([ScopedRateThrottle])
 def fcm_token_view(request):
-    """Registers, toggles (is_enabled), or removes a device FCM push token."""
+    """Registers, rotates, toggles, or removes an installation-scoped device FCM push token."""
     from .models import DeviceToken
 
-    token = (request.data.get('token') or request.GET.get('token') or '').strip()
+    token = (request.data.get('token') or request.GET.get('token') or '').strip() if hasattr(request, 'data') else ''
+    installation_id = str(
+        (request.data.get('installation_id') if isinstance(getattr(request, 'data', None), dict) else '')
+        or request.GET.get('installation_id')
+        or ''
+    ).strip()[:64]
+    user = request.user if getattr(request.user, 'is_authenticated', False) else None
+
+    if request.method == 'DELETE':
+        if not token and not installation_id:
+            return Response({'detail': 'token or installation_id is required'}, status=status.HTTP_400_BAD_REQUEST)
+        qs = DeviceToken.objects.all()
+        if user is not None:
+            qs = qs.filter(user=user)
+            if installation_id:
+                qs = qs.filter(installation_id=installation_id)
+            elif token:
+                qs = qs.filter(token=token)
+        else:
+            if not token:
+                return Response({'detail': 'token is required for guest unregister'}, status=status.HTTP_400_BAD_REQUEST)
+            qs = qs.filter(user__isnull=True, token=token)
+        deleted, _ = qs.delete()
+        return Response({'success': True, 'deleted': deleted})
+
     if not token:
         return Response({'detail': 'token is required'}, status=status.HTTP_400_BAD_REQUEST)
 
-    if request.method == 'DELETE':
-        deleted, _ = DeviceToken.objects.filter(token=token).delete()
-        return Response({'success': True, 'deleted': deleted})
-
-    user = request.user if getattr(request.user, 'is_authenticated', False) else None
-    phone = (getattr(user, 'phone', '') if user else '') or str(request.data.get('phone') or '').strip()
+    # Security: NEVER trust unauthenticated phone numbers from request body
+    phone = (getattr(user, 'phone', '') or '') if user is not None else ''
     platform = str(request.data.get('platform') or 'android').strip()[:20]
+    app_version = str(request.data.get('app_version') or '').strip()[:32]
     raw_enabled = request.data.get('is_enabled', True)
     is_enabled = raw_enabled if isinstance(raw_enabled, bool) else str(raw_enabled).lower() not in ('false', '0', 'no')
+    raw_cats = request.data.get('enabled_categories', None)
+    enabled_categories = None
+    if isinstance(raw_cats, list):
+        valid_cats = {'ORDERS', 'PAYOUTS', 'SYSTEM'}
+        enabled_categories = [str(c).upper() for c in raw_cats if str(c).upper() in valid_cats]
 
-    if user is not None:
-        # Keep only the latest active FCM token per user & platform to prevent duplicate pushes
-        DeviceToken.objects.filter(user=user, platform=platform).exclude(token=token).delete()
+    # Multi-device safe rotation: only replace older tokens for the SAME installation_id
+    if user is not None and installation_id:
+        DeviceToken.objects.filter(user=user, installation_id=installation_id).exclude(token=token).delete()
 
-    obj, _ = DeviceToken.objects.update_or_create(
-        token=token,
-        defaults={
-            'user': user,
-            'phone': phone[:20],
-            'platform': platform,
-            'is_enabled': is_enabled,
-        },
-    )
+    defaults = {
+        'user': user,
+        'phone': phone[:20],
+        'installation_id': installation_id,
+        'platform': platform,
+        'app_version': app_version,
+        'is_enabled': is_enabled,
+    }
+    if enabled_categories is not None:
+        defaults['enabled_categories'] = enabled_categories
+
+    obj, _ = DeviceToken.objects.update_or_create(token=token, defaults=defaults)
     return Response({
         'success': True,
         'is_enabled': obj.is_enabled,
         'platform': obj.platform,
+        'installation_id': obj.installation_id,
+        'enabled_categories': obj.enabled_categories,
+    })
+fcm_token_view.throttle_scope = 'fcm_token'
+
+
+@api_view(['GET', 'POST'])
+@permission_classes([IsAuthenticated])
+def notification_preferences_view(request):
+    """Get or update per-category notification preferences for the authenticated user's devices."""
+    from .models import DeviceToken
+    tokens_qs = DeviceToken.objects.filter(user=request.user)
+    if request.method == 'GET':
+        first = tokens_qs.order_by('-last_seen_at').first()
+        cats = (first.enabled_categories if first and first.enabled_categories else ['ORDERS', 'PAYOUTS', 'SYSTEM'])
+        return Response({
+            'is_enabled': bool(first.is_enabled) if first else True,
+            'enabled_categories': cats,
+            'active_devices': tokens_qs.filter(is_enabled=True).count(),
+        })
+
+    raw_cats = request.data.get('enabled_categories', ['ORDERS', 'PAYOUTS', 'SYSTEM'])
+    valid_cats = {'ORDERS', 'PAYOUTS', 'SYSTEM'}
+    cats = [str(c).upper() for c in raw_cats if str(c).upper() in valid_cats] if isinstance(raw_cats, list) else ['ORDERS', 'PAYOUTS', 'SYSTEM']
+    is_enabled = bool(request.data.get('is_enabled', True))
+    tokens_qs.update(enabled_categories=cats, is_enabled=is_enabled)
+    return Response({'success': True, 'is_enabled': is_enabled, 'enabled_categories': cats})
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def notification_metrics_view(request):
+    """Admin delivery metrics and recent delivery logs (zero PII)."""
+    if not _is_admin_user_obj(request.user):
+        return Response({'detail': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+    from django.db.models import Sum
+    from .models import DeviceToken, NotificationDeliveryLog
+    from datetime import timedelta
+
+    since = timezone.now() - timedelta(days=7)
+    logs_qs = NotificationDeliveryLog.objects.filter(created_at__gte=since)
+    agg = logs_qs.aggregate(
+        total_targets=Sum('target_count'),
+        total_success=Sum('success_count'),
+        total_failure=Sum('failure_count'),
+    )
+    recent_logs = list(
+        logs_qs.select_related('notification').order_by('-created_at')[:20].values(
+            'id', 'notification_id', 'notification__title', 'status',
+            'target_count', 'success_count', 'failure_count', 'attempt',
+            'error_summary', 'duration_ms', 'created_at',
+        )
+    )
+    return Response({
+        'window_days': 7,
+        'active_device_tokens': DeviceToken.objects.filter(is_enabled=True).count(),
+        'total_targets': agg['total_targets'] or 0,
+        'total_success': agg['total_success'] or 0,
+        'total_failure': agg['total_failure'] or 0,
+        'recent_logs': recent_logs,
     })
 
 

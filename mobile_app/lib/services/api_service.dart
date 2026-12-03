@@ -152,18 +152,41 @@ class ApiService {
     await prefs.remove('current_user');
   }
 
-  Future<void> registerFcmToken(String fcmToken, {bool isEnabled = true}) async {
+  Future<String> getInstallationId() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      var existing = prefs.getString('ZUNO_installation_id_v1');
+      if (existing != null && existing.trim().isNotEmpty) {
+        return existing.trim();
+      }
+      final nowMs = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+      final hashPart = Object().hashCode.abs().toRadixString(36);
+      existing = 'zuno-$nowMs-$hashPart';
+      await prefs.setString('ZUNO_installation_id_v1', existing);
+      return existing;
+    } catch (_) {
+      return 'zuno-fallback';
+    }
+  }
+
+  Future<void> registerFcmToken(
+    String fcmToken, {
+    bool isEnabled = true,
+    List<String>? enabledCategories,
+  }) async {
     if (fcmToken.trim().isEmpty) return;
     try {
       final platform = defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android';
+      final installId = await getInstallationId();
       await http.post(
         Uri.parse('${ApiConfig.baseUrl}/sales/fcm-token/'),
         headers: _headers,
         body: jsonEncode({
           'token': fcmToken.trim(),
+          'installation_id': installId,
           'platform': platform,
           'is_enabled': isEnabled,
-          if (_currentUser?.phone != null) 'phone': _currentUser!.phone,
+          if (enabledCategories != null) 'enabled_categories': enabledCategories,
         }),
       );
     } catch (_) {}
@@ -172,10 +195,14 @@ class ApiService {
   Future<void> unregisterFcmToken(String fcmToken) async {
     if (fcmToken.trim().isEmpty) return;
     try {
+      final installId = await getInstallationId();
       await http.delete(
         Uri.parse('${ApiConfig.baseUrl}/sales/fcm-token/'),
         headers: _headers,
-        body: jsonEncode({'token': fcmToken.trim()}),
+        body: jsonEncode({
+          'token': fcmToken.trim(),
+          'installation_id': installId,
+        }),
       );
     } catch (_) {}
   }
@@ -1794,6 +1821,9 @@ class ApiService {
     String? search,
     String? category,
     String? targetAudience,
+    String? since,
+    int? limit,
+    int? offset,
   }) async {
     try {
       final p = phone ?? _currentUser?.phone ?? '';
@@ -1802,6 +1832,9 @@ class ApiService {
       if (search != null && search.trim().isNotEmpty) params['search'] = search.trim();
       if (category != null && category != 'ALL') params['category'] = category;
       if (targetAudience != null && targetAudience != 'ALL_FILTER') params['target_audience'] = targetAudience;
+      if (since != null && since.trim().isNotEmpty) params['since'] = since.trim();
+      if (limit != null) params['limit'] = '$limit';
+      if (offset != null) params['offset'] = '$offset';
       final uri = Uri.parse('${ApiConfig.baseUrl}/sales/notifications/').replace(
         queryParameters: params.isNotEmpty ? params : null,
       );

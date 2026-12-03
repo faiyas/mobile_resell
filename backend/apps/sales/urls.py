@@ -17,6 +17,8 @@ from .views import (
     notification_mark_all_read_view,
     notification_clear_all_view,
     notification_ack_view,
+    notification_preferences_view,
+    notification_metrics_view,
     fcm_token_view,
     admin_global_search_view,
 )
@@ -26,6 +28,8 @@ urlpatterns = [
     path('fcm-token/', fcm_token_view, name='sales-fcm-token'),
     path('notifications/', notifications_list_view, name='sales-notifications-list'),
     path('notifications/ack/', notification_ack_view, name='sales-notifications-ack'),
+    path('notifications/preferences/', notification_preferences_view, name='sales-notifications-preferences'),
+    path('notifications/metrics/', notification_metrics_view, name='sales-notifications-metrics'),
     path('notifications/mark-all-read/', notification_mark_all_read_view, name='sales-notifications-mark-all-read'),
     path('notifications/clear-all/', notification_clear_all_view, name='sales-notifications-clear-all'),
     path('notifications/<int:pk>/read/', notification_mark_read_view, name='sales-notification-mark-read'),

@@ -347,13 +347,18 @@ class UserNotificationSerializer(serializers.ModelSerializer):
         model = UserNotification
         fields = [
             'id', 'recipient', 'target_audience', 'title', 'message',
-            'category', 'related_order', 'sale_code', 'redirect_route',
-            'action_type', 'is_read', 'is_dismissed', 'created_at'
+            'category', 'priority', 'expires_at', 'related_order', 'sale_code',
+            'redirect_route', 'action_type', 'is_read', 'is_dismissed',
+            'created_at', 'updated_at',
         ]
 
     def get_is_read(self, obj):
         if obj.is_read:
             return True
+        user_states_map = self.context.get('user_states_map')
+        if isinstance(user_states_map, dict) and obj.id in user_states_map:
+            if user_states_map[obj.id].is_read:
+                return True
         request = self.context.get('request')
         user = getattr(request, 'user', None) if request else None
         if user and getattr(user, 'is_authenticated', False):

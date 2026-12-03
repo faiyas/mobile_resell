@@ -9,3 +9,12 @@
 -ignorewarnings
 -keep class com.zuno.buyback.** { *; }
 -keep class com.dexterous.flutterlocalnotifications.** { *; }
+
+# Strip verbose/debug/info logs from release builds
+-assumenosideeffects class android.util.Log {
+    public static boolean isLoggable(java.lang.String, int);
+    public static int v(...);
+    public static int i(...);
+    public static int d(...);
+    public static int w(...);
+}

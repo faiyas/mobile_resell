@@ -83,6 +83,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'config.middleware.NoStoreApiCacheMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -191,13 +192,17 @@ REST_FRAMEWORK = {
     'DEFAULT_THROTTLE_RATES': {
         'anon': '600/min',
         'user': '1800/min',
+        'fcm_token': '30/min',
+        'notif_broadcast': '20/min',
     },
 }
 
 # HTTP Security Hardening Headers
 SECURE_BROWSER_XSS_FILTER = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
 X_FRAME_OPTIONS = 'DENY'
+SESSION_COOKIE_HTTPONLY = True
 
 # Production SSL & Cookie Hardening
 if not DEBUG:
@@ -328,5 +333,26 @@ LOGGING = {
             'level': 'INFO',
             'propagate': False,
         },
+        'apps.notifications': {
+            'handlers': ['console', 'file'],
+            'level': 'DEBUG' if DEBUG else 'INFO',
+            'propagate': False,
+        },
     },
 }
+
+# Environment & Celery/Redis Configuration (dev, staging, production)
+ENVIRONMENT = os.environ.get('ENVIRONMENT', 'development' if DEBUG else 'production').lower()
+CELERY_BROKER_URL = os.environ.get('CELERY_BROKER_URL', '').strip()
+CELERY_RESULT_BACKEND = os.environ.get('CELERY_RESULT_BACKEND', CELERY_BROKER_URL).strip()
+# When no broker is configured (e.g. local dev / CI without Redis), run tasks eagerly after commit
+CELERY_TASK_ALWAYS_EAGER = (
+    os.environ.get('CELERY_TASK_ALWAYS_EAGER', 'True' if not CELERY_BROKER_URL else 'False').lower() == 'true'
+)
+CELERY_TASK_EAGER_PROPAGATES = False
+CELERY_ACCEPT_CONTENT = ['json']
+CELERY_TASK_SERIALIZER = 'json'
+CELERY_RESULT_SERIALIZER = 'json'
+CELERY_TIMEZONE = TIME_ZONE
+CELERY_TASK_ACKS_LATE = True
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1

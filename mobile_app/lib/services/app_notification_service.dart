@@ -50,12 +50,36 @@ class AppNotificationService extends ChangeNotifier {
   static final ValueNotifier<Map<String, dynamic>?> tapPayloadNotifier =
       ValueNotifier<Map<String, dynamic>?>(null);
 
+  /// Normalizes both v1 camelCase and v2 snake_case FCM/in-app tap payloads.
+  static Map<String, String> normalizePayload(Map<String, dynamic> raw) {
+    final rawId = (raw['id'] ?? raw['notification_id'] ?? '').toString().trim();
+    final normalizedId = rawId.isEmpty
+        ? ''
+        : (rawId.startsWith('remote_') ? rawId : 'remote_$rawId');
+    final actionType = (raw['actionType'] ?? raw['action_type'] ?? '').toString().trim().toUpperCase();
+    final actionUrl = (raw['actionUrl'] ?? raw['redirect_route'] ?? raw['sale_code'] ?? '').toString().trim();
+    final saleCode = (raw['sale_code'] ?? '').toString().trim();
+    final recipientId = (raw['recipient_id'] ?? '').toString().trim();
+    final targetAudience = (raw['target_audience'] ?? '').toString().trim().toUpperCase();
+    final expiresAt = (raw['expires_at'] ?? '').toString().trim();
+    return {
+      'id': normalizedId,
+      'actionType': actionType,
+      'actionUrl': actionUrl,
+      'saleCode': saleCode,
+      'recipientId': recipientId,
+      'targetAudience': targetAudience,
+      'expiresAt': expiresAt,
+    };
+  }
+
   // Strictly in-memory live list from server (zero local storage)
   List<AppNotificationItem> _notifications = [];
   final Set<String> _sessionDismissedIds = {};
   bool _initialized = false;
   bool _notificationsEnabled = true;
   bool _syncingRemote = false;
+  bool _isForeground = true;
   Timer? _pollTimer;
 
   List<AppNotificationItem> get notifications =>
@@ -103,9 +127,25 @@ class AppNotificationService extends ChangeNotifier {
 
   void _startPeriodicSync() {
     _pollTimer?.cancel();
-    _pollTimer = Timer.periodic(const Duration(seconds: 20), (_) {
-      syncRemoteNotifications();
+    if (!_isForeground) return;
+    // Adaptive foreground fallback polling (FCM onMessage handles instant foreground pushes)
+    _pollTimer = Timer.periodic(const Duration(seconds: 120), (_) {
+      if (_isForeground) {
+        syncRemoteNotifications();
+      }
     });
+  }
+
+  void setForegroundState(bool isForeground) {
+    if (_isForeground == isForeground) return;
+    _isForeground = isForeground;
+    if (isForeground) {
+      _startPeriodicSync();
+      syncRemoteNotifications();
+    } else {
+      _pollTimer?.cancel();
+      _pollTimer = null;
+    }
   }
 
   Future<void> _initFirebaseMessaging() async {

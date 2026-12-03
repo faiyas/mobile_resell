@@ -15,9 +15,15 @@ export default function NotificationCenterModal({ isOpen, onClose, onSelectOrder
   const [activeTab, setActiveTab] = useState('ALL'); // 'ALL' | 'ORDERS' | 'PAYOUTS' | 'SYSTEM'
 
   useEffect(() => {
-    if (isOpen) {
-      loadNotifications();
-    }
+    if (!isOpen) return;
+    loadNotifications();
+    const onVisChange = () => {
+      if (document.visibilityState === 'visible') {
+        loadNotifications();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisChange);
+    return () => document.removeEventListener('visibilitychange', onVisChange);
   }, [isOpen]);
 
   const loadNotifications = async () => {

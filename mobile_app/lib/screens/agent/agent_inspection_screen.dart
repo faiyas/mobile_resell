@@ -1081,17 +1081,8 @@ class _AgentInspectionScreenState extends State<AgentInspectionScreen> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
                 icon: const Icon(Icons.login_rounded, color: Colors.white, size: 18),
-                label: const Text('1-Click Sign in as Field Agent', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                onPressed: () async {
-                  await _api.login('agent@buyback.in', 'agent123');
-                  setState(() {});
-                  _loadSales();
-                },
-              ),
-              const SizedBox(height: 10),
-              TextButton(
+                label: const Text('Sign in as Field Agent', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                 onPressed: _showAuth,
-                child: const Text('Switch Account', style: TextStyle(color: AppTheme.darkGreen, fontWeight: FontWeight.bold)),
               ),
             ],
           ),

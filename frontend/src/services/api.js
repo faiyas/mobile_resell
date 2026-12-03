@@ -409,9 +409,13 @@ export const api = {
     if (filters?.search && filters.search.trim()) params.append('search', filters.search.trim());
     if (filters?.date_from) params.append('date_from', filters.date_from);
     if (filters?.date_to) params.append('date_to', filters.date_to);
+    if (filters?.since) params.append('since', filters.since);
+    if (filters?.limit) params.append('limit', String(filters.limit));
+    if (filters?.offset) params.append('offset', String(filters.offset));
     const qs = params.toString();
     return request(`/sales/notifications/${qs ? `?${qs}` : ''}`);
   },
+  getNotificationMetrics: () => request('/sales/notifications/metrics/'),
   broadcastNotification: (data) => request('/sales/notifications/', { method: 'POST', body: JSON.stringify(data) }),
   markNotificationRead: (id) => request(`/sales/notifications/${id}/read/`, { method: 'POST' }),
   dismissNotification: (id) => request(`/sales/notifications/${id}/dismiss/`, { method: 'POST' }),

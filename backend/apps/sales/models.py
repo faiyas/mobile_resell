@@ -166,21 +166,89 @@ class UserNotification(models.Model):
     )
     redirect_route = models.CharField(max_length=255, blank=True, default='')
     action_type = models.CharField(max_length=50, blank=True, default='')
+    priority = models.CharField(
+        max_length=10,
+        choices=(('NORMAL', 'Normal'), ('HIGH', 'High')),
+        default='NORMAL',
+    )
+    expires_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    idempotency_key = models.CharField(max_length=128, null=True, blank=True, unique=True)
     is_read = models.BooleanField(default=False)
     is_dismissed = models.BooleanField(default=False)
     read_by_user_ids = models.JSONField(default=list, blank=True)
     dismissed_by_user_ids = models.JSONField(default=list, blank=True)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True, db_index=True)
 
     class Meta:
         ordering = ['-created_at']
         indexes = [
             models.Index(fields=['recipient', 'is_read', '-created_at']),
             models.Index(fields=['target_audience', '-created_at']),
+            models.Index(fields=['recipient', 'is_dismissed', '-created_at']),
+            models.Index(fields=['target_audience', 'is_dismissed', '-created_at']),
         ]
 
     def __str__(self):
         return f"[{self.category}] {self.title} -> {self.recipient or self.target_audience}"
+
+
+class UserNotificationState(models.Model):
+    """Sparse per-user read/dismiss state for broadcast and shared notifications."""
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='notification_states',
+    )
+    notification = models.ForeignKey(
+        UserNotification,
+        on_delete=models.CASCADE,
+        related_name='user_states',
+    )
+    is_read = models.BooleanField(default=False)
+    read_at = models.DateTimeField(null=True, blank=True)
+    is_dismissed = models.BooleanField(default=False, db_index=True)
+    dismissed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'notification'], name='uniq_user_notification_state'),
+        ]
+        indexes = [
+            models.Index(fields=['user', 'is_dismissed']),
+            models.Index(fields=['notification', 'is_read']),
+        ]
+
+    def __str__(self):
+        return f"User {self.user_id} -> Notif {self.notification_id} (read={self.is_read}, dismissed={self.is_dismissed})"
+
+
+class NotificationDeliveryLog(models.Model):
+    """Structured FCM delivery audit & metrics (zero PII)."""
+    STATUS_CHOICES = (
+        ('QUEUED', 'Queued'),
+        ('SENT', 'Sent'),
+        ('PARTIAL', 'Partial'),
+        ('FAILED', 'Failed'),
+        ('SKIPPED', 'Skipped'),
+    )
+    notification = models.ForeignKey(
+        UserNotification,
+        on_delete=models.CASCADE,
+        related_name='delivery_logs',
+    )
+    idempotency_key = models.CharField(max_length=128, blank=True, default='', db_index=True)
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default='QUEUED', db_index=True)
+    target_count = models.PositiveIntegerField(default=0)
+    success_count = models.PositiveIntegerField(default=0)
+    failure_count = models.PositiveIntegerField(default=0)
+    attempt = models.PositiveSmallIntegerField(default=1)
+    error_summary = models.CharField(max_length=255, blank=True, default='')
+    duration_ms = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-created_at']
 
 
 class DeviceToken(models.Model):
@@ -192,14 +260,21 @@ class DeviceToken(models.Model):
         related_name='device_tokens',
     )
     phone = models.CharField(max_length=20, blank=True, default='', db_index=True)
+    installation_id = models.CharField(max_length=64, blank=True, default='', db_index=True)
     token = models.CharField(max_length=512, unique=True)
     platform = models.CharField(max_length=20, default='android')
+    app_version = models.CharField(max_length=32, blank=True, default='')
+    enabled_categories = models.JSONField(default=list, blank=True)
     is_enabled = models.BooleanField(default=True, db_index=True)
+    last_seen_at = models.DateTimeField(auto_now=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ['-updated_at']
+        indexes = [
+            models.Index(fields=['user', 'installation_id']),
+        ]
 
     def __str__(self):
         owner = getattr(self.user, 'phone', None) or self.phone or 'guest'

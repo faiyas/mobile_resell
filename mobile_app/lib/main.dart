@@ -31,21 +31,37 @@ class RecellApp extends StatefulWidget {
   State<RecellApp> createState() => _RecellAppState();
 }
 
-class _RecellAppState extends State<RecellApp> {
+class _RecellAppState extends State<RecellApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     AppUpdateService.availableUpdateNotifier.addListener(_onUpdateAvailable);
     AppNotificationService.tapPayloadNotifier.addListener(_onNotificationTapped);
     ApiService.serverUnavailableNotifier.addListener(_onServerUnavailable);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (AppNotificationService.tapPayloadNotifier.value != null) {
+        _onNotificationTapped();
+      }
+    });
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     AppUpdateService.availableUpdateNotifier.removeListener(_onUpdateAvailable);
     AppNotificationService.tapPayloadNotifier.removeListener(_onNotificationTapped);
     ApiService.serverUnavailableNotifier.removeListener(_onServerUnavailable);
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      AppNotificationService().setForegroundState(true);
+    } else if (state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
+      AppNotificationService().setForegroundState(false);
+    }
   }
 
   void _onServerUnavailable() {
@@ -67,20 +83,38 @@ class _RecellAppState extends State<RecellApp> {
   }
 
   Future<void> _onNotificationTapped() async {
-    final payload = AppNotificationService.tapPayloadNotifier.value;
-    if (payload == null) return;
+    final rawPayload = AppNotificationService.tapPayloadNotifier.value;
+    if (rawPayload == null) return;
     AppNotificationService.tapPayloadNotifier.value = null;
 
-    final notifId = payload['id']?.toString() ?? '';
+    final payload = AppNotificationService.normalizePayload(rawPayload);
+    final notifId = payload['id'] ?? '';
+    final actionType = payload['actionType'] ?? '';
+    final actionUrl = payload['actionUrl'] ?? '';
+    final saleCode = payload['saleCode'] ?? '';
+    final recipientId = payload['recipientId'] ?? '';
+    final expiresAtRaw = payload['expiresAt'] ?? '';
+
+    final ctx = RecellApp.navigatorKey.currentContext;
+    final nav = RecellApp.navigatorKey.currentState;
+    if (ctx == null || nav == null) return;
+
+    // Ensure auth state is hydrated on cold start before ownership/read checks
+    if (!ApiService().isAuthenticated) {
+      await ApiService().init();
+    }
+
     if (notifId.isNotEmpty) {
       AppNotificationService().markAsRead(notifId);
     }
 
-    final actionType = payload['actionType']?.toString().toUpperCase() ?? '';
-    final actionUrl = payload['actionUrl']?.toString().trim() ?? '';
-    final ctx = RecellApp.navigatorKey.currentContext;
-    final nav = RecellApp.navigatorKey.currentState;
-    if (ctx == null || nav == null) return;
+    if (expiresAtRaw.isNotEmpty) {
+      final exp = DateTime.tryParse(expiresAtRaw);
+      if (exp != null && exp.isBefore(DateTime.now())) {
+        NotificationCenterSheet.show(ctx);
+        return;
+      }
+    }
 
     if (actionType == 'APP_UPDATE') {
       final info = await AppUpdateService().checkForUpdate();
@@ -88,7 +122,7 @@ class _RecellAppState extends State<RecellApp> {
         AppUpdateService.showUpdateDialog(RecellApp.navigatorKey.currentContext!, info);
         return;
       }
-      if (actionUrl.startsWith('http')) {
+      if (actionUrl.startsWith('https://') || actionUrl.startsWith('http://')) {
         final uri = Uri.tryParse(actionUrl);
         if (uri != null && await canLaunchUrl(uri)) {
           await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -97,9 +131,18 @@ class _RecellAppState extends State<RecellApp> {
       return;
     }
 
-    if (actionType == 'VIEW_ORDER' || actionUrl.contains('/track') || actionUrl.startsWith('PHN-')) {
-      String code = '';
-      if (actionUrl.contains('code=')) {
+    if (actionType == 'VIEW_ORDER' || actionUrl.contains('/track') || actionUrl.startsWith('PHN-') || saleCode.isNotEmpty) {
+      // Ownership & auth guard before opening protected order screen
+      final api = ApiService();
+      final currentUser = api.currentUser;
+      final isAdmin = currentUser?.role == 'ADMIN' || currentUser?.role == 'SUPER_ADMIN';
+      if (!api.isAuthenticated || (recipientId.isNotEmpty && !isAdmin && currentUser?.id.toString() != recipientId)) {
+        NotificationCenterSheet.show(ctx);
+        return;
+      }
+
+      String code = saleCode;
+      if (code.isEmpty && actionUrl.contains('code=')) {
         code = Uri.tryParse(actionUrl)?.queryParameters['code'] ?? '';
       }
       if (code.isEmpty) {
@@ -110,7 +153,7 @@ class _RecellAppState extends State<RecellApp> {
       return;
     }
 
-    if (actionUrl.startsWith('http://') || actionUrl.startsWith('https://')) {
+    if (actionUrl.startsWith('https://') || actionUrl.startsWith('http://')) {
       final uri = Uri.tryParse(actionUrl);
       if (uri != null && await canLaunchUrl(uri)) {
         await launchUrl(uri, mode: LaunchMode.externalApplication);
