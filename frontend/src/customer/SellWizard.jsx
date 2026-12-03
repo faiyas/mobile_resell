@@ -6,7 +6,7 @@ import {
   Sparkles, ShieldCheck, MapPin, Calendar, Clock, CreditCard, Banknote,
   HelpCircle, AlertTriangle, Copy, Truck, Gift, FileText, X
 } from 'lucide-react';
-import { api } from '../services/api';
+import { api, getCachedPublicSync } from '../services/api';
 import { formatImageSrc } from '../utils/imageCompressor';
 
 function ResponsiveModal({ isOpen, onClose, title, children }) {
@@ -364,58 +364,102 @@ const sortBrands = (list) =>
     return (a?.name || '').localeCompare(b?.name || '');
   });
 
-const loadInitialData = async () => {
-  try {
-    setCategoriesLoading(true);
-    setBrandsLoading(true);
-    // 1. Fetch Categories, Initial Brands, and Hero CMS simultaneously (0ms when cached)
-    const [cats, initialBrands, cmsData] = await Promise.all([
-      api.getCategories().catch(() => []),
-      api.getBrands(false, false).catch(() => []),
-      api.getCMSSections().catch(() => []),
-    ]);
-    setCategories(cats);
-    setCategoriesLoading(false);
-    const defaultCategoryId = cats.length > 0 ? cats[0].id : null;
-    if (Array.isArray(initialBrands) && initialBrands.length > 0) {
-      const scopedBrands = defaultCategoryId
-        ? initialBrands.filter((b) => !b.category || b.category === defaultCategoryId)
-        : initialBrands;
-      setBrands(sortBrands(scopedBrands.length > 0 ? scopedBrands : initialBrands));
-    }
-    setBrandsLoading(false);
-
-    const sections = Array.isArray(cmsData) ? cmsData : (Array.isArray(cmsData?.results) ? cmsData.results : []);
-    const heroSec =
-      sections.find((s) => (s.section_type || '').toUpperCase() === 'HERO_CAROUSEL') ||
-      sections.find((s) => Array.isArray(s.data_json?.slides));
-    if (heroSec && Array.isArray(heroSec.data_json?.slides)) {
-      const activeSlides = heroSec.data_json.slides.filter(
-        (s) => s && s.is_active !== false && (s.image_base64 || s.type !== 'IMAGE')
-      );
-      setHeroSlides(activeSlides);
-      setCurrentSlideIdx(0);
-    } else {
-      setHeroSlides([]);
-    }
-    setHeroLoading(false);
-
-    if (cats.length > 0) {
-      setSelectedCategory(cats[0]);
-    }
-
-    // 2. Pre-fetch condition categories questionnaire in background so it never blocks front page paint
-    api.getConditionCategories().then((qSteps) => {
-      const clean = deduplicateSteps(qSteps);
-      setRawQuestionSteps(clean);
-      setQuestionSteps(clean);
-    }).catch(() => { });
-  } catch (err) {
-    console.error("Initial load failed:", err);
-    setCategoriesLoading(false);
-    setBrandsLoading(false);
-    setHeroLoading(false);
+const applyCmsHeroSlides = (cmsData) => {
+  const sections = Array.isArray(cmsData) ? cmsData : (Array.isArray(cmsData?.results) ? cmsData.results : []);
+  const heroSec =
+    sections.find((s) => (s.section_type || '').toUpperCase() === 'HERO_CAROUSEL') ||
+    sections.find((s) => Array.isArray(s.data_json?.slides));
+  if (heroSec && Array.isArray(heroSec.data_json?.slides)) {
+    const activeSlides = heroSec.data_json.slides.filter(
+      (s) => s && s.is_active !== false && (s.image_base64 || s.type !== 'IMAGE')
+    );
+    setHeroSlides(activeSlides);
+    setCurrentSlideIdx(0);
+  } else {
+    setHeroSlides([]);
   }
+  setHeroLoading(false);
+};
+
+const loadInitialData = async () => {
+  // 1. Hydrate immediately from bounded public cache if available (returning visitors see content without waiting)
+  const cachedCats = getCachedPublicSync('/catalog/categories/?all=false');
+  const cachedBrands = getCachedPublicSync('/catalog/brands/?include_models=false&all=false');
+  const cachedCms = getCachedPublicSync('/catalog/cms/sections/');
+
+  let defaultCategoryId = null;
+  if (Array.isArray(cachedCats) && cachedCats.length > 0) {
+    setCategories(cachedCats);
+    setCategoriesLoading(false);
+    defaultCategoryId = cachedCats[0].id;
+    setSelectedCategory(cachedCats[0]);
+  } else {
+    setCategoriesLoading(true);
+  }
+
+  if (Array.isArray(cachedBrands) && cachedBrands.length > 0) {
+    const scoped = defaultCategoryId
+      ? cachedBrands.filter((b) => !b.category || b.category === defaultCategoryId)
+      : cachedBrands;
+    setBrands(sortBrands(scoped.length > 0 ? scoped : cachedBrands));
+    setBrandsLoading(false);
+  } else {
+    setBrandsLoading(true);
+  }
+
+  if (cachedCms) {
+    applyCmsHeroSlides(cachedCms);
+  }
+
+  // 2. Fetch Categories, Initial Brands, and Hero CMS independently (never block fast sections behind heavy CMS slides)
+  let latestCats = Array.isArray(cachedCats) ? cachedCats : [];
+  let latestBrands = Array.isArray(cachedBrands) ? cachedBrands : [];
+
+  const applyBrandsForDefaultCategory = (catsList, brandsList) => {
+    if (!Array.isArray(brandsList) || brandsList.length === 0) return;
+    const catId = catsList.length > 0 ? catsList[0].id : null;
+    const scoped = catId ? brandsList.filter((b) => !b.category || b.category === catId) : brandsList;
+    setBrands(sortBrands(scoped.length > 0 ? scoped : brandsList));
+  };
+
+  api.getCategories()
+    .then((cats) => {
+      latestCats = Array.isArray(cats) ? cats : [];
+      setCategories(latestCats);
+      setCategoriesLoading(false);
+      if (latestCats.length > 0) {
+        setSelectedCategory((prev) => prev || latestCats[0]);
+      }
+      applyBrandsForDefaultCategory(latestCats, latestBrands);
+    })
+    .catch(() => {
+      setCategoriesLoading(false);
+    });
+
+  api.getBrands(false, false)
+    .then((initialBrands) => {
+      latestBrands = Array.isArray(initialBrands) ? initialBrands : [];
+      applyBrandsForDefaultCategory(latestCats, latestBrands);
+      setBrandsLoading(false);
+    })
+    .catch(() => {
+      setBrandsLoading(false);
+    });
+
+  api.getCMSSections()
+    .then((cmsData) => {
+      applyCmsHeroSlides(cmsData);
+    })
+    .catch(() => {
+      setHeroLoading(false);
+    });
+
+  // 3. Pre-fetch condition categories questionnaire in background so it never blocks front page paint
+  api.getConditionCategories().then((qSteps) => {
+    const clean = deduplicateSteps(qSteps);
+    setRawQuestionSteps(clean);
+    setQuestionSteps(clean);
+  }).catch(() => { });
 };
 
 const handleSelectCategory = async (category) => {

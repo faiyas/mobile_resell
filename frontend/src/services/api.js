@@ -31,6 +31,42 @@ export const setCurrentUser = (user) => localStorage.setItem('recell_user', JSON
 export const removeCurrentUser = () => localStorage.removeItem('recell_user');
 
 const inflightRequests = new Map();
+const PUBLIC_CACHE_PREFIX = 'zuno_pub_v1_';
+const PUBLIC_CACHE_TTL_MS = 5 * 60 * 1000;
+const PUBLIC_CACHE_MAX_ENTRIES = 12;
+
+const isPublicCatalogEndpoint = (endpoint) => (
+  endpoint.startsWith('/catalog/categories/?all=false')
+  || endpoint.startsWith('/catalog/brands/?include_models=false&all=false')
+  || endpoint.startsWith('/catalog/series/')
+  || endpoint === '/catalog/cms/sections/'
+  || endpoint === '/catalog/business-settings/'
+);
+
+export const getCachedPublicSync = (endpoint) => {
+  try {
+    if (!isPublicCatalogEndpoint(endpoint)) return null;
+    const raw = localStorage.getItem(`${PUBLIC_CACHE_PREFIX}${endpoint}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed.ts !== 'number') return null;
+    if (Date.now() - parsed.ts > PUBLIC_CACHE_TTL_MS) return null;
+    return parsed.data;
+  } catch {
+    return null;
+  }
+};
+
+const writePublicCache = (endpoint, data) => {
+  try {
+    if (!isPublicCatalogEndpoint(endpoint) || data == null) return;
+    const keys = Object.keys(localStorage).filter((k) => k.startsWith(PUBLIC_CACHE_PREFIX));
+    if (keys.length >= PUBLIC_CACHE_MAX_ENTRIES) {
+      keys.slice(0, keys.length - PUBLIC_CACHE_MAX_ENTRIES + 1).forEach((k) => localStorage.removeItem(k));
+    }
+    localStorage.setItem(`${PUBLIC_CACHE_PREFIX}${endpoint}`, JSON.stringify({ ts: Date.now(), data }));
+  } catch {}
+};
 
 async function request(endpoint, options = {}) {
   const method = (options.method || 'GET').toUpperCase();
@@ -48,11 +84,13 @@ async function request(endpoint, options = {}) {
     return inflightRequests.get(dedupeKey);
   }
 
+  const cacheMode = (method === 'GET' && !token && isPublicCatalogEndpoint(endpoint)) ? 'default' : 'no-store';
+
   const exec = (async () => {
     let response;
     try {
       response = await fetch(`${API_BASE}${endpoint}`, {
-        cache: 'no-store',
+        cache: cacheMode,
         ...options,
         headers,
       });
@@ -103,9 +141,11 @@ async function request(endpoint, options = {}) {
   return exec;
 }
 
-// Web always fetches live from server (no sessionStorage SWR cache)
+// Versioned bounded SWR cache for explicit public catalog & CMS endpoints only
 async function cachedRequest(endpoint, options = {}) {
-  return request(endpoint, options);
+  const data = await request(endpoint, options);
+  writePublicCache(endpoint, data);
+  return data;
 }
 
 export const clearCatalogCache = () => {
@@ -113,6 +153,11 @@ export const clearCatalogCache = () => {
     Object.keys(sessionStorage).forEach(key => {
       if (key.startsWith('ZUNO_swr_')) {
         sessionStorage.removeItem(key);
+      }
+    });
+    Object.keys(localStorage).forEach(key => {
+      if (key.startsWith(PUBLIC_CACHE_PREFIX)) {
+        localStorage.removeItem(key);
       }
     });
   } catch (e) {}

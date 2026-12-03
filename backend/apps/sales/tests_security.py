@@ -21,6 +21,16 @@ class SecurityHardeningTests(APITestCase):
         # HSTS is owned by nginx so Django must not emit a duplicate Strict-Transport-Security header
         self.assertNotIn('Strict-Transport-Security', res.headers)
 
+    def test_public_catalog_allowlist_cache_vs_authenticated_no_store(self):
+        pub_res = self.client.get('/api/v1/catalog/categories/')
+        self.assertEqual(pub_res.status_code, status.HTTP_200_OK)
+        self.assertIn('public', pub_res.headers.get('Cache-Control', ''))
+        self.assertIn('stale-while-revalidate', pub_res.headers.get('Cache-Control', ''))
+
+        # Authenticated request to the same public catalog endpoint must NOT be publicly cached
+        auth_res = self.client.get('/api/v1/catalog/categories/', HTTP_AUTHORIZATION='Bearer dummy-token')
+        self.assertIn('no-store', auth_res.headers.get('Cache-Control', ''))
+
     def test_unauthenticated_cannot_access_protected_admin_metrics_or_sales(self):
         self.assertIn(self.client.get('/api/v1/sales/notifications/metrics/').status_code, [401, 403])
         self.assertIn(self.client.get('/api/v1/sales/admin-search/?q=test').status_code, [401, 403])
