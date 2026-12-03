@@ -26,12 +26,12 @@ VISION_MODEL_PRIORITY = [
 ]
 
 TEXT_MODEL_PRIORITY = [
+    'meta/llama-3.3-70b-instruct',
+    'meta/llama-3.1-70b-instruct',
     'nvidia/nemotron-3.5-lightning-30b-a3b',
     'nvidia/nemotron-3.5-bolt-e4b',
     'moonshotai/kimi-k3.1-pro',
-    'meta/llama-3.3-70b-instruct',
     'nvidia/llama-3.1-nemotron-70b-instruct',
-    'meta/llama-3.1-70b-instruct',
 ]
 
 
@@ -287,7 +287,10 @@ def _call_ai_completion(messages: list, use_vision: bool = False, account_id: st
             if resp.status_code >= 400:
                 raise ValueError(f"HTTP {resp.status_code}: {resp.text[:160]}")
             body = resp.json()
-            content = body['choices'][0]['message']['content']
+            msg_obj = (body.get('choices') or [{}])[0].get('message') or {}
+            content = msg_obj.get('content') or msg_obj.get('reasoning_content') or ''
+            if not str(content).strip():
+                raise ValueError(f"Model {model_name} returned empty response.")
             _record_ai_usage(acc['id'], 'OK', '')
             return {
                 'content': content,
@@ -445,7 +448,7 @@ def ai_suggest_variant_prices(brand_name: str, model_name: str, category_name: s
     ai_res = _call_ai_completion(
         messages=[{'role': 'user', 'content': prompt}],
         use_vision=False,
-        max_tokens=180,
+        max_tokens=600,
     )
     raw = str(ai_res.get('content') or '').strip()
     match = re.search(r'\{[\s\S]*\}', raw)

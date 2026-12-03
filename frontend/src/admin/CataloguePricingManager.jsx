@@ -178,6 +178,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
   const [aiImageLoadingId, setAiImageLoadingId] = useState(null);
   const [aiPriceLoading, setAiPriceLoading] = useState(false);
   const [aiPriceSuggestion, setAiPriceSuggestion] = useState(null);
+  const [aiPriceError, setAiPriceError] = useState('');
 
   const handleAiCheckApplyImage = async (modelObj) => {
     if (!modelObj?.id) return;
@@ -207,11 +208,12 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
     const brandName = modelObj?.brand_name || editingVariant?.brand_name || brandObj?.name || '';
     const modelName = modelObj?.name || editingVariant?.model_name || '';
     if (!modelName) {
-      showFeedback('error', 'Select a phone model before requesting AI price suggestion.');
+      setAiPriceError('Select a phone model before requesting AI price suggestion.');
       return;
     }
     setAiPriceLoading(true);
     setAiPriceSuggestion(null);
+    setAiPriceError('');
     try {
       const spec = [variantForm.ram, variantForm.storage].filter(Boolean).join(' / ') || '128GB';
       const res = await api.aiSuggestPrices({
@@ -227,7 +229,9 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
         model_used: res.model_used || 'NVIDIA AI',
       });
     } catch (err) {
-      showFeedback('error', err.message || 'AI price suggestion failed.');
+      const msg = err.message || 'AI price suggestion failed.';
+      setAiPriceError(msg);
+      showFeedback('error', msg);
     } finally {
       setAiPriceLoading(false);
     }
@@ -801,6 +805,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
   // ================= 3. VARIANT & BASE PRICE ACTIONS =================
   const handleOpenVariantModal = (variant = null) => {
     setAiPriceSuggestion(null);
+    setAiPriceError('');
     if (variant) {
       setEditingVariant(variant);
       setVariantForm({
@@ -4115,6 +4120,11 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                 <span>{aiPriceLoading ? 'Analyzing AI...' : 'AI Suggest Mint & Min Price'}</span>
               </button>
             </div>
+            {aiPriceError && (
+              <div className="mb-2.5 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-[11px] font-bold">
+                {aiPriceError}
+              </div>
+            )}
             {aiPriceSuggestion && (
               <div className="mb-2.5 p-3 rounded-xl bg-lime-50 border border-lime-300 space-y-2">
                 <div className="flex items-center justify-between text-xs">
