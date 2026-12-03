@@ -205,10 +205,10 @@ def process_single_model(model_id, brand_name, model_name, counter, total):
         b64_str = process_and_compress_image(img_bytes)
         
         PhoneModel.objects.filter(id=model_id).update(image_base64=b64_str)
-        safe_print(f"[{counter}/{total}] âœ“ {brand_name} {model_name} ({source_name})")
+        safe_print(f"[{counter}/{total}] [OK] {brand_name} {model_name} ({source_name})")
         return True, fallback
     except Exception as e:
-        safe_print(f"[{counter}/{total}] âœ— {brand_name} {model_name} failed: {e}")
+        safe_print(f"[{counter}/{total}] [FAIL] {brand_name} {model_name} failed: {e}")
         return False, False
     finally:
         connection.close()

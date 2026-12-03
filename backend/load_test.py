@@ -53,7 +53,7 @@ def make_request(url):
 def run_stress_test(base_url, total_users, total_requests):
     base_url = base_url.rstrip("/")
     print("=" * 65)
-    print("ðŸš€ ZUNO BACKEND CONCURRENCY & STRESS TEST")
+    print("ZUNO BACKEND CONCURRENCY & STRESS TEST")
     print(f"Target Base URL    : {base_url}")
     print(f"Simultaneous Users : {total_users} concurrent workers")
     print(f"Total Requests     : {total_requests}")
@@ -90,7 +90,7 @@ def run_stress_test(base_url, total_users, total_requests):
     rps = total_requests / total_wall_time if total_wall_time > 0 else 0
 
     print("\n" + "=" * 65)
-    print("ðŸ“Š BENCHMARK RESULTS")
+    print("BENCHMARK RESULTS")
     print("=" * 65)
     print(f"Total Wall Time      : {total_wall_time:.2f} seconds")
     print(f"Requests Completed   : {len(results)}/{total_requests}")
@@ -107,11 +107,11 @@ def run_stress_test(base_url, total_users, total_requests):
 
     # Health Verdict
     if len(failures) == 0 and p95_latency < 1000:
-        print("âœ… VERDICT: PASS! Server comfortably supports 100 concurrent users.")
+        print("PASS: Server comfortably supports 100 concurrent users.")
     elif len(failures) == 0 and p95_latency < 3000:
-        print("âš ï¸ VERDICT: MODERATE. 100 users supported, but latency is high (>1s).")
+        print('MODERATE: 100 users supported, latency >1s.')
     else:
-        print(f"âŒ VERDICT: BOTTLENECK DETECTED! {len(failures)} errors or high latency.")
+        print(f'BOTTLENECK DETECTED! {len(failures)} errors or high latency.')
         if failures:
             print("Sample errors:")
             for f in failures[:5]:

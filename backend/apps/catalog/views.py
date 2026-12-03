@@ -819,7 +819,7 @@ def dev_smtp_test_view(request):
                 if fallback:
                     recipients = [fallback]
         msg = DjangoEmailMessage(
-            subject='ZUNO BuyBack â€” Developer SMTP Test Successful',
+            subject='ZUNO BuyBack - Developer SMTP Test Successful',
             body='Your ZUNO BuyBack SMTP Developer configuration is working properly for nightly PDF reports & PostgreSQL backups.',
             from_email=f'ZUNO BuyBack Reports <{sender_email}>',
             to=recipients,

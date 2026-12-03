@@ -92,7 +92,7 @@ class StorageVariant(models.Model):
 
     def __str__(self):
         spec = f"{self.ram} / {self.storage}" if self.ram else self.storage
-        return f"{self.model} ({spec}) - Base: â‚¹{self.base_price}"
+        return f"{self.model} ({spec}) - Base: ₹{self.base_price}"
 
 class CMSHomeSection(models.Model):
     SECTION_TYPES = (

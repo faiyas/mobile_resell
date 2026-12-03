@@ -164,8 +164,8 @@ def seed_file(file_path):
             ram = get_col(row, 'RAM', default='')
             storage = get_col(row, 'Storage Variant', 'Storage')
 
-            mint_raw = get_col(row, 'Mint Condition Buyback (â‚¹)', 'Mint Condition Buyback', 'Base Price', default='0')
-            lower_raw = get_col(row, 'Lower Condition Buyback (â‚¹)', 'Lower Condition Buyback', 'Min Price', default='0')
+            mint_raw = get_col(row, 'Mint Condition Buyback (₹)', 'Mint Condition Buyback', 'Base Price', default='0')
+            lower_raw = get_col(row, 'Lower Condition Buyback (₹)', 'Lower Condition Buyback', 'Min Price', default='0')
             mint_price = max(Decimal('0'), Decimal(mint_raw))
             lower_price = max(Decimal('0'), Decimal(lower_raw))
 

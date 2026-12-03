@@ -359,10 +359,10 @@ def process_model(model_id, brand_name, model_name, index, total):
         if img_bytes:
             b64_str, size_bytes = compress_to_webp_base64(img_bytes)
             PhoneModel.objects.filter(id=model_id).update(image_base64=b64_str)
-            safe_print(f"[{index}/{total}] âœ“ [{brand_name}] {model_name} -> {source} ({size_bytes / 1024:.1f} KB)")
+            safe_print(f"[{index}/{total}] [OK] [{brand_name}] {model_name} -> {source} ({size_bytes / 1024:.1f} KB)")
             return True
         else:
-            safe_print(f"[{index}/{total}] âœ— [{brand_name}] {model_name} -> No verified image passed quality gate")
+            safe_print(f"[{index}/{total}] [FAIL] [{brand_name}] {model_name} -> No verified image passed quality gate")
             return False
     except Exception as e:
         safe_print(f"[{index}/{total}] ! [{brand_name}] {model_name} -> Error: {e}")

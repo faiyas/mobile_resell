@@ -93,7 +93,7 @@ def run():
                 if brand:
                     brand.logo_base64 = b64_str
                     brand.save(update_fields=['logo_base64'])
-                    print(f"  [âœ“] Updated logo for '{brand.name}'")
+                    print(f"  [OK] Updated logo for '{brand.name}'")
                     updated += 1
                 else:
                     print(f"  [-] Brand '{brand_name}' not in DB")
