@@ -1641,6 +1641,70 @@ class ApiService {
     }
   }
 
+  Future<Map<String, dynamic>> aiSuggestPrices({
+    required String brandName,
+    required String modelName,
+    required String categoryName,
+    required String storageSpec,
+    double? currentMintPrice,
+    double? currentMinPrice,
+  }) async {
+    final url = Uri.parse('${ApiConfig.baseUrl}/catalog/dev-ai/suggest-price/');
+    final payload = <String, dynamic>{
+      'brand_name': brandName,
+      'model_name': modelName,
+      'category_name': categoryName,
+      'storage_spec': storageSpec,
+    };
+    if (currentMintPrice != null && currentMintPrice > 0) {
+      payload['current_mint_price'] = currentMintPrice;
+    }
+    if (currentMinPrice != null && currentMinPrice > 0) {
+      payload['current_min_price'] = currentMinPrice;
+    }
+    final res = await http
+        .post(url, headers: _headers, body: jsonEncode(payload))
+        .timeout(const Duration(seconds: 35));
+    final data = jsonDecode(res.body);
+    if (res.statusCode == 200 && data is Map) {
+      return Map<String, dynamic>.from(data);
+    }
+    throw Exception((data is Map ? data['detail'] : null) ?? 'AI price suggestion failed.');
+  }
+
+  Future<Map<String, dynamic>> aiSearchModelImages(String query, {int limit = 6}) async {
+    final url = Uri.parse('${ApiConfig.baseUrl}/catalog/dev-ai/search-images/');
+    final res = await http
+        .post(
+          url,
+          headers: _headers,
+          body: jsonEncode({'query': query, 'limit': limit}),
+        )
+        .timeout(const Duration(seconds: 30));
+    final data = jsonDecode(res.body);
+    if (res.statusCode == 200 && data is Map) {
+      return Map<String, dynamic>.from(data);
+    }
+    throw Exception((data is Map ? data['detail'] : null) ?? 'Image crawl failed.');
+  }
+
+  Future<Map<String, dynamic>> aiCheckModelImage(int modelId, {bool force = true}) async {
+    final url = Uri.parse('${ApiConfig.baseUrl}/catalog/dev-ai/check-image/');
+    final res = await http
+        .post(
+          url,
+          headers: _headers,
+          body: jsonEncode({'model_id': modelId, 'force': force}),
+        )
+        .timeout(const Duration(seconds: 40));
+    final data = jsonDecode(res.body);
+    if (res.statusCode == 200 && data is Map) {
+      _cachedModels = null;
+      return Map<String, dynamic>.from(data);
+    }
+    throw Exception((data is Map ? data['detail'] : null) ?? 'AI image verification failed.');
+  }
+
   Future<void> deleteVariant(dynamic variantId) async {
     final url = Uri.parse('${ApiConfig.baseUrl}/catalog/variants/$variantId/');
     final res = await http.delete(url, headers: _headers);

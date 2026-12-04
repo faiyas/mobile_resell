@@ -1,7 +1,9 @@
 import base64
 import io
+import ipaddress
 import json
 import re
+import socket
 import time
 import urllib.parse
 import uuid
@@ -241,7 +243,7 @@ def _record_ai_usage(acc_id: str, status_str: str, error_msg: str = ''):
 
 
 def _call_ai_completion(messages: list, use_vision: bool = False, account_id: str = None, max_tokens: int = 250) -> dict:
-    """Runs against the single active AI key; automatically falls back to backup keys only on failure."""
+    """Runs strictly against the single active AI key with no fallback."""
     sec = _get_ai_section()
     data = sec.data_json if isinstance(sec.data_json, dict) else {}
     if not data.get('ai_enabled', True):
@@ -253,57 +255,50 @@ def _call_ai_completion(messages: list, use_vision: bool = False, account_id: st
         raise ValueError('No NVIDIA AI API key configured. Please add one in Developer Options -> AI.')
 
     if account_id:
-        ordered = [a for a in configured if a['id'] == account_id]
-        if not ordered:
+        acc = next((a for a in configured if a['id'] == account_id), None)
+        if not acc:
             raise ValueError('Selected AI key not found or has no API key.')
     else:
-        active = [a for a in configured if a['is_enabled']]
-        backups = [a for a in configured if not a['is_enabled']]
-        ordered = active + backups
+        acc = next((a for a in configured if a['is_enabled']), configured[0])
 
-    last_err = None
-    for idx, acc in enumerate(ordered):
-        api_key = _decrypt_secret(acc['api_key_enc'])
-        if not api_key:
-            continue
-        model_name = acc['vision_model'] if use_vision else acc['text_model']
-        url = f"{acc['base_url']}/chat/completions"
-        try:
-            resp = requests.post(
-                url,
-                headers={
-                    'Authorization': f'Bearer {api_key}',
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                },
-                json={
-                    'model': model_name,
-                    'messages': messages,
-                    'temperature': 0.2,
-                    'max_tokens': max_tokens,
-                },
-                timeout=25,
-            )
-            if resp.status_code >= 400:
-                raise ValueError(f"HTTP {resp.status_code}: {resp.text[:160]}")
-            body = resp.json()
-            msg_obj = (body.get('choices') or [{}])[0].get('message') or {}
-            content = msg_obj.get('content') or msg_obj.get('reasoning_content') or ''
-            if not str(content).strip():
-                raise ValueError(f"Model {model_name} returned empty response.")
-            _record_ai_usage(acc['id'], 'OK', '')
-            return {
-                'content': content,
-                'model_used': model_name,
-                'account_label': acc['label'],
-                'used_fallback': idx > 0,
-            }
-        except Exception as exc:
-            last_err = exc
-            _record_ai_usage(acc['id'], 'FAILED', str(exc))
-            continue
+    api_key = _decrypt_secret(acc['api_key_enc'])
+    if not api_key:
+        raise ValueError(f"Active AI key '{acc['label']}' could not be decrypted.")
 
-    raise ValueError(f"All AI API keys failed: {last_err}")
+    model_name = acc['vision_model'] if use_vision else acc['text_model']
+    url = f"{acc['base_url']}/chat/completions"
+    try:
+        resp = requests.post(
+            url,
+            headers={
+                'Authorization': f'Bearer {api_key}',
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+            },
+            json={
+                'model': model_name,
+                'messages': messages,
+                'temperature': 0.2,
+                'max_tokens': max_tokens,
+            },
+            timeout=25,
+        )
+        if resp.status_code >= 400:
+            raise ValueError(f"HTTP {resp.status_code}: {resp.text[:160]}")
+        body = resp.json()
+        msg_obj = (body.get('choices') or [{}])[0].get('message') or {}
+        content = msg_obj.get('content') or msg_obj.get('reasoning_content') or ''
+        if not str(content).strip():
+            raise ValueError(f"Model {model_name} returned empty response.")
+        _record_ai_usage(acc['id'], 'OK', '')
+        return {
+            'content': content,
+            'model_used': model_name,
+            'account_label': acc['label'],
+        }
+    except Exception as exc:
+        _record_ai_usage(acc['id'], 'FAILED', str(exc))
+        raise ValueError(f"AI key '{acc['label']}' failed: {exc}")
 
 
 def test_dev_ai_connection(account_id: str = None) -> dict:
@@ -319,36 +314,138 @@ def test_dev_ai_connection(account_id: str = None) -> dict:
         'success': True,
         'model_used': res['model_used'],
         'account_label': res['account_label'],
-        'used_fallback': res['used_fallback'],
         'latency_ms': latency_ms,
         'message': f"NVIDIA AI connected ({res['account_label']} · {res['model_used']}) in {latency_ms}ms.",
     }
 
 
-def _search_candidate_image_urls(query: str) -> list:
+_BLOCKED_IMAGE_HOSTS = (
+    'shutterstock', 'istockphoto', 'alamy', 'dreamstime', '123rf',
+    'gettyimages', 'depositphotos', 'vecteezy',
+)
+
+
+def _is_safe_public_url(url: str) -> bool:
+    """Blocks non-HTTP(S) schemes and private/loopback/link-local SSRF targets."""
+    try:
+        parsed = urllib.parse.urlparse(str(url or '').strip())
+        if parsed.scheme not in ('http', 'https'):
+            return False
+        host = (parsed.hostname or '').strip().lower()
+        if not host or host in ('localhost', '0.0.0.0'):
+            return False
+        infos = socket.getaddrinfo(host, None)
+        if not infos:
+            return False
+        for info in infos:
+            ip_str = info[4][0]
+            ip_obj = ipaddress.ip_address(ip_str)
+            if (
+                ip_obj.is_private
+                or ip_obj.is_loopback
+                or ip_obj.is_link_local
+                or ip_obj.is_multicast
+                or ip_obj.is_reserved
+                or ip_obj.is_unspecified
+            ):
+                return False
+        return True
+    except Exception:
+        return False
+
+
+def _safe_fetch_bytes(url: str, max_bytes: int = 5 * 1024 * 1024, timeout: int = 6, require_image: bool = True) -> bytes:
+    """Fetches remote URL with SSRF IP verification, redirect checks, and size limits."""
+    current = str(url or '').strip()
+    headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
+    for _ in range(3):
+        if not _is_safe_public_url(current):
+            raise ValueError('Blocked unsafe image URL.')
+        resp = requests.get(current, headers=headers, timeout=timeout, stream=True, allow_redirects=False)
+        if resp.status_code in (301, 302, 303, 307, 308):
+            loc = resp.headers.get('Location') or ''
+            resp.close()
+            if not loc:
+                return b''
+            current = urllib.parse.urljoin(current, loc)
+            continue
+        if resp.status_code != 200:
+            resp.close()
+            return b''
+        ctype = (resp.headers.get('Content-Type') or '').lower()
+        if require_image and ctype and not ctype.startswith('image/'):
+            resp.close()
+            return b''
+        buf = bytearray()
+        for chunk in resp.iter_content(chunk_size=65536):
+            if not chunk:
+                continue
+            buf.extend(chunk)
+            if len(buf) > max_bytes:
+                resp.close()
+                raise ValueError('Remote image exceeds 5MB limit.')
+        resp.close()
+        return bytes(buf)
+    return b''
+
+
+def _search_candidate_image_urls(query: str, limit: int = 6) -> list:
+    clean_q = re.sub(r'[\x00-\x1f\x7f]', ' ', str(query or '')).strip()[:80]
+    if not clean_q:
+        return []
     headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
     urls = []
+    seen = set()
+
+    def _add_url(u: str):
+        u = str(u or '').strip()
+        if not u or u in seen or not u.startswith(('http://', 'https://')):
+            return
+        if any(bad in u.lower() for bad in _BLOCKED_IMAGE_HOSTS):
+            return
+        seen.add(u)
+        urls.append(u)
+
+    # 1. Primary source: Bing Images
     try:
-        q = urllib.parse.quote_plus(f"{query} official product png")
-        r = requests.get(f"https://www.bing.com/images/search?q={q}&form=HDRSC2", headers=headers, timeout=8)
+        q = urllib.parse.quote_plus(f"{clean_q} official product png")
+        r = requests.get(f"https://www.bing.com/images/search?q={q}&form=HDRSC2", headers=headers, timeout=6)
         if r.status_code == 200:
-            matches = re.findall(r'murl&quot;:&quot;(https?://[^&]+?)&quot;', r.text)
-            for u in matches:
-                if any(bad in u.lower() for bad in ('shutterstock', 'istockphoto', 'alamy', 'dreamstime', '123rf')):
-                    continue
-                urls.append(u)
-                if len(urls) >= 4:
-                    break
+            for u in re.findall(r'murl&quot;:&quot;(https?://[^&]+?)&quot;', r.text):
+                _add_url(u)
+                if len(urls) >= limit:
+                    return urls
     except Exception:
         pass
+
+    # 2. Fallback source: Wikimedia Commons API (reliable JSON, zero anti-bot block)
+    try:
+        wm_q = urllib.parse.quote_plus(clean_q)
+        wm_url = (
+            "https://commons.wikimedia.org/w/api.php?action=query&generator=search"
+            f"&gsrsearch={wm_q}&gsrnamespace=6&gsrlimit={limit}&prop=imageinfo&iiprop=url&format=json"
+        )
+        r = requests.get(wm_url, headers={'User-Agent': 'ZunoBuyBack/1.0'}, timeout=6)
+        if r.status_code == 200:
+            pages = (r.json().get('query') or {}).get('pages') or {}
+            for p in pages.values():
+                info = (p.get('imageinfo') or [{}])[0]
+                u = info.get('url') or ''
+                if u.lower().endswith(('.png', '.jpg', '.jpeg', '.webp')):
+                    _add_url(u)
+                if len(urls) >= limit:
+                    return urls
+    except Exception:
+        pass
+
     return urls
 
 
 def _download_to_webp_data_uri(img_url: str) -> str:
-    resp = requests.get(img_url, headers={'User-Agent': 'Mozilla/5.0'}, timeout=8)
-    if resp.status_code != 200 or len(resp.content) < 2000:
+    raw_bytes = _safe_fetch_bytes(img_url, max_bytes=5 * 1024 * 1024, timeout=6, require_image=True)
+    if len(raw_bytes) < 2000:
         return ''
-    img = Image.open(io.BytesIO(resp.content)).convert('RGBA')
+    img = Image.open(io.BytesIO(raw_bytes)).convert('RGBA')
     img.thumbnail((420, 420), Image.Resampling.LANCZOS)
     buf = io.BytesIO()
     img.save(buf, format='WEBP', quality=82)
@@ -356,7 +453,33 @@ def _download_to_webp_data_uri(img_url: str) -> str:
     return f"data:image/webp;base64,{b64}"
 
 
-def ai_check_and_apply_model_image(model_id: int) -> dict:
+def ai_search_model_images(query: str, limit: int = 6) -> dict:
+    """Crawls clean candidate product images and returns safe WebP thumbnails for visual picking."""
+    clean_q = re.sub(r'[\x00-\x1f\x7f]', ' ', str(query or '')).strip()[:80]
+    if len(clean_q) < 2:
+        raise ValueError('Enter a valid device name to search images.')
+    safe_limit = max(1, min(int(limit or 6), 8))
+    candidates = _search_candidate_image_urls(clean_q, limit=safe_limit + 2)
+    results = []
+    for img_url in candidates:
+        try:
+            webp_uri = _download_to_webp_data_uri(img_url)
+            if webp_uri:
+                results.append({'image_base64': webp_uri, 'source_url': img_url[:180]})
+            if len(results) >= safe_limit:
+                break
+        except Exception:
+            continue
+    if not results:
+        raise ValueError(f'No clean product images found for "{clean_q}".')
+    return {
+        'query': clean_q,
+        'count': len(results),
+        'images': results,
+    }
+
+
+def ai_check_and_apply_model_image(model_id: int, force: bool = False) -> dict:
     sec = _get_ai_section()
     data = sec.data_json if isinstance(sec.data_json, dict) else {}
     if not data.get('ai_enabled', True) or not data.get('ai_image_enabled', True):
@@ -364,21 +487,23 @@ def ai_check_and_apply_model_image(model_id: int) -> dict:
 
     model = PhoneModel.objects.select_related('brand', 'brand__category').get(pk=model_id)
     existing = (model.image_base64 or '').strip()
-    if len(existing) > 200:
+    is_svg_placeholder = existing.startswith('data:image/svg+xml')
+    if not force and len(existing) > 200 and not is_svg_placeholder:
         return {
             'status': 'ALREADY_EXISTS',
             'applied': False,
             'model_id': model.id,
-            'message': f'{model.brand.name} {model.name} already has an image.',
+            'message': f'{model.brand.name} {model.name} already has a custom image.',
         }
 
     query = f"{model.brand.name} {model.name}"
-    candidates = _search_candidate_image_urls(query)
+    candidates = _search_candidate_image_urls(query, limit=6)
     if not candidates:
         raise ValueError(f'No clean candidate images found for {query}.')
 
     selected_uri = ''
     ai_meta = {}
+    last_vision_err = None
     for img_url in candidates:
         try:
             webp_uri = _download_to_webp_data_uri(img_url)
@@ -408,16 +533,14 @@ def ai_check_and_apply_model_image(model_id: int) -> dict:
                 selected_uri = webp_uri
                 ai_meta = ai_res
                 break
-        except Exception:
-            if not selected_uri:
-                # Keep first valid WebP if vision endpoint rejects inline image format
-                try:
-                    selected_uri = _download_to_webp_data_uri(img_url)
-                except Exception:
-                    pass
+        except Exception as exc:
+            last_vision_err = exc
+            continue
 
     if not selected_uri:
-        raise ValueError(f'Could not verify a matching image for {query}.')
+        if last_vision_err:
+            raise ValueError(f'Vision AI check failed for {query}: {last_vision_err}')
+        raise ValueError(f'Vision AI rejected all candidate images for {query}. Try Crawl & Pick Image.')
 
     model.image_base64 = selected_uri
     model.save(update_fields=['image_base64'])
@@ -426,21 +549,44 @@ def ai_check_and_apply_model_image(model_id: int) -> dict:
         'applied': True,
         'model_id': model.id,
         'image_base64': selected_uri,
-        'model_used': ai_meta.get('model_used', 'auto-webp'),
-        'message': f'Verified and applied WebP image for {query}.',
+        'model_used': ai_meta.get('model_used', ''),
+        'message': f'AI verified & applied WebP image for {query}.',
     }
 
 
-def ai_suggest_variant_prices(brand_name: str, model_name: str, category_name: str = 'Mobile', storage_spec: str = '128GB') -> dict:
+def ai_suggest_variant_prices(
+    brand_name: str,
+    model_name: str,
+    category_name: str,
+    storage_spec: str,
+    current_mint_price: float = None,
+    current_min_price: float = None,
+) -> dict:
     sec = _get_ai_section()
     data = sec.data_json if isinstance(sec.data_json, dict) else {}
     if not data.get('ai_enabled', True) or not data.get('ai_price_enabled', True):
         raise ValueError('AI Price Suggestion is disabled in Developer Options.')
 
+    clean_brand = re.sub(r'[\x00-\x1f\x7f]', ' ', str(brand_name or '')).strip()[:60]
+    clean_model = re.sub(r'[\x00-\x1f\x7f]', ' ', str(model_name or '')).strip()[:80]
+    clean_cat = re.sub(r'[\x00-\x1f\x7f]', ' ', str(category_name or '')).strip()[:40]
+    clean_spec = re.sub(r'[\x00-\x1f\x7f]', ' ', str(storage_spec or '')).strip()[:40]
+    if not clean_brand or not clean_model or not clean_cat or not clean_spec:
+        raise ValueError('brand_name, model_name, category_name, and storage_spec are all required.')
+
+    anchor_line = ''
+    if current_mint_price and float(current_mint_price) > 0:
+        anchor_line = (
+            f"Current catalog reference (sanity check only, update if inaccurate): "
+            f"Mint ₹{int(round(float(current_mint_price)))}, "
+            f"Min ₹{int(round(float(current_min_price or 0)))}.\n"
+        )
+
     prompt = (
         f"You are an Indian second-hand electronics buyback pricing expert.\n"
-        f"Device: {category_name} | Brand: {brand_name} | Model: {model_name} | Variant/Spec: {storage_spec}\n"
-        f"Estimate realistic Indian buyback prices in INR (integers only):\n"
+        f"Device: {clean_cat} | Brand: {clean_brand} | Model: {clean_model} | Variant/Spec: {clean_spec}\n"
+        f"{anchor_line}"
+        f"Estimate realistic Indian buyback prices in INR (integers only, >= 500):\n"
         f"- mint_price: maximum buyback price for a flawless mint-condition used unit\n"
         f"- min_price: minimum floor buyback price for a heavily worn/faulty working unit (roughly 35%-55% of mint_price)\n"
         f"Return STRICT JSON only: {{\"mint_price\": 15000, \"min_price\": 6000, \"reason\": \"brief note\"}}"
@@ -454,7 +600,6 @@ def ai_suggest_variant_prices(brand_name: str, model_name: str, category_name: s
         max_tokens=1500,
     )
     raw = str(ai_res.get('content') or '').strip()
-    # Try strict JSON object extraction (take last {...} block in case reasoning precedes JSON)
     matches = re.findall(r'\{[^{}]*\}', raw)
     parsed = None
     for cand in reversed(matches):
@@ -466,130 +611,34 @@ def ai_suggest_variant_prices(brand_name: str, model_name: str, category_name: s
         except Exception:
             continue
     if not parsed:
-        m_mint = re.search(r'mint_price["\']?\s*[:=]\s*([0-9][0-9,]*)', raw, re.IGNORECASE)
-        m_min = re.search(r'min_price["\']?\s*[:=]\s*([0-9][0-9,]*)', raw, re.IGNORECASE)
-        if m_mint:
-            parsed = {
-                'mint_price': int(m_mint.group(1).replace(',', '')),
-                'min_price': int(m_min.group(1).replace(',', '')) if m_min else 0,
-                'reason': 'Indian second-hand resale benchmark',
-            }
-    if not parsed:
         raise ValueError(f"AI did not return valid JSON pricing (raw: {raw[:120]})")
-    mint_price = max(500, int(round(float(parsed.get('mint_price') or 0))))
-    min_price = max(200, int(round(float(parsed.get('min_price') or (mint_price * 0.4)))))
-    if min_price > mint_price:
-        min_price = int(mint_price * 0.5)
+
+    try:
+        raw_mint = float(parsed.get('mint_price') or 0)
+    except (TypeError, ValueError):
+        raw_mint = 0
+    if raw_mint < 100:
+        raise ValueError(f"AI returned an unrealistic Mint Price ({raw_mint}). Please retry.")
+
+    mint_price = int(round(raw_mint))
+    try:
+        raw_min = float(parsed.get('min_price') or 0)
+    except (TypeError, ValueError):
+        raw_min = 0
+    if raw_min < 100 or raw_min > mint_price:
+        raise ValueError(
+            f"AI returned an invalid Min Price ({raw_min}) for Mint Price ({mint_price}). Please retry."
+        )
+    min_price = int(round(raw_min))
+    reason = str(parsed.get('reason') or '').strip()[:180]
+    if not reason:
+        raise ValueError('AI did not return a pricing reason. Please retry.')
+
     return {
         'mint_price': mint_price,
         'min_price': min_price,
-        'reason': str(parsed.get('reason') or 'Indian second-hand resale benchmark').strip()[:180],
+        'reason': reason,
         'model_used': ai_res['model_used'],
         'account_label': ai_res['account_label'],
     }
 
-
-def ai_bulk_suggest_variant_prices(variant_ids: list) -> dict:
-    """Generates batched Indian second-hand Mint & Min price previews for up to 25 variants (12 per AI prompt)."""
-    sec = _get_ai_section()
-    data = sec.data_json if isinstance(sec.data_json, dict) else {}
-    if not data.get('ai_enabled', True) or not data.get('ai_price_enabled', True):
-        raise ValueError('AI Price Suggestion is disabled in Developer Options.')
-
-    clean_ids = [int(v) for v in variant_ids if str(v).isdigit()][:25]
-    if not clean_ids:
-        raise ValueError('Select at least one storage variant.')
-
-    variants = list(
-        StorageVariant.objects.select_related('model', 'model__brand', 'model__brand__category')
-        .filter(id__in=clean_ids)
-    )
-    if not variants:
-        raise ValueError('No matching storage variants found.')
-
-    suggestions = []
-    model_used = ''
-    for start in range(0, len(variants), 12):
-        chunk = variants[start:start + 12]
-        rows_input = []
-        for v in chunk:
-            brand_name = getattr(getattr(v.model, 'brand', None), 'name', '') or 'Device'
-            cat_name = getattr(getattr(getattr(v.model, 'brand', None), 'category', None), 'name', '') or 'Mobile'
-            spec = f"{v.ram} / {v.storage}".strip(' /') or v.storage
-            rows_input.append({
-                'id': v.id,
-                'device': f"{cat_name} | {brand_name} {v.model.name} ({spec})",
-                'current_mint': int(float(v.base_price or 0)),
-                'current_min': int(float(v.min_price or 0)),
-            })
-
-        prompt = (
-            "You are an Indian second-hand electronics buyback pricing expert.\n"
-            "For each item below, estimate realistic Indian buyback prices in INR (integers only):\n"
-            "- mint_price: max buyback price for a flawless mint-condition used unit\n"
-            "- min_price: minimum floor buyback price for a heavily worn working unit (roughly 35%-55% of mint_price)\n"
-            "Return STRICT JSON array only (no markdown): "
-            '[{"id": 1, "mint_price": 15000, "min_price": 6500, "reason": "short note"}]\n'
-            f"Items: {json.dumps(rows_input)}"
-        )
-        ai_res = _call_ai_completion(
-            messages=[
-                {'role': 'system', 'content': 'Return ONLY a valid JSON array of objects with keys id, mint_price, min_price, reason.'},
-                {'role': 'user', 'content': prompt},
-            ],
-            use_vision=False,
-            max_tokens=2000,
-        )
-        model_used = ai_res['model_used']
-        raw = str(ai_res.get('content') or '').strip()
-        arr_match = re.search(r'\[[\s\S]*\]', raw)
-        if not arr_match:
-            raise ValueError(f"AI did not return valid JSON array (raw: {raw[:120]})")
-        parsed_list = json.loads(arr_match.group(0))
-        by_id = {int(item['id']): item for item in parsed_list if isinstance(item, dict) and str(item.get('id', '')).isdigit()}
-
-        for v in chunk:
-            ai_item = by_id.get(v.id)
-            if not ai_item:
-                continue
-            mint_price = max(500, int(round(float(ai_item.get('mint_price') or v.base_price or 500))))
-            min_price = max(200, int(round(float(ai_item.get('min_price') or (mint_price * 0.4)))))
-            if min_price > mint_price:
-                min_price = int(mint_price * 0.5)
-            brand_name = getattr(getattr(v.model, 'brand', None), 'name', '') or ''
-            spec = f"{v.ram} / {v.storage}".strip(' /') or v.storage
-            suggestions.append({
-                'id': v.id,
-                'brand_name': brand_name,
-                'model_name': v.model.name,
-                'spec': spec,
-                'current_mint': int(float(v.base_price or 0)),
-                'current_min': int(float(v.min_price or 0)),
-                'mint_price': mint_price,
-                'min_price': min_price,
-                'reason': str(ai_item.get('reason') or 'Indian second-hand market benchmark').strip()[:140],
-            })
-
-    return {
-        'suggestions': suggestions,
-        'count': len(suggestions),
-        'model_used': model_used,
-    }
-
-
-def ai_bulk_apply_variant_prices(items: list, reason: str = 'Bulk AI market optimization') -> dict:
-    from django.db import transaction
-    if not isinstance(items, list) or not items:
-        raise ValueError('No price updates supplied.')
-    updated = 0
-    with transaction.atomic():
-        for item in items[:100]:
-            if not isinstance(item, dict) or not str(item.get('id', '')).isdigit():
-                continue
-            vid = int(item['id'])
-            mint_p = max(500, int(round(float(item.get('mint_price') or 0))))
-            min_p = max(200, int(round(float(item.get('min_price') or (mint_p * 0.4)))))
-            if min_p > mint_p:
-                min_p = int(mint_p * 0.5)
-            updated += StorageVariant.objects.filter(pk=vid).update(base_price=mint_p, min_price=min_p)
-    return {'updated': updated, 'reason': reason}

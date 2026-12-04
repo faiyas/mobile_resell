@@ -387,6 +387,13 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
     bool loadingSeries = true;
     bool seriesLoadTriggered = false;
     bool isSaving = false;
+    final imgSearchCtrl = TextEditingController(
+      text: '${_selectedBrand!.name} ${existing?.name ?? ''}'.trim(),
+    );
+    bool isCrawling = false;
+    bool isAiVerifying = false;
+    String? crawlError;
+    List<String> crawledThumbnails = [];
 
     showModalBottomSheet(
       context: context,
@@ -511,6 +518,184 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
                     ),
                   ],
                 ],
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF4F8F2),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppTheme.primaryGreen.withValues(alpha: 0.25)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Crawl & Search Product Image',
+                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: AppTheme.darkGreen),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: imgSearchCtrl,
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                            decoration: InputDecoration(
+                              hintText: 'Search e.g. Apple iPhone 16',
+                              isDense: true,
+                              filled: true,
+                              fillColor: Colors.white,
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: BorderSide(color: Colors.grey.shade300),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF0F172A),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                          icon: isCrawling
+                              ? const SizedBox(
+                                  width: 14,
+                                  height: 14,
+                                  child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                                )
+                              : const Icon(Icons.travel_explore_rounded, size: 15),
+                          label: Text(isCrawling ? 'Crawling...' : 'Search', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
+                          onPressed: isCrawling
+                              ? null
+                              : () async {
+                                  final q = imgSearchCtrl.text.trim().isNotEmpty
+                                      ? imgSearchCtrl.text.trim()
+                                      : '${_selectedBrand!.name} ${nameCtrl.text.trim()}'.trim();
+                                  if (q.length < 2) {
+                                    setM(() => crawlError = 'Enter a model name first.');
+                                    return;
+                                  }
+                                  imgSearchCtrl.text = q;
+                                  setM(() {
+                                    isCrawling = true;
+                                    crawlError = null;
+                                  });
+                                  try {
+                                    final res = await _api.aiSearchModelImages(q, limit: 6);
+                                    final imgs = (res['images'] as List? ?? [])
+                                        .map((e) => (e is Map ? e['image_base64'] : '')?.toString() ?? '')
+                                        .where((s) => s.isNotEmpty)
+                                        .toList();
+                                    setM(() {
+                                      isCrawling = false;
+                                      crawledThumbnails = imgs;
+                                      if (imgs.isEmpty) crawlError = 'No clean product images found.';
+                                    });
+                                  } catch (e) {
+                                    setM(() {
+                                      isCrawling = false;
+                                      crawlError = e.toString().replaceFirst('Exception: ', '');
+                                    });
+                                  }
+                                },
+                        ),
+                      ],
+                    ),
+                    if (existing != null) ...[
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppTheme.darkGreen,
+                            side: BorderSide(color: AppTheme.primaryGreen.withValues(alpha: 0.45)),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                          icon: isAiVerifying
+                              ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                              : const Icon(Icons.auto_awesome_rounded, size: 15),
+                          label: Text(
+                            isAiVerifying ? 'AI Verifying Best Photo...' : 'AI Auto-Verify & Apply Best',
+                            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
+                          ),
+                          onPressed: isAiVerifying
+                              ? null
+                              : () async {
+                                  setM(() {
+                                    isAiVerifying = true;
+                                    crawlError = null;
+                                  });
+                                  try {
+                                    final res = await _api.aiCheckModelImage(existing.id, force: true);
+                                    final b64 = res['image_base64']?.toString() ?? '';
+                                    setM(() {
+                                      isAiVerifying = false;
+                                      if (b64.isNotEmpty) base64Img = b64;
+                                    });
+                                    if (mounted && _selectedBrand != null) {
+                                      _loadModels(_selectedBrand!, page: _currentPage);
+                                    }
+                                  } catch (e) {
+                                    setM(() {
+                                      isAiVerifying = false;
+                                      crawlError = e.toString().replaceFirst('Exception: ', '');
+                                    });
+                                  }
+                                },
+                        ),
+                      ),
+                    ],
+                    if (crawlError != null) ...[
+                      const SizedBox(height: 6),
+                      Text(crawlError!, style: TextStyle(color: Colors.red.shade700, fontSize: 11, fontWeight: FontWeight.w700)),
+                    ],
+                    if (crawledThumbnails.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      const Text('Tap a crawled image to select:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppTheme.textSecondary)),
+                      const SizedBox(height: 6),
+                      SizedBox(
+                        height: 68,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: crawledThumbnails.length,
+                          separatorBuilder: (_, __) => const SizedBox(width: 8),
+                          itemBuilder: (_, idx) {
+                            final uri = crawledThumbnails[idx];
+                            final decoded = ImageHelper.decodeBase64(uri);
+                            final isSelected = base64Img == uri;
+                            return GestureDetector(
+                              onTap: () => setM(() => base64Img = uri),
+                              child: Container(
+                                width: 64,
+                                height: 64,
+                                padding: const EdgeInsets.all(4),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: isSelected ? AppTheme.primaryGreen : Colors.grey.shade300,
+                                    width: isSelected ? 2.5 : 1,
+                                  ),
+                                ),
+                                child: decoded != null
+                                    ? ClipRRect(
+                                        borderRadius: BorderRadius.circular(7),
+                                        child: Image.memory(decoded, fit: BoxFit.contain),
+                                      )
+                                    : const Icon(Icons.broken_image_outlined, size: 20),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
               const SizedBox(height: 20),
               SizedBox(
@@ -739,6 +924,8 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
     final mintController = TextEditingController(text: variant.basePrice.toStringAsFixed(0));
     final minController = TextEditingController(text: variant.minPrice.toStringAsFixed(0));
     bool isSaving = false;
+    bool isAiLoading = false;
+    Map<String, dynamic>? aiSuggestion;
     String? modalError;
 
     showModalBottomSheet(
@@ -782,7 +969,139 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
                 ],
               ),
               const SizedBox(height: 16),
-              const Text('Mint Price (Top Flawless Offer) (₹)', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Mint Price (Top Flawless Offer) (₹)', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF0F172A),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    icon: isAiLoading
+                        ? const SizedBox(
+                            width: 13,
+                            height: 13,
+                            child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                          )
+                        : const Icon(Icons.auto_awesome_rounded, size: 14, color: Color(0xFFA3E635)),
+                    label: Text(
+                      isAiLoading ? 'Analyzing...' : 'AI Suggest Mint & Min',
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+                    ),
+                    onPressed: isAiLoading
+                        ? null
+                        : () async {
+                            final brandName = (_selectedBrand?.name ?? '').trim();
+                            final categoryName = (_selectedCategory?.name ?? '').trim();
+                            final storageSpec = variant.storage.trim();
+                            if (brandName.isEmpty || categoryName.isEmpty || model.name.trim().isEmpty || storageSpec.isEmpty) {
+                              setMState(() => modalError = 'Category, brand, model, and storage spec are required.');
+                              return;
+                            }
+                            setMState(() {
+                              isAiLoading = true;
+                              modalError = null;
+                              aiSuggestion = null;
+                            });
+                            try {
+                              final res = await _api.aiSuggestPrices(
+                                brandName: brandName,
+                                modelName: model.name.trim(),
+                                categoryName: categoryName,
+                                storageSpec: storageSpec,
+                                currentMintPrice: double.tryParse(mintController.text.trim()),
+                                currentMinPrice: double.tryParse(minController.text.trim()),
+                              );
+                              setMState(() {
+                                isAiLoading = false;
+                                aiSuggestion = res;
+                              });
+                            } catch (e) {
+                              setMState(() {
+                                isAiLoading = false;
+                                modalError = e.toString().replaceFirst('Exception: ', '');
+                              });
+                            }
+                          },
+                  ),
+                ],
+              ),
+              if (aiSuggestion != null) ...[
+                const SizedBox(height: 10),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF0FDF4),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppTheme.primaryGreen.withValues(alpha: 0.4)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'AI Suggestion · ${(aiSuggestion!['model_used'] ?? '').toString()}',
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: AppTheme.darkGreen),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Mint: ₹${aiSuggestion!['mint_price']}  |  Min: ₹${aiSuggestion!['min_price']}',
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: AppTheme.textPrimary),
+                      ),
+                      if ((aiSuggestion!['reason'] ?? '').toString().isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          aiSuggestion!['reason'].toString(),
+                          style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+                        ),
+                      ],
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () => setMState(() => aiSuggestion = null),
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                              ),
+                              child: const Text('Dismiss', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            flex: 2,
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppTheme.primaryGreen,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                              ),
+                              onPressed: () {
+                                mintController.text = aiSuggestion!['mint_price'].toString();
+                                minController.text = aiSuggestion!['min_price'].toString();
+                                setMState(() => aiSuggestion = null);
+                              },
+                              child: const Text('Confirm & Apply', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 6),
               TextField(
                 controller: mintController,

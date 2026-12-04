@@ -977,10 +977,26 @@ def dev_ai_check_image_view(request):
     from .dev_ai import ai_check_and_apply_model_image
     data = request.data if isinstance(request.data, dict) else {}
     model_id = data.get('model_id')
+    force = bool(data.get('force', False))
     if not model_id:
         return Response({'detail': 'model_id is required'}, status=status.HTTP_400_BAD_REQUEST)
     try:
-        return Response(ai_check_and_apply_model_image(int(model_id)))
+        return Response(ai_check_and_apply_model_image(int(model_id), force=force))
+    except Exception as exc:
+        return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def dev_ai_search_images_view(request):
+    if not is_admin_user(request.user):
+        return Response({'detail': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+    from .dev_ai import ai_search_model_images
+    data = request.data if isinstance(request.data, dict) else {}
+    query = str(data.get('query') or '').strip()
+    limit = data.get('limit', 6)
+    try:
+        return Response(ai_search_model_images(query=query, limit=int(limit or 6)))
     except Exception as exc:
         return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -994,44 +1010,22 @@ def dev_ai_suggest_price_view(request):
     data = request.data if isinstance(request.data, dict) else {}
     brand_name = str(data.get('brand_name') or '').strip()
     model_name = str(data.get('model_name') or '').strip()
-    if not brand_name or not model_name:
-        return Response({'detail': 'brand_name and model_name are required'}, status=status.HTTP_400_BAD_REQUEST)
+    category_name = str(data.get('category_name') or '').strip()
+    storage_spec = str(data.get('storage_spec') or '').strip()
+    if not brand_name or not model_name or not category_name or not storage_spec:
+        return Response(
+            {'detail': 'brand_name, model_name, category_name, and storage_spec are required'},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
     try:
         return Response(ai_suggest_variant_prices(
             brand_name=brand_name,
             model_name=model_name,
-            category_name=str(data.get('category_name') or 'Mobile').strip(),
-            storage_spec=str(data.get('storage_spec') or '128GB').strip(),
+            category_name=category_name,
+            storage_spec=storage_spec,
+            current_mint_price=data.get('current_mint_price'),
+            current_min_price=data.get('current_min_price'),
         ))
-    except Exception as exc:
-        return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-
-
-@api_view(['POST'])
-@permission_classes([IsAuthenticated])
-def dev_ai_bulk_suggest_prices_view(request):
-    if not is_admin_user(request.user):
-        return Response({'detail': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
-    from .dev_ai import ai_bulk_suggest_variant_prices
-    data = request.data if isinstance(request.data, dict) else {}
-    variant_ids = data.get('variant_ids') or []
-    try:
-        return Response(ai_bulk_suggest_variant_prices(variant_ids))
-    except Exception as exc:
-        return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-
-
-@api_view(['POST'])
-@permission_classes([IsAuthenticated])
-def dev_ai_bulk_apply_prices_view(request):
-    if not is_admin_user(request.user):
-        return Response({'detail': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
-    from .dev_ai import ai_bulk_apply_variant_prices
-    data = request.data if isinstance(request.data, dict) else {}
-    items = data.get('items') or []
-    reason = str(data.get('reason') or 'Bulk AI market optimization').strip()
-    try:
-        return Response(ai_bulk_apply_variant_prices(items, reason=reason))
     except Exception as exc:
         return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 

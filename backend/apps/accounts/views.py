@@ -117,12 +117,26 @@ def otp_verify_view(request):
 def me_view(request):
     if request.method in ['PUT', 'PATCH']:
         data = request.data.copy() if hasattr(request.data, 'copy') else dict(request.data)
+        data.pop('role', None)
+        data.pop('is_staff', None)
+        data.pop('is_superuser', None)
         new_password = data.pop('password', None)
         if isinstance(new_password, list):
             new_password = new_password[0] if new_password else None
         if new_password is not None and str(new_password).strip():
             if len(str(new_password)) < 6:
                 return Response({'detail': 'Password must be at least 6 characters.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if 'email' in data:
+            raw_email = data.get('email')
+            if isinstance(raw_email, list):
+                raw_email = raw_email[0] if raw_email else ''
+            clean_email = str(raw_email or '').strip().lower()
+            if not clean_email or '@' not in clean_email or '.' not in clean_email.split('@')[-1]:
+                return Response({'detail': 'Please enter a valid email address.'}, status=status.HTTP_400_BAD_REQUEST)
+            if User.objects.filter(email__iexact=clean_email).exclude(pk=request.user.pk).exists():
+                return Response({'detail': 'This email address is already registered to another account.'}, status=status.HTTP_400_BAD_REQUEST)
+            data['email'] = clean_email
 
         serializer = UserSerializer(request.user, data=data, partial=True)
         if serializer.is_valid():

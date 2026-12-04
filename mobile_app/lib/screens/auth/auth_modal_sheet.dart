@@ -6,6 +6,7 @@ import '../../config/theme.dart';
 import '../../config/typography.dart';
 import '../../services/api_service.dart';
 import '../../widgets/glass_container.dart';
+import 'profile_onboarding_screen.dart';
 
 class AuthModalSheet extends StatefulWidget {
   final VoidCallback onSuccess;
@@ -146,14 +147,14 @@ class _AuthModalSheetState extends State<AuthModalSheet> {
 
       if (!mounted) return;
       if (res['success'] == true) {
-        if (res['is_new_user'] == true) {
-          setState(() {
-            _loading = false;
-            _authMode = 'onboarding';
-            _signedUpWithEmail = _otpChannel == 'EMAIL';
-            _infoMsg = 'Account verified! Complete your profile to finish setup.';
-            _error = '';
-          });
+        if (res['is_new_user'] == true || ProfileOnboardingScreen.isProfileIncomplete(_api.currentUser)) {
+          final nav = Navigator.of(context);
+          nav.pop();
+          await nav.push(
+            MaterialPageRoute(
+              builder: (_) => ProfileOnboardingScreen(onCompleted: widget.onSuccess),
+            ),
+          );
           return;
         }
         widget.onSuccess();

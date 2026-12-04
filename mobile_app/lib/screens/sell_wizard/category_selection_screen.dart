@@ -1289,6 +1289,8 @@ class _CategorySelectionScreenState extends State<CategorySelectionScreen> {
     final baseController = TextEditingController(text: variant.basePrice.toStringAsFixed(0));
     final mintController = TextEditingController(text: variant.minPrice.toStringAsFixed(0));
     bool isSaving = false;
+    bool isAiLoading = false;
+    Map<String, dynamic>? aiSuggestion;
     String? modalError;
 
     showModalBottomSheet(
@@ -1353,10 +1355,132 @@ class _CategorySelectionScreenState extends State<CategorySelectionScreen> {
                   style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 20),
-                const Text(
-                  'Mint Price (Top Flawless Offer) (₹)',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Mint Price (Top Flawless Offer) (₹)',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
+                    ),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF0F172A),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                      icon: isAiLoading
+                          ? const SizedBox(
+                              width: 13,
+                              height: 13,
+                              child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                            )
+                          : const Icon(Icons.auto_awesome_rounded, size: 14, color: Color(0xFFA3E635)),
+                      label: Text(
+                        isAiLoading ? 'Analyzing...' : 'AI Suggest',
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+                      ),
+                      onPressed: isAiLoading
+                          ? null
+                          : () async {
+                              final brandName = (_brand?.name ?? '').trim();
+                              final modelName = (_model?.name ?? '').trim();
+                              final categoryName = (_category?.name ?? '').trim();
+                              final storageSpec = variant.storage.trim();
+                              if (brandName.isEmpty || modelName.isEmpty || categoryName.isEmpty || storageSpec.isEmpty) {
+                                setModalState(() => modalError = 'Category, brand, model, and storage spec are required.');
+                                return;
+                              }
+                              setModalState(() {
+                                isAiLoading = true;
+                                modalError = null;
+                                aiSuggestion = null;
+                              });
+                              try {
+                                final res = await _api.aiSuggestPrices(
+                                  brandName: brandName,
+                                  modelName: modelName,
+                                  categoryName: categoryName,
+                                  storageSpec: storageSpec,
+                                  currentMintPrice: double.tryParse(baseController.text.trim()),
+                                  currentMinPrice: double.tryParse(mintController.text.trim()),
+                                );
+                                setModalState(() {
+                                  isAiLoading = false;
+                                  aiSuggestion = res;
+                                });
+                              } catch (e) {
+                                setModalState(() {
+                                  isAiLoading = false;
+                                  modalError = e.toString().replaceFirst('Exception: ', '');
+                                });
+                              }
+                            },
+                    ),
+                  ],
                 ),
+                if (aiSuggestion != null) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF0FDF4),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppTheme.primaryGreen.withValues(alpha: 0.4)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'AI Suggestion · ${(aiSuggestion!['model_used'] ?? '').toString()}',
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: AppTheme.darkGreen),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Mint: ₹${aiSuggestion!['mint_price']}  |  Min: ₹${aiSuggestion!['min_price']}',
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: AppTheme.textPrimary),
+                        ),
+                        if ((aiSuggestion!['reason'] ?? '').toString().isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            aiSuggestion!['reason'].toString(),
+                            style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+                          ),
+                        ],
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () => setModalState(() => aiSuggestion = null),
+                                child: const Text('Dismiss', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              flex: 2,
+                              child: ElevatedButton(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppTheme.primaryGreen,
+                                  foregroundColor: Colors.white,
+                                ),
+                                onPressed: () {
+                                  baseController.text = aiSuggestion!['mint_price'].toString();
+                                  mintController.text = aiSuggestion!['min_price'].toString();
+                                  setModalState(() => aiSuggestion = null);
+                                },
+                                child: const Text('Confirm & Apply', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 6),
                 TextField(
                   controller: baseController,

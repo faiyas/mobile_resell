@@ -18,6 +18,7 @@ import 'orders/track_order_screen.dart';
 import 'agent/agent_dashboard_screen.dart';
 import 'agent/agent_inspection_screen.dart';
 import 'admin/admin_portal_screen.dart';
+import 'auth/profile_onboarding_screen.dart';
 import 'auth/auth_modal_sheet.dart';
 import '../widgets/privacy_policy_modal.dart';
 import '../services/app_update_service.dart';
@@ -54,15 +55,37 @@ class _HomeScreenState extends State<HomeScreen> {
   final PageController _heroPageController = PageController();
   int _currentHeroSlide = 0;
   Timer? _heroAutoScrollTimer;
+  bool _onboardingGateOpen = false;
 
   @override
   void initState() {
     super.initState();
-    _loadInitialData();
+    _loadInitialData().whenComplete(_enforceOnboardingIfIncomplete);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _enforceOnboardingIfIncomplete());
     ContactLauncher.refreshFromServer().then((_) {
       if (mounted) setState(() {});
     });
     AppNotificationService().syncRemoteNotifications();
+  }
+
+  Future<void> _enforceOnboardingIfIncomplete() async {
+    if (!mounted || _onboardingGateOpen) return;
+    final user = _api.currentUser;
+    if (user == null) return;
+    if (!ProfileOnboardingScreen.isProfileIncomplete(user)) return;
+
+    _onboardingGateOpen = true;
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ProfileOnboardingScreen(
+          onCompleted: () {
+            if (mounted) setState(() {});
+          },
+        ),
+      ),
+    );
+    _onboardingGateOpen = false;
+    if (mounted) setState(() {});
   }
 
   Future<void> _checkAppUpdates() async {}
@@ -2671,6 +2694,7 @@ class _ProfileDetailsCardState extends State<_ProfileDetailsCard> {
 
   late TextEditingController _nameCtrl;
   late TextEditingController _phoneCtrl;
+  late TextEditingController _emailCtrl;
   late TextEditingController _addressCtrl;
   late TextEditingController _cityCtrl;
   late TextEditingController _pincodeCtrl;
@@ -2678,22 +2702,32 @@ class _ProfileDetailsCardState extends State<_ProfileDetailsCard> {
 
   bool _isSaving = false;
   bool _isExpanded = true;
+  bool _pinLoading = false;
+  Map<String, dynamic>? _pinInfo;
 
   @override
   void initState() {
     super.initState();
     _nameCtrl = TextEditingController(text: widget.user.fullName);
     _phoneCtrl = TextEditingController(text: widget.user.phone);
+    final rawEmail = widget.user.email.trim();
+    final isSyntheticEmail =
+        rawEmail.endsWith('@zunobuyback.com') || rawEmail.endsWith('@dollyresell.com');
+    _emailCtrl = TextEditingController(text: isSyntheticEmail ? '' : rawEmail);
     _addressCtrl = TextEditingController(text: widget.user.defaultAddress);
     _cityCtrl = TextEditingController(text: widget.user.city);
     _pincodeCtrl = TextEditingController(text: widget.user.pincode);
     _upiCtrl = TextEditingController(text: widget.user.defaultUpiId);
+    if (widget.user.pincode.trim().length == 6) {
+      _verifyProfilePincode(widget.user.pincode.trim());
+    }
   }
 
   @override
   void dispose() {
     _nameCtrl.dispose();
     _phoneCtrl.dispose();
+    _emailCtrl.dispose();
     _addressCtrl.dispose();
     _cityCtrl.dispose();
     _pincodeCtrl.dispose();
@@ -2701,16 +2735,59 @@ class _ProfileDetailsCardState extends State<_ProfileDetailsCard> {
     super.dispose();
   }
 
+  Future<void> _verifyProfilePincode(String pin) async {
+    final clean = pin.trim();
+    if (clean.length != 6 || int.tryParse(clean) == null) {
+      if (mounted) setState(() => _pinInfo = null);
+      return;
+    }
+    if (mounted) setState(() => _pinLoading = true);
+    final info = await _api.lookupPincode(clean);
+    if (!mounted) return;
+    setState(() {
+      _pinLoading = false;
+      _pinInfo = info;
+      if (info != null && info['valid'] == true) {
+        final city = (info['city'] ?? '').toString().trim();
+        if (city.isNotEmpty) {
+          _cityCtrl.text = city;
+        }
+      }
+    });
+  }
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
+    final pin = _pincodeCtrl.text.trim();
+    if (_pinInfo == null || _pinInfo!['pincode']?.toString() != pin) {
+      await _verifyProfilePincode(pin);
+    }
+    if (_pinInfo == null || _pinInfo!['valid'] != true) {
+      if (mounted) {
+        AppToast.show(context, 'Please enter a valid 6-digit Indian pincode.', backgroundColor: Colors.red.shade700);
+      }
+      return;
+    }
+    if (_pinInfo!['serviceable'] == false) {
+      if (mounted) {
+        AppToast.show(
+          context,
+          (_pinInfo!['message'] ?? 'Sorry, doorstep pickup is not available for this pincode.').toString(),
+          backgroundColor: Colors.red.shade700,
+        );
+      }
+      return;
+    }
+
     setState(() => _isSaving = true);
     try {
       await _api.updateProfile({
         'full_name': _nameCtrl.text.trim(),
         'phone': _phoneCtrl.text.trim(),
+        'email': _emailCtrl.text.trim().toLowerCase(),
         'default_address': _addressCtrl.text.trim(),
         'city': _cityCtrl.text.trim(),
-        'pincode': _pincodeCtrl.text.trim(),
+        'pincode': pin,
         'default_upi_id': _upiCtrl.text.trim(),
       });
       widget.onSaved();
@@ -2794,6 +2871,25 @@ class _ProfileDetailsCardState extends State<_ProfileDetailsCard> {
               ),
               const SizedBox(height: 10),
               TextFormField(
+                controller: _emailCtrl,
+                keyboardType: TextInputType.emailAddress,
+                decoration: InputDecoration(
+                  labelText: 'Email Address *',
+                  hintText: 'you@example.com',
+                  prefixIcon: const Icon(Icons.email_outlined, color: AppTheme.primaryGreen, size: 20),
+                  filled: true,
+                  fillColor: Colors.white.withOpacity(0.85),
+                ),
+                validator: (val) {
+                  final v = (val ?? '').trim();
+                  if (v.isEmpty || !v.contains('@') || !v.contains('.')) {
+                    return 'Enter valid email address';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
                 controller: _addressCtrl,
                 maxLines: 2,
                 decoration: InputDecoration(
@@ -2826,17 +2922,66 @@ class _ProfileDetailsCardState extends State<_ProfileDetailsCard> {
                     child: TextFormField(
                       controller: _pincodeCtrl,
                       keyboardType: TextInputType.number,
+                      maxLength: 6,
+                      onChanged: _verifyProfilePincode,
                       decoration: InputDecoration(
                         labelText: 'Pincode *',
+                        counterText: '',
                         prefixIcon: const Icon(Icons.pin_drop_outlined, color: AppTheme.primaryGreen, size: 20),
+                        suffixIcon: _pinLoading
+                            ? const Padding(
+                                padding: EdgeInsets.all(12),
+                                child: SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                ),
+                              )
+                            : (_pinInfo != null
+                                ? Icon(
+                                    _pinInfo!['valid'] == true && _pinInfo!['serviceable'] != false
+                                        ? Icons.verified_rounded
+                                        : Icons.error_outline_rounded,
+                                    color: _pinInfo!['valid'] == true && _pinInfo!['serviceable'] != false
+                                        ? AppTheme.primaryGreen
+                                        : Colors.red.shade600,
+                                    size: 20,
+                                  )
+                                : null),
                         filled: true,
                         fillColor: Colors.white.withOpacity(0.85),
                       ),
-                      validator: (val) => val == null || val.trim().length < 6 ? 'Enter pincode' : null,
+                      validator: (val) => val == null || val.trim().length < 6 ? 'Enter 6-digit pincode' : null,
                     ),
                   ),
                 ],
               ),
+              if (_pinInfo != null) ...[
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: (_pinInfo!['valid'] == true && _pinInfo!['serviceable'] != false)
+                        ? AppTheme.primaryGreen.withOpacity(0.10)
+                        : Colors.red.withOpacity(0.08),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    _pinInfo!['valid'] == true
+                        ? (_pinInfo!['serviceable'] == false
+                            ? (_pinInfo!['message'] ?? 'Pickup not available for this pincode.').toString()
+                            : 'Verified: ${(_pinInfo!['city'] ?? '').toString()}, ${(_pinInfo!['state'] ?? '').toString()}')
+                        : (_pinInfo!['message'] ?? 'Invalid pincode').toString(),
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: (_pinInfo!['valid'] == true && _pinInfo!['serviceable'] != false)
+                          ? AppTheme.primaryGreen
+                          : Colors.red.shade700,
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 10),
               TextFormField(
                 controller: _upiCtrl,
