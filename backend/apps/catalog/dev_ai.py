@@ -281,18 +281,20 @@ def _call_ai_completion(messages: list, use_vision: bool = False, account_id: st
                 'temperature': 0.2,
                 'max_tokens': max_tokens,
             },
-            timeout=25,
+            timeout=35,
         )
         if resp.status_code >= 400:
             raise ValueError(f"HTTP {resp.status_code}: {resp.text[:160]}")
         body = resp.json()
         msg_obj = (body.get('choices') or [{}])[0].get('message') or {}
-        content = msg_obj.get('content') or msg_obj.get('reasoning_content') or ''
-        if not str(content).strip():
+        content = str(msg_obj.get('content') or '').strip()
+        reasoning = str(msg_obj.get('reasoning_content') or '').strip()
+        final_text = content or reasoning
+        if not final_text:
             raise ValueError(f"Model {model_name} returned empty response.")
         _record_ai_usage(acc['id'], 'OK', '')
         return {
-            'content': content,
+            'content': final_text,
             'model_used': model_name,
             'account_label': acc['label'],
         }
@@ -597,7 +599,7 @@ def ai_suggest_variant_prices(
             {'role': 'user', 'content': prompt},
         ],
         use_vision=False,
-        max_tokens=1500,
+        max_tokens=4096,
     )
     raw = str(ai_res.get('content') or '').strip()
     matches = re.findall(r'\{[^{}]*\}', raw)
@@ -611,7 +613,10 @@ def ai_suggest_variant_prices(
         except Exception:
             continue
     if not parsed:
-        raise ValueError(f"AI did not return valid JSON pricing (raw: {raw[:120]})")
+        raise ValueError(
+            f"AI model ({ai_res['model_used']}) did not return valid JSON pricing (raw: {raw[:120]}). "
+            "If using a thinking model, switch Text Model in Developer Options -> AI to a fast instruct model (e.g. meta/llama-3.3-70b-instruct)."
+        )
 
     try:
         raw_mint = float(parsed.get('mint_price') or 0)

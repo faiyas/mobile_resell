@@ -205,7 +205,7 @@ class _ProfileOnboardingScreenState extends State<ProfileOnboardingScreen> {
     return PopScope(
       canPop: false,
       child: Scaffold(
-        backgroundColor: AppTheme.canvasBg,
+        backgroundColor: AppTheme.canvas,
         appBar: AppBar(
           automaticallyImplyLeading: false,
           backgroundColor: AppTheme.textPrimary,

@@ -28,6 +28,7 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
   final ImagePicker _picker = ImagePicker();
 
   BrandModel? _selectedBrand;
+  List<DeviceCategoryModel> _categories = [];
   List<PhoneModelItem> _models = [];
   bool _isLoadingModels = false;
   String _searchQuery = '';
@@ -44,6 +45,9 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
   @override
   void initState() {
     super.initState();
+    _api.getDeviceCategories().then((cats) {
+      if (mounted) setState(() => _categories = cats);
+    }).catchError((_) {});
     if (widget.brands.isNotEmpty) {
       _selectedBrand = widget.brands.first;
       _loadModels(widget.brands.first, page: 1);
@@ -997,7 +1001,16 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
                         ? null
                         : () async {
                             final brandName = (_selectedBrand?.name ?? '').trim();
-                            final categoryName = (_selectedCategory?.name ?? '').trim();
+                            if (_categories.isEmpty) {
+                              try {
+                                _categories = await _api.getDeviceCategories();
+                              } catch (_) {}
+                            }
+                            final catId = _selectedBrand?.categoryId;
+                            final matchedCats = catId != null
+                                ? _categories.where((c) => c.id == catId).toList()
+                                : <DeviceCategoryModel>[];
+                            final categoryName = matchedCats.isNotEmpty ? matchedCats.first.name.trim() : '';
                             final storageSpec = variant.storage.trim();
                             if (brandName.isEmpty || categoryName.isEmpty || model.name.trim().isEmpty || storageSpec.isEmpty) {
                               setMState(() => modalError = 'Category, brand, model, and storage spec are required.');
