@@ -179,6 +179,33 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
   const [aiPriceLoading, setAiPriceLoading] = useState(false);
   const [aiPriceSuggestion, setAiPriceSuggestion] = useState(null);
   const [aiPriceError, setAiPriceError] = useState('');
+  const [crawlQuery, setCrawlQuery] = useState('');
+  const [crawlLoading, setCrawlLoading] = useState(false);
+  const [crawledImages, setCrawledImages] = useState([]);
+  const [crawlError, setCrawlError] = useState('');
+
+  const handleCrawlModelImages = async (customQuery = '') => {
+    const brandObj = brands.find((b) => String(b.id) === String(modelForm.brand || ''));
+    const fallbackQ = [brandObj?.name || '', modelForm.name || ''].filter(Boolean).join(' ').trim();
+    const q = String(customQuery || crawlQuery || fallbackQ).trim();
+    if (q.length < 2) {
+      setCrawlError('Enter a brand/model name to search images.');
+      return;
+    }
+    setCrawlQuery(q);
+    setCrawlLoading(true);
+    setCrawlError('');
+    try {
+      const res = await api.aiSearchModelImages(q, 6);
+      const imgs = Array.isArray(res.images) ? res.images : [];
+      setCrawledImages(imgs);
+      if (imgs.length === 0) setCrawlError('No clean product images found.');
+    } catch (err) {
+      setCrawlError(err.message || 'Image crawl failed.');
+    } finally {
+      setCrawlLoading(false);
+    }
+  };
 
   const handleAiCheckApplyImage = async (modelObj) => {
     if (!modelObj?.id) return;
@@ -758,6 +785,10 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
         is_active: true
       });
     }
+    const brandNameForQ = model?.brand_name || brands.find((b) => String(b.id) === String(model?.brand || filterBrandId || ''))?.name || '';
+    setCrawlQuery([brandNameForQ, model?.name || ''].filter(Boolean).join(' ').trim());
+    setCrawledImages([]);
+    setCrawlError('');
     setModelModalOpen(true);
   };
 
@@ -2779,19 +2810,18 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                             {m.image_base64 ? (
                               <img src={formatImageSrc(m.image_base64)} alt={m.name} className="max-h-20 max-w-full object-contain" />
                             ) : (
-                              <div className="flex flex-col items-center gap-1.5">
-                                <Smartphone className="w-8 h-8 text-slate-400" />
-                                <button
-                                  type="button"
-                                  onClick={() => handleAiCheckApplyImage(m)}
-                                  disabled={aiImageLoadingId === m.id}
-                                  className="px-2.5 py-1 rounded-lg bg-[#65A30D] hover:bg-slate-900 text-white text-[10px] font-bold flex items-center gap-1 transition disabled:opacity-60"
-                                >
-                                  <RefreshCw className={`w-3 h-3 ${aiImageLoadingId === m.id ? 'animate-spin' : ''}`} />
-                                  <span>{aiImageLoadingId === m.id ? 'Checking AI...' : 'AI Check & Apply Image'}</span>
-                                </button>
-                              </div>
+                              <Smartphone className="w-8 h-8 text-slate-400" />
                             )}
+                            <button
+                              type="button"
+                              onClick={() => handleAiCheckApplyImage(m)}
+                              disabled={aiImageLoadingId === m.id}
+                              title="AI Check & Apply Image"
+                              className="absolute bottom-1.5 right-1.5 px-2 py-1 rounded-lg bg-[#65A30D] hover:bg-slate-900 text-white text-[10px] font-bold flex items-center gap-1 shadow-sm transition disabled:opacity-60"
+                            >
+                              <RefreshCw className={`w-3 h-3 ${aiImageLoadingId === m.id ? 'animate-spin' : ''}`} />
+                              <span>{aiImageLoadingId === m.id ? 'AI...' : 'AI Image'}</span>
+                            </button>
                           </div>
 
                           <h4 className="font-extrabold text-slate-900 text-sm">{m.name}</h4>
@@ -4020,6 +4050,67 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                 </span>
                 <span className="text-[10px] text-slate-400">Stores directly as Base64 in DB and renders on mobile</span>
               </label>
+            </div>
+
+            {/* Crawl & Search Product Image */}
+            <div className="mt-3 p-3 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-black text-emerald-900">Crawl &amp; Search Product Image</span>
+                {editingModel?.id && (
+                  <button
+                    type="button"
+                    disabled={aiImageLoadingId === editingModel.id}
+                    onClick={() => handleAiCheckApplyImage(editingModel)}
+                    className="px-2.5 py-1 rounded-lg bg-[#65A30D] hover:bg-slate-900 text-white text-[10px] font-bold flex items-center gap-1 transition disabled:opacity-60"
+                  >
+                    <RefreshCw className={`w-3 h-3 ${aiImageLoadingId === editingModel.id ? 'animate-spin' : ''}`} />
+                    <span>{aiImageLoadingId === editingModel.id ? 'AI Verifying...' : 'AI Auto-Verify Best'}</span>
+                  </button>
+                )}
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={crawlQuery}
+                  onChange={(e) => setCrawlQuery(e.target.value)}
+                  placeholder="e.g. Apple iPhone 16"
+                  className="flex-1 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+                <button
+                  type="button"
+                  disabled={crawlLoading}
+                  onClick={() => handleCrawlModelImages(crawlQuery)}
+                  className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition disabled:opacity-60"
+                >
+                  <RefreshCw className={`w-3 h-3 ${crawlLoading ? 'animate-spin' : ''}`} />
+                  <span>{crawlLoading ? 'Crawling...' : 'Search'}</span>
+                </button>
+              </div>
+              {crawlError && (
+                <p className="text-[11px] font-bold text-rose-700">{crawlError}</p>
+              )}
+              {crawledImages.length > 0 && (
+                <div>
+                  <p className="text-[10px] font-bold text-slate-500 mb-1.5">Click a crawled photo to apply:</p>
+                  <div className="grid grid-cols-6 gap-2">
+                    {crawledImages.map((item, idx) => {
+                      const selected = modelForm.image_base64 === item.image_base64;
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => setModelForm((prev) => ({ ...prev, image_base64: item.image_base64 }))}
+                          className={`h-14 rounded-lg bg-white p-1 border-2 flex items-center justify-center transition ${
+                            selected ? 'border-[#65A30D] ring-2 ring-[#65A30D]/30' : 'border-slate-200 hover:border-slate-400'
+                          }`}
+                        >
+                          <img src={item.image_base64} alt="" className="max-h-full max-w-full object-contain" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
