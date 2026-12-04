@@ -242,7 +242,23 @@ def _record_ai_usage(acc_id: str, status_str: str, error_msg: str = ''):
         pass
 
 
-def _call_ai_completion(messages: list, use_vision: bool = False, account_id: str = None, max_tokens: int = 250) -> dict:
+FAST_JSON_MODELS = [
+    'meta/llama-3.3-70b-instruct',
+    'meta/llama-3.1-70b-instruct',
+    'nvidia/llama-3.1-nemotron-70b-instruct',
+    'mistralai/mixtral-8x22b-instruct-v0.1',
+    'google/gemma-2-27b-it',
+]
+
+
+def _call_ai_completion(
+    messages: list,
+    use_vision: bool = False,
+    account_id: str = None,
+    max_tokens: int = 250,
+    prefer_fast_json: bool = False,
+    timeout: int = 22,
+) -> dict:
     """Runs strictly against the single active AI key with no fallback."""
     sec = _get_ai_section()
     data = sec.data_json if isinstance(sec.data_json, dict) else {}
@@ -266,6 +282,14 @@ def _call_ai_completion(messages: list, use_vision: bool = False, account_id: st
         raise ValueError(f"Active AI key '{acc['label']}' could not be decrypted.")
 
     model_name = acc['vision_model'] if use_vision else acc['text_model']
+    if prefer_fast_json and not use_vision:
+        avail = set(acc.get('available_models') or [])
+        is_slow_reasoning = any(k in model_name.lower() for k in ('nemotron-3.5', 'kimi', 'deepseek-r1', 'qwq', 'glm-5', 'thinking'))
+        if is_slow_reasoning and avail:
+            fast_match = next((m for m in FAST_JSON_MODELS if m in avail), None)
+            if fast_match:
+                model_name = fast_match
+
     url = f"{acc['base_url']}/chat/completions"
     try:
         resp = requests.post(
@@ -281,7 +305,7 @@ def _call_ai_completion(messages: list, use_vision: bool = False, account_id: st
                 'temperature': 0.2,
                 'max_tokens': max_tokens,
             },
-            timeout=35,
+            timeout=timeout,
         )
         if resp.status_code >= 400:
             raise ValueError(f"HTTP {resp.status_code}: {resp.text[:160]}")
@@ -323,7 +347,8 @@ def test_dev_ai_connection(account_id: str = None) -> dict:
 
 _BLOCKED_IMAGE_HOSTS = (
     'shutterstock', 'istockphoto', 'alamy', 'dreamstime', '123rf',
-    'gettyimages', 'depositphotos', 'vecteezy',
+    'gettyimages', 'depositphotos', 'vecteezy', 'wikimedia.org', 'wikipedia.org',
+    'pinterest', 'freepik',
 )
 
 
@@ -395,7 +420,10 @@ def _search_candidate_image_urls(query: str, limit: int = 6) -> list:
     clean_q = re.sub(r'[\x00-\x1f\x7f]', ' ', str(query or '')).strip()[:80]
     if not clean_q:
         return []
-    headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
+    headers = {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        'Accept-Language': 'en-US,en;q=0.9',
+    }
     urls = []
     seen = set()
 
@@ -403,15 +431,51 @@ def _search_candidate_image_urls(query: str, limit: int = 6) -> list:
         u = str(u or '').strip()
         if not u or u in seen or not u.startswith(('http://', 'https://')):
             return
-        if any(bad in u.lower() for bad in _BLOCKED_IMAGE_HOSTS):
+        low = u.lower()
+        if any(bad in low for bad in _BLOCKED_IMAGE_HOSTS):
             return
         seen.add(u)
         urls.append(u)
 
-    # 1. Primary source: Bing Images
+    # 1. Source 1: GSMArena official studio product photos (fast, clean, electronics-only)
     try:
-        q = urllib.parse.quote_plus(f"{clean_q} official product png")
-        r = requests.get(f"https://www.bing.com/images/search?q={q}&form=HDRSC2", headers=headers, timeout=6)
+        slug_base = re.sub(r'[^a-z0-9]+', '-', clean_q.lower()).strip('-')
+        for cand_slug in dict.fromkeys([
+            slug_base,
+            slug_base.replace('-5g', ''),
+            f"{slug_base}-5g" if '-5g' not in slug_base else slug_base,
+        ]):
+            if not cand_slug:
+                continue
+            gsm_url = f"https://fdn2.gsmarena.com/vv/bigpic/{cand_slug}.jpg"
+            try:
+                head_r = requests.head(gsm_url, headers=headers, timeout=3, allow_redirects=True)
+                if head_r.status_code == 200 and int(head_r.headers.get('Content-Length') or 2000) > 1500:
+                    _add_url(gsm_url)
+            except Exception:
+                pass
+        if len(urls) < limit:
+            gs = requests.get(
+                f"https://www.gsmarena.com/res.php3?sSearch={urllib.parse.quote_plus(clean_q)}",
+                headers=headers,
+                timeout=5,
+            )
+            if gs.status_code == 200:
+                for img_src in re.findall(r'https://fdn2\.gsmarena\.com/vv/bigpic/[a-zA-Z0-9_-]+\.(?:jpg|png|webp)', gs.text):
+                    _add_url(img_src)
+                    if len(urls) >= limit:
+                        return urls
+    except Exception:
+        pass
+
+    # 2. Source 2: Bing Images with Strict SafeSearch (&adlt=strict) + electronics context
+    try:
+        q = urllib.parse.quote_plus(f"{clean_q} smartphone phone official product")
+        r = requests.get(
+            f"https://www.bing.com/images/search?q={q}&form=HDRSC2&adlt=strict",
+            headers=headers,
+            timeout=6,
+        )
         if r.status_code == 200:
             for u in re.findall(r'murl&quot;:&quot;(https?://[^&]+?)&quot;', r.text):
                 _add_url(u)
@@ -420,23 +484,28 @@ def _search_candidate_image_urls(query: str, limit: int = 6) -> list:
     except Exception:
         pass
 
-    # 2. Fallback source: Wikimedia Commons API (reliable JSON, zero anti-bot block)
+    # 3. Source 3: DuckDuckGo Images with Strict SafeSearch (p=1) + electronics context
     try:
-        wm_q = urllib.parse.quote_plus(clean_q)
-        wm_url = (
-            "https://commons.wikimedia.org/w/api.php?action=query&generator=search"
-            f"&gsrsearch={wm_q}&gsrnamespace=6&gsrlimit={limit}&prop=imageinfo&iiprop=url&format=json"
+        ddg_q = f"{clean_q} phone product"
+        r0 = requests.get(
+            'https://duckduckgo.com/',
+            params={'q': ddg_q, 'iax': 'images', 'ia': 'images'},
+            headers=headers,
+            timeout=5,
         )
-        r = requests.get(wm_url, headers={'User-Agent': 'ZunoBuyBack/1.0'}, timeout=6)
-        if r.status_code == 200:
-            pages = (r.json().get('query') or {}).get('pages') or {}
-            for p in pages.values():
-                info = (p.get('imageinfo') or [{}])[0]
-                u = info.get('url') or ''
-                if u.lower().endswith(('.png', '.jpg', '.jpeg', '.webp')):
-                    _add_url(u)
-                if len(urls) >= limit:
-                    return urls
+        vqd_m = re.search(r'vqd=["\']([^"\']+)["\']', r0.text) or re.search(r'vqd=([0-9-]+)&', r0.text)
+        if vqd_m:
+            r1 = requests.get(
+                'https://duckduckgo.com/i.js',
+                params={'l': 'in-en', 'o': 'json', 'q': ddg_q, 'vqd': vqd_m.group(1), 'f': ',,,', 'p': '1'},
+                headers={**headers, 'Referer': 'https://duckduckgo.com/'},
+                timeout=6,
+            )
+            if r1.status_code == 200:
+                for item in (r1.json().get('results') or []):
+                    _add_url(item.get('image') or '')
+                    if len(urls) >= limit:
+                        return urls
     except Exception:
         pass
 
@@ -595,11 +664,13 @@ def ai_suggest_variant_prices(
     )
     ai_res = _call_ai_completion(
         messages=[
-            {'role': 'system', 'content': 'Return ONLY a valid JSON object with keys mint_price, min_price, reason. Do not include markdown or extra text.'},
+            {'role': 'system', 'content': 'Return ONLY a valid JSON object with keys mint_price, min_price, reason. Do not include markdown, reasoning, or extra text.'},
             {'role': 'user', 'content': prompt},
         ],
         use_vision=False,
-        max_tokens=4096,
+        max_tokens=600,
+        prefer_fast_json=True,
+        timeout=22,
     )
     raw = str(ai_res.get('content') or '').strip()
     matches = re.findall(r'\{[^{}]*\}', raw)
