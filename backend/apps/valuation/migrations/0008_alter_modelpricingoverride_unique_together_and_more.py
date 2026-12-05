@@ -7,7 +7,6 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('catalog', '0006_businesssetting_gst_number_and_more'),
         ('valuation', '0007_evaluationtriagequestion_disables_question_codes'),
     ]
 
