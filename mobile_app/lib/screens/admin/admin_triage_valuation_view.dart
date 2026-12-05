@@ -1147,7 +1147,7 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
     final filteredSteps = _conditionSteps.where((s) {
       if (_stepsSearch.trim().isEmpty) return true;
       final q = _stepsSearch.trim().toLowerCase();
-      return s.name.toLowerCase().contains(q) || s.brandName.toLowerCase().contains(q);
+      return s.name.toLowerCase().contains(q) || (s.brandName ?? '').toLowerCase().contains(q);
     }).toList();
     final totalPages = (filteredSteps.length / 10).ceil().clamp(1, 999);
     final safePage = _stepsPage.clamp(1, totalPages);
