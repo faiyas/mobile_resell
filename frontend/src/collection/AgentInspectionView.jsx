@@ -5,6 +5,7 @@ import {
   CheckCircle2, RefreshCw, X, FileText, ChevronDown, ChevronUp, AlertTriangle
 } from 'lucide-react';
 import { api } from '../services/api';
+import useSilentSync from '../hooks/useSilentSync';
 import { fileToBase64 } from '../utils/imageCompressor';
 import ImageZoomModal from '../components/ImageZoomModal';
 
@@ -46,8 +47,14 @@ export default function AgentInspectionView({ currentUser }) {
     loadAssignedSales();
   }, []);
 
-  const loadAssignedSales = async (preserveSelectedId = null) => {
-    setLoading(true);
+  useSilentSync(Boolean(currentUser), (changed) => {
+    if (changed.has('orders') || changed.has('inspections') || changed.has('payouts')) {
+      loadAssignedSales(selectedSale?.id || null, true);
+    }
+  });
+
+  const loadAssignedSales = async (preserveSelectedId = null, silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const data = await api.getSales();
       // Auto-prioritize in Indian Standard Time (IST): Overdue missed pickups first
@@ -61,15 +68,19 @@ export default function AgentInspectionView({ currentUser }) {
         const target = preserveSelectedId 
           ? sorted.find(s => s.id === preserveSelectedId) || sorted[0]
           : (selectedSale ? sorted.find(s => s.id === selectedSale.id) || sorted[0] : sorted[0]);
-        selectOrderForInspection(target);
+        if (!silent || !selectedSale || selectedSale.id !== target.id) {
+          selectOrderForInspection(target);
+        } else {
+          setSelectedSale(target);
+        }
       } else {
         setSelectedSale(null);
         setSaleDetails(null);
       }
     } catch (e) {
-      console.error(e);
+      if (!silent) console.error(e);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 

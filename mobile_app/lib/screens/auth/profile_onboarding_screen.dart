@@ -214,16 +214,9 @@ class _ProfileOnboardingScreenState extends State<ProfileOnboardingScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Complete Your Profile', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
-              Text('Required once before continuing', style: TextStyle(fontSize: 11, color: Colors.white70)),
+              Text('Required before continuing', style: TextStyle(fontSize: 11, color: Colors.white70)),
             ],
           ),
-          actions: [
-            TextButton.icon(
-              onPressed: _loading ? null : _signOut,
-              icon: const Icon(Icons.logout_rounded, size: 16, color: Colors.white70),
-              label: const Text('Switch', style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w700)),
-            ),
-          ],
         ),
         body: SafeArea(
           child: SingleChildScrollView(

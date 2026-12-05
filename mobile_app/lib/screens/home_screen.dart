@@ -23,6 +23,7 @@ import 'auth/auth_modal_sheet.dart';
 import '../widgets/privacy_policy_modal.dart';
 import '../services/app_update_service.dart';
 import '../services/app_notification_service.dart';
+import '../services/live_sync_service.dart';
 import '../widgets/notification_center_sheet.dart';
 import '../utils/contact_launcher.dart';
 import '../widgets/brand_logo.dart';
@@ -56,6 +57,7 @@ class _HomeScreenState extends State<HomeScreen> {
   int _currentHeroSlide = 0;
   Timer? _heroAutoScrollTimer;
   bool _onboardingGateOpen = false;
+  StreamSubscription<Set<String>>? _syncSub;
 
   @override
   void initState() {
@@ -66,6 +68,22 @@ class _HomeScreenState extends State<HomeScreen> {
       if (mounted) setState(() {});
     });
     AppNotificationService().syncRemoteNotifications();
+    LiveSyncService().start();
+    _syncSub = LiveSyncService().stream.listen((changed) async {
+      if (!mounted) return;
+      if (changed.contains('profile')) {
+        try {
+          await _api.getProfile();
+          if (mounted) {
+            setState(() {});
+            _enforceOnboardingIfIncomplete();
+          }
+        } catch (_) {}
+      }
+      if (changed.contains('catalog')) {
+        _loadInitialData();
+      }
+    });
   }
 
   Future<void> _enforceOnboardingIfIncomplete() async {
@@ -92,6 +110,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _syncSub?.cancel();
     _heroAutoScrollTimer?.cancel();
     _heroPageController.dispose();
     _brandsAutoScrollTimer?.cancel();

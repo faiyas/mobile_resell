@@ -664,3 +664,20 @@ def audit_logs_purge_view(request):
     })
 
 
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def sync_stamp_view(request):
+    """O(1) RAM-cached per-user sync stamps with ETag/304 support for silent 15s live updates."""
+    from django.http import HttpResponseNotModified
+    from .sync_stamps import compute_stamp_etag, get_user_sync_stamps
+
+    stamps = get_user_sync_stamps(request.user)
+    etag = compute_stamp_etag(stamps)
+    if request.META.get('HTTP_IF_NONE_MATCH') == etag:
+        return HttpResponseNotModified()
+    res = Response(stamps)
+    res['ETag'] = etag
+    res['Cache-Control'] = 'no-cache'
+    return res
+
+

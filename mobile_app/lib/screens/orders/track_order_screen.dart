@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui';
 import 'package:flutter/material.dart';
@@ -6,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../config/theme.dart';
 import '../../models/models.dart';
 import '../../services/api_service.dart';
+import '../../services/live_sync_service.dart';
 import '../../widgets/glass_container.dart';
 import '../auth/auth_modal_sheet.dart';
 import '../sell_wizard/category_selection_screen.dart';
@@ -40,16 +42,37 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
   bool _loadingBill = false;
   String _error = '';
   String _activeFilter = 'ALL';
+  StreamSubscription<Set<String>>? _syncSub;
 
   @override
   void initState() {
     super.initState();
+    LiveSyncService().start();
+    _syncSub = LiveSyncService().stream.listen((changed) {
+      if (!mounted) return;
+      if (changed.contains('orders') || changed.contains('inspections') || changed.contains('payouts')) {
+        if (_order != null) {
+          _lookupOrder(_order!.saleCode, silent: true);
+        } else if (widget.initialSaleCode != null && widget.initialSaleCode!.isNotEmpty) {
+          _lookupOrder(widget.initialSaleCode!, silent: true);
+        } else {
+          _loadRecentOrders(silent: true);
+        }
+      }
+    });
     if (widget.initialSaleCode != null && widget.initialSaleCode!.isNotEmpty) {
       _searchController.text = widget.initialSaleCode!;
       _lookupOrder(widget.initialSaleCode!);
     } else {
       _loadRecentOrders();
     }
+  }
+
+  @override
+  void dispose() {
+    _syncSub?.cancel();
+    _searchController.dispose();
+    super.dispose();
   }
 
   void _goToHomeScreen() {
@@ -374,14 +397,14 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
     super.dispose();
   }
 
-  Future<void> _loadRecentOrders() async {
+  Future<void> _loadRecentOrders({bool silent = false}) async {
     final user = _api.currentUser;
     if (user == null) {
-      if (mounted) setState(() => _loading = false);
+      if (!silent && mounted) setState(() => _loading = false);
       return;
     }
 
-    setState(() => _loading = true);
+    if (!silent) setState(() => _loading = true);
     try {
       final list = await _api.getSales();
       if (mounted) {
@@ -391,39 +414,41 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
           if (list.length == 1) {
             _order = list.first;
             _searchController.text = _order!.saleCode;
-          } else {
+          } else if (!silent) {
             _order = null;
           }
-          _loading = false;
+          if (!silent) _loading = false;
         });
       }
     } catch (_) {
-      if (mounted) setState(() => _loading = false);
+      if (!silent && mounted) setState(() => _loading = false);
     }
   }
 
-  Future<void> _lookupOrder(String code) async {
+  Future<void> _lookupOrder(String code, {bool silent = false}) async {
     if (code.trim().isEmpty) {
       if (_myOrders.isNotEmpty) {
         setState(() => _order = null);
       }
       return;
     }
-    setState(() {
-      _loading = true;
-      _error = '';
-    });
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = '';
+      });
+    }
 
     try {
       final o = await _api.getSaleDetail(code.trim());
       if (mounted) {
         setState(() {
           _order = o;
-          _loading = false;
+          if (!silent) _loading = false;
         });
       }
     } catch (err) {
-      if (mounted) {
+      if (!silent && mounted) {
         setState(() {
           _error = 'Order not found for code: $code';
           _loading = false;

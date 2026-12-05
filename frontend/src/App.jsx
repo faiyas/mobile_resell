@@ -10,6 +10,7 @@ const TrackOrder = lazy(() => import('./customer/TrackOrder'));
 const AdminDashboard = lazy(() => import('./admin/AdminDashboard'));
 const AgentInspectionView = lazy(() => import('./collection/AgentInspectionView'));
 import { api, getCurrentUser, removeAuthToken, removeCurrentUser } from './services/api';
+import useSilentSync from './hooks/useSilentSync';
 import { 
   Smartphone, ShieldCheck, Truck, Banknote, Sparkles, 
   ArrowRight, CheckCircle2, Lock, Search, UserCheck, User, ShieldAlert, LogOut, Clock 
@@ -22,6 +23,18 @@ const LAST_ACTIVITY_KEY = 'recell_last_activity';
 export default function App() {
   const [activeTab, setActiveTab] = useState('sell'); // 'sell' | 'track' | 'admin' | 'inspection'
   const [currentUser, setCurrentUser] = useState(null);
+
+  useSilentSync(Boolean(currentUser), async (changed) => {
+    if (changed.has('profile')) {
+      try {
+        const fresh = await api.getMe();
+        if (fresh && fresh.id) {
+          localStorage.setItem('recell_user', JSON.stringify(fresh));
+          setCurrentUser(fresh);
+        }
+      } catch (_) {}
+    }
+  });
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [legalModalOpen, setLegalModalOpen] = useState(false);
   const [legalModalTab, setLegalModalTab] = useState('privacy');

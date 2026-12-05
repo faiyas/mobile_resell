@@ -1641,6 +1641,19 @@ class ApiService {
     }
   }
 
+  Future<Map<String, dynamic>?> getSyncStamp() async {
+    if (!isLoggedIn) return null;
+    try {
+      final url = Uri.parse('${ApiConfig.baseUrl}/auth/sync-stamp/');
+      final res = await http.get(url, headers: _headers).timeout(const Duration(seconds: 8));
+      if (res.statusCode == 200) {
+        final data = _tryJsonDecode(res.body);
+        if (data is Map) return Map<String, dynamic>.from(data);
+      }
+    } catch (_) {}
+    return null;
+  }
+
   dynamic _tryJsonDecode(String body) {
     try {
       return jsonDecode(body);
@@ -1680,13 +1693,13 @@ class ApiService {
     throw Exception((data is Map ? data['detail'] : null) ?? 'AI price suggestion failed (HTTP ${res.statusCode}).');
   }
 
-  Future<Map<String, dynamic>> aiSearchModelImages(String query, {int limit = 6}) async {
+  Future<Map<String, dynamic>> aiSearchModelImages(String query, {int limit = 6, String kind = 'model'}) async {
     final url = Uri.parse('${ApiConfig.baseUrl}/catalog/dev-ai/search-images/');
     final res = await http
         .post(
           url,
           headers: _headers,
-          body: jsonEncode({'query': query, 'limit': limit}),
+          body: jsonEncode({'query': query, 'limit': limit, 'kind': kind}),
         )
         .timeout(const Duration(seconds: 30));
     final data = _tryJsonDecode(res.body);

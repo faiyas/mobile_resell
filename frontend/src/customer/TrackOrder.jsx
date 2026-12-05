@@ -6,6 +6,7 @@ import {
   Copy, Check, ZoomIn
 } from 'lucide-react';
 import { api } from '../services/api';
+import useSilentSync from '../hooks/useSilentSync';
 import ReceiptModal from './ReceiptModal';
 import ImageZoomModal from '../components/ImageZoomModal';
 
@@ -76,20 +77,32 @@ export default function TrackOrder({ initialSaleCode, currentUser }) {
     }
   }, [initialSaleCode, currentUser]);
 
-  const loadMySales = async () => {
-    setLoading(true);
+  useSilentSync(Boolean(currentUser), (changed) => {
+    if (changed.has('orders') || changed.has('inspections') || changed.has('payouts')) {
+      if (query.trim()) {
+        handleSearch(query);
+      } else {
+        loadMySales(true);
+      }
+    }
+  });
+
+  const loadMySales = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const data = await api.getSales();
       const list = Array.isArray(data) ? data : (data?.results || []);
       setSalesList(list);
-      // If exactly 1 order, open it directly; if multiple, start in Amazon-style list view
-      if (list.length === 1 && !selectedSale) {
+      if (selectedSale) {
+        const refreshed = list.find((s) => s.id === selectedSale.id);
+        if (refreshed) setSelectedSale(refreshed);
+      } else if (list.length === 1) {
         setSelectedSale(list[0]);
       }
     } catch (e) {
-      console.error(e);
+      if (!silent) console.error(e);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 

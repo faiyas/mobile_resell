@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../config/theme.dart';
 import '../../models/models.dart';
 import '../../services/api_service.dart';
 import '../../services/app_notification_service.dart';
+import '../../services/live_sync_service.dart';
 import '../../widgets/glass_container.dart';
 import '../../widgets/brand_logo.dart';
 import '../../widgets/notification_center_sheet.dart';
@@ -32,22 +34,31 @@ class _AgentDashboardScreenState extends State<AgentDashboardScreen> with Single
   String _searchQuery = '';
   String _historyPeriodFilter = 'ALL';
   DateTimeRange? _historyDateRange;
+  StreamSubscription<Set<String>>? _syncSub;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
     _loadAgentData();
+    LiveSyncService().start();
+    _syncSub = LiveSyncService().stream.listen((changed) {
+      if (!mounted) return;
+      if (changed.contains('orders') || changed.contains('inspections') || changed.contains('payouts')) {
+        _loadAgentData(silent: true);
+      }
+    });
   }
 
   @override
   void dispose() {
+    _syncSub?.cancel();
     _tabController.dispose();
     super.dispose();
   }
 
-  Future<void> _loadAgentData() async {
-    setState(() => _loading = true);
+  Future<void> _loadAgentData({bool silent = false}) async {
+    if (!silent) setState(() => _loading = true);
     try {
       final list = await _api.getSales();
       List<SaleOrderModel> pool = [];

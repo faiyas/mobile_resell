@@ -165,6 +165,7 @@ export const clearCatalogCache = () => {
 
 export const api = {
   // Auth
+  getSyncStamp: () => request('/auth/sync-stamp/'),
   sendAuthOtp: (data) => request('/auth/otp/send/', { method: 'POST', body: JSON.stringify(data) }),
   verifyAuthOtp: (data) => request('/auth/otp/verify/', { method: 'POST', body: JSON.stringify(data) }),
   login: (credentials) => request('/auth/login/', { method: 'POST', body: JSON.stringify(credentials) }),
@@ -247,7 +248,7 @@ export const api = {
   saveDevAi: (data) => request('/catalog/dev-ai/save/', { method: 'POST', body: JSON.stringify(data) }),
   testDevAi: (data) => request('/catalog/dev-ai/test/', { method: 'POST', body: JSON.stringify(data) }),
   aiCheckModelImage: (modelId, force = false) => request('/catalog/dev-ai/check-image/', { method: 'POST', body: JSON.stringify({ model_id: modelId, force }) }),
-  aiSearchModelImages: (query, limit = 6) => request('/catalog/dev-ai/search-images/', { method: 'POST', body: JSON.stringify({ query, limit }) }),
+  aiSearchModelImages: (query, limit = 6, kind = 'model') => request('/catalog/dev-ai/search-images/', { method: 'POST', body: JSON.stringify({ query, limit, kind }) }),
   aiSuggestPrices: (data) => request('/catalog/dev-ai/suggest-price/', { method: 'POST', body: JSON.stringify(data) }),
 
   getVariants: (modelId, all = false, brandId = null, seriesId = null) =>

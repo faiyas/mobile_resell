@@ -995,8 +995,9 @@ def dev_ai_search_images_view(request):
     data = request.data if isinstance(request.data, dict) else {}
     query = str(data.get('query') or '').strip()
     limit = data.get('limit', 6)
+    kind = str(data.get('kind') or 'model').strip()
     try:
-        return Response(ai_search_model_images(query=query, limit=int(limit or 6)))
+        return Response(ai_search_model_images(query=query, limit=int(limit or 6), kind=kind))
     except Exception as exc:
         return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 

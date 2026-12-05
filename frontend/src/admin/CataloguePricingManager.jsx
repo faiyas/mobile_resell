@@ -184,22 +184,24 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
   const [crawledImages, setCrawledImages] = useState([]);
   const [crawlError, setCrawlError] = useState('');
 
-  const handleCrawlModelImages = async (customQuery = '') => {
+  const handleCrawlModelImages = async (customQuery = '', kind = 'model') => {
     const brandObj = brands.find((b) => String(b.id) === String(modelForm.brand || ''));
-    const fallbackQ = [brandObj?.name || '', modelForm.name || ''].filter(Boolean).join(' ').trim();
+    const fallbackQ = kind === 'logo'
+      ? (brandForm.name ? `${brandForm.name} logo` : '')
+      : [brandObj?.name || '', modelForm.name || ''].filter(Boolean).join(' ').trim();
     const q = String(customQuery || crawlQuery || fallbackQ).trim();
     if (q.length < 2) {
-      setCrawlError('Enter a brand/model name to search images.');
+      setCrawlError(kind === 'logo' ? 'Enter a brand name to search logo.' : 'Enter a brand/model name to search images.');
       return;
     }
     setCrawlQuery(q);
     setCrawlLoading(true);
     setCrawlError('');
     try {
-      const res = await api.aiSearchModelImages(q, 6);
+      const res = await api.aiSearchModelImages(q, 6, kind);
       const imgs = Array.isArray(res.images) ? res.images : [];
       setCrawledImages(imgs);
-      if (imgs.length === 0) setCrawlError('No clean product images found.');
+      if (imgs.length === 0) setCrawlError('No clean images found.');
     } catch (err) {
       setCrawlError(err.message || 'Image crawl failed.');
     } finally {
@@ -720,6 +722,9 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
       setEditingBrand(null);
       setBrandForm({ name: '', logo_base64: '', display_order: brands.length + 1, is_active: true });
     }
+    setCrawlQuery(brand?.name ? `${brand.name} logo` : '');
+    setCrawledImages([]);
+    setCrawlError('');
     setBrandModalOpen(true);
   };
 
@@ -3912,6 +3917,47 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                 <img src={formatImageSrc(brandForm.logo_base64)} alt="Preview" className="max-h-8 object-contain" />
               </div>
             )}
+            <div className="mt-3 p-3 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-2">
+              <span className="text-[11px] font-black text-emerald-900 block">Crawl &amp; Search Brand Logo</span>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={crawlQuery}
+                  onChange={(e) => setCrawlQuery(e.target.value)}
+                  placeholder="e.g. Apple logo"
+                  className="flex-1 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+                <button
+                  type="button"
+                  disabled={crawlLoading}
+                  onClick={() => handleCrawlModelImages(crawlQuery || (brandForm.name ? `${brandForm.name} logo` : ''), 'logo')}
+                  className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition disabled:opacity-60"
+                >
+                  <RefreshCw className={`w-3 h-3 ${crawlLoading ? 'animate-spin' : ''}`} />
+                  <span>{crawlLoading ? 'Crawling...' : 'Search'}</span>
+                </button>
+              </div>
+              {crawlError && <p className="text-[11px] font-bold text-rose-700">{crawlError}</p>}
+              {crawledImages.length > 0 && (
+                <div className="grid grid-cols-6 gap-2">
+                  {crawledImages.map((item, idx) => {
+                    const selected = brandForm.logo_base64 === item.image_base64;
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setBrandForm((prev) => ({ ...prev, logo_base64: item.image_base64 }))}
+                        className={`h-14 rounded-lg bg-white p-1 border-2 flex items-center justify-center transition ${
+                          selected ? 'border-[#65A30D] ring-2 ring-[#65A30D]/30' : 'border-slate-200 hover:border-slate-400'
+                        }`}
+                      >
+                        <img src={item.image_base64} alt="" className="max-h-full max-w-full object-contain" />
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">

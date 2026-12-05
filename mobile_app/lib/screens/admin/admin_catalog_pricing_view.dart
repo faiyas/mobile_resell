@@ -378,7 +378,7 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
                         crawlError = null;
                       });
                       try {
-                        final res = await _api.aiSearchModelImages(q, limit: 6);
+                        final res = await _api.aiSearchModelImages(q, limit: 6, kind: 'logo');
                         final imgs = (res['images'] as List? ?? [])
                             .map((e) => (e is Map ? e['image_base64'] : '')?.toString() ?? '')
                             .where((s) => s.isNotEmpty)
@@ -420,7 +420,7 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
                                   await _api.updateBrand(existing.id, {
                                     'name': name,
                                     'category': effectiveCatId,
-                                    if (base64Img != null) 'logo_base64': base64Img,
+                                    'logo_base64': base64Img ?? '',
                                   });
                                 }
                                 if (ctx.mounted) Navigator.pop(ctx);
@@ -1596,7 +1596,7 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
           ),
         ),
 
-        // Brand selector horizontal list with Edit / Delete actions
+        // Brand selector horizontal list
         Container(
           color: Colors.white,
           height: 52,
@@ -1610,24 +1610,7 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
               return Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: ChoiceChip(
-                  label: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(b.name),
-                      if (isSel) ...[
-                        const SizedBox(width: 4),
-                        GestureDetector(
-                          onTap: () => _showBrandModal(b),
-                          child: const Icon(Icons.edit, size: 12, color: AppTheme.darkGreen),
-                        ),
-                        const SizedBox(width: 4),
-                        GestureDetector(
-                          onTap: () => _confirmDeleteBrand(b),
-                          child: const Icon(Icons.close, size: 12, color: Colors.red),
-                        ),
-                      ],
-                    ],
-                  ),
+                  label: Text(b.name),
                   selected: isSel,
                   selectedColor: AppTheme.lightGreen,
                   labelStyle: TextStyle(
@@ -1645,6 +1628,45 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
             },
           ),
         ),
+        if (_selectedBrand != null)
+          Container(
+            color: Colors.white,
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
+            child: Row(
+              children: [
+                Text(
+                  'Selected: ${_selectedBrand!.name}',
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
+                ),
+                const Spacer(),
+                TextButton.icon(
+                  onPressed: () => _showBrandModal(_selectedBrand!),
+                  icon: const Icon(Icons.edit_rounded, size: 15, color: AppTheme.darkGreen),
+                  label: const Text('Edit Brand', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AppTheme.darkGreen)),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    backgroundColor: AppTheme.lightGreen,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                TextButton.icon(
+                  onPressed: () => _confirmDeleteBrand(_selectedBrand!),
+                  icon: const Icon(Icons.delete_outline, size: 15, color: Colors.red),
+                  label: const Text('Delete', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.red)),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    backgroundColor: Colors.red.shade50,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                ),
+              ],
+            ),
+          ),
 
         // Series selector horizontal list with Edit / Delete actions
         if (_selectedBrand != null && _brandSeries.isNotEmpty)

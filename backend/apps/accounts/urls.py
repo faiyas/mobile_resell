@@ -4,7 +4,7 @@ from .views import (
     agent_detail_view, customers_view, customer_detail_view, delete_account_view,
     change_password_view, admin_reset_customer_password_view,
     otp_send_view, otp_verify_view,
-    audit_logs_list_view, audit_logs_purge_view
+    audit_logs_list_view, audit_logs_purge_view, sync_stamp_view
 )
 
 urlpatterns = [
@@ -15,6 +15,7 @@ urlpatterns = [
     path('register/', register_view, name='auth-register'),
     path('login/', login_view, name='auth-login'),
     path('me/', me_view, name='auth-me'),
+    path('sync-stamp/', sync_stamp_view, name='auth-sync-stamp'),
     path('change-password/', change_password_view, name='auth-change-password'),
     path('agents/', collection_agents_view, name='auth-agents'),
     path('agents/<int:agent_id>/', agent_detail_view, name='auth-agent-detail'),

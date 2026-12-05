@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../config/theme.dart';
 import '../../models/models.dart';
 import '../../services/api_service.dart';
+import '../../services/live_sync_service.dart';
 import '../../widgets/glass_container.dart';
 import '../../widgets/brand_logo.dart';
 import '../../utils/image_helper.dart';
@@ -31,22 +33,34 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
   int? _selectedPricingBrandId;
   String _searchQuery = '';
   String _statusFilter = 'ALL';
+  StreamSubscription<Set<String>>? _syncSub;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
     _loadAdminData();
+    LiveSyncService().start();
+    _syncSub = LiveSyncService().stream.listen((changed) {
+      if (!mounted) return;
+      if (changed.contains('orders') ||
+          changed.contains('inspections') ||
+          changed.contains('payouts') ||
+          changed.contains('catalog')) {
+        _loadAdminData(silent: true);
+      }
+    });
   }
 
   @override
   void dispose() {
+    _syncSub?.cancel();
     _tabController.dispose();
     super.dispose();
   }
 
-  Future<void> _loadAdminData() async {
-    setState(() => _isLoading = true);
+  Future<void> _loadAdminData({bool silent = false}) async {
+    if (!silent) setState(() => _isLoading = true);
 
     // 1. Fetch Sales Orders independently from DB
     try {

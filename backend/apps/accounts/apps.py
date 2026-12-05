@@ -6,6 +6,11 @@ class AccountsConfig(AppConfig):
     name = 'apps.accounts'
 
     def ready(self):
+        try:
+            from .sync_stamps import register_sync_signals
+            register_sync_signals()
+        except Exception:
+            pass
         # Start keep-alive daemon on server startup (ignoring autoreload parent process)
         if os.environ.get('RUN_MAIN') == 'true' or not os.environ.get('RUN_MAIN'):
             try:

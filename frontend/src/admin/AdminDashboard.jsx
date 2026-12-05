@@ -8,6 +8,7 @@ import {
   MessageSquare, Download
 } from 'lucide-react';
 import { api } from '../services/api';
+import useSilentSync from '../hooks/useSilentSync';
 import PayoutModal from './PayoutModal';
 import ReceiptModal from '../customer/ReceiptModal';
 import CataloguePricingManager from './CataloguePricingManager';
@@ -454,8 +455,14 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
     loadDashboardData();
   }, []);
 
-  const loadDashboardData = async () => {
-    setLoading(true);
+  useSilentSync(true, (changed) => {
+    if (changed.has('orders') || changed.has('inspections') || changed.has('payouts') || changed.has('catalog')) {
+      loadDashboardData(true);
+    }
+  });
+
+  const loadDashboardData = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       // Fast parallel fetch: Only fetch operational data & instant 1ms counts summary
       const [salesData, paymentsData, catsData, agentsData, customersData, statsData] = await Promise.all([

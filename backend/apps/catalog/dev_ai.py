@@ -416,10 +416,11 @@ def _safe_fetch_bytes(url: str, max_bytes: int = 5 * 1024 * 1024, timeout: int =
     return b''
 
 
-def _search_candidate_image_urls(query: str, limit: int = 6) -> list:
+def _search_candidate_image_urls(query: str, limit: int = 6, kind: str = 'model') -> list:
     clean_q = re.sub(r'[\x00-\x1f\x7f]', ' ', str(query or '')).strip()[:80]
     if not clean_q:
         return []
+    is_logo = str(kind or 'model').strip().lower() == 'logo'
     headers = {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
         'Accept-Language': 'en-US,en;q=0.9',
@@ -437,40 +438,42 @@ def _search_candidate_image_urls(query: str, limit: int = 6) -> list:
         seen.add(u)
         urls.append(u)
 
-    # 1. Source 1: GSMArena official studio product photos (fast, clean, electronics-only)
-    try:
-        slug_base = re.sub(r'[^a-z0-9]+', '-', clean_q.lower()).strip('-')
-        for cand_slug in dict.fromkeys([
-            slug_base,
-            slug_base.replace('-5g', ''),
-            f"{slug_base}-5g" if '-5g' not in slug_base else slug_base,
-        ]):
-            if not cand_slug:
-                continue
-            gsm_url = f"https://fdn2.gsmarena.com/vv/bigpic/{cand_slug}.jpg"
-            try:
-                head_r = requests.head(gsm_url, headers=headers, timeout=3, allow_redirects=True)
-                if head_r.status_code == 200 and int(head_r.headers.get('Content-Length') or 2000) > 1500:
-                    _add_url(gsm_url)
-            except Exception:
-                pass
-        if len(urls) < limit:
-            gs = requests.get(
-                f"https://www.gsmarena.com/res.php3?sSearch={urllib.parse.quote_plus(clean_q)}",
-                headers=headers,
-                timeout=5,
-            )
-            if gs.status_code == 200:
-                for img_src in re.findall(r'https://fdn2\.gsmarena\.com/vv/bigpic/[a-zA-Z0-9_-]+\.(?:jpg|png|webp)', gs.text):
-                    _add_url(img_src)
-                    if len(urls) >= limit:
-                        return urls
-    except Exception:
-        pass
+    # 1. Source 1: GSMArena official studio product photos (models only)
+    if not is_logo:
+        try:
+            slug_base = re.sub(r'[^a-z0-9]+', '-', clean_q.lower()).strip('-')
+            for cand_slug in dict.fromkeys([
+                slug_base,
+                slug_base.replace('-5g', ''),
+                f"{slug_base}-5g" if '-5g' not in slug_base else slug_base,
+            ]):
+                if not cand_slug:
+                    continue
+                gsm_url = f"https://fdn2.gsmarena.com/vv/bigpic/{cand_slug}.jpg"
+                try:
+                    head_r = requests.head(gsm_url, headers=headers, timeout=3, allow_redirects=True)
+                    if head_r.status_code == 200 and int(head_r.headers.get('Content-Length') or 2000) > 1500:
+                        _add_url(gsm_url)
+                except Exception:
+                    pass
+            if len(urls) < limit:
+                gs = requests.get(
+                    f"https://www.gsmarena.com/res.php3?sSearch={urllib.parse.quote_plus(clean_q)}",
+                    headers=headers,
+                    timeout=5,
+                )
+                if gs.status_code == 200:
+                    for img_src in re.findall(r'https://fdn2\.gsmarena\.com/vv/bigpic/[a-zA-Z0-9_-]+\.(?:jpg|png|webp)', gs.text):
+                        _add_url(img_src)
+                        if len(urls) >= limit:
+                            return urls
+        except Exception:
+            pass
 
-    # 2. Source 2: Bing Images with Strict SafeSearch (&adlt=strict) + electronics context
+    # 2. Source 2: Bing Images with Strict SafeSearch (&adlt=strict)
     try:
-        q = urllib.parse.quote_plus(f"{clean_q} smartphone phone official product")
+        bing_suffix = 'official brand logo png transparent' if is_logo else 'smartphone phone official product'
+        q = urllib.parse.quote_plus(f"{clean_q} {bing_suffix}")
         r = requests.get(
             f"https://www.bing.com/images/search?q={q}&form=HDRSC2&adlt=strict",
             headers=headers,
@@ -484,9 +487,9 @@ def _search_candidate_image_urls(query: str, limit: int = 6) -> list:
     except Exception:
         pass
 
-    # 3. Source 3: DuckDuckGo Images with Strict SafeSearch (p=1) + electronics context
+    # 3. Source 3: DuckDuckGo Images with Strict SafeSearch (p=1)
     try:
-        ddg_q = f"{clean_q} phone product"
+        ddg_q = f"{clean_q} brand logo png" if is_logo else f"{clean_q} phone product"
         r0 = requests.get(
             'https://duckduckgo.com/',
             params={'q': ddg_q, 'iax': 'images', 'ia': 'images'},
@@ -514,7 +517,7 @@ def _search_candidate_image_urls(query: str, limit: int = 6) -> list:
 
 def _download_to_webp_data_uri(img_url: str) -> str:
     raw_bytes = _safe_fetch_bytes(img_url, max_bytes=5 * 1024 * 1024, timeout=6, require_image=True)
-    if len(raw_bytes) < 2000:
+    if len(raw_bytes) < 1200:
         return ''
     img = Image.open(io.BytesIO(raw_bytes)).convert('RGBA')
     img.thumbnail((420, 420), Image.Resampling.LANCZOS)
@@ -524,13 +527,14 @@ def _download_to_webp_data_uri(img_url: str) -> str:
     return f"data:image/webp;base64,{b64}"
 
 
-def ai_search_model_images(query: str, limit: int = 6) -> dict:
-    """Crawls clean candidate product images and returns safe WebP thumbnails for visual picking."""
+def ai_search_model_images(query: str, limit: int = 6, kind: str = 'model') -> dict:
+    """Crawls clean candidate product or brand logo images and returns safe WebP thumbnails."""
     clean_q = re.sub(r'[\x00-\x1f\x7f]', ' ', str(query or '')).strip()[:80]
     if len(clean_q) < 2:
-        raise ValueError('Enter a valid device name to search images.')
+        raise ValueError('Enter a valid name to search images.')
+    clean_kind = 'logo' if str(kind or '').strip().lower() == 'logo' else 'model'
     safe_limit = max(1, min(int(limit or 6), 8))
-    candidates = _search_candidate_image_urls(clean_q, limit=safe_limit + 2)
+    candidates = _search_candidate_image_urls(clean_q, limit=safe_limit + 2, kind=clean_kind)
     results = []
     for img_url in candidates:
         try:
