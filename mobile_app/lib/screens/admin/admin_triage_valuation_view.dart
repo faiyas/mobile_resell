@@ -5,6 +5,7 @@ import '../../config/theme.dart';
 import '../../models/models.dart';
 import '../../services/api_service.dart';
 import '../../widgets/glass_container.dart';
+import '../../widgets/model_overrides_sheet.dart';
 import '../../utils/image_helper.dart';
 import '../../utils/app_toast.dart';
 
@@ -28,6 +29,10 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
   BrandModel? _selectedBrandFilter;
   final Set<int> _expandedStepIds = {};
   bool _isLoading = true;
+  String _stepsSearch = '';
+  int _stepsPage = 1;
+  String _rulesSearch = '';
+  int _rulesPage = 1;
 
   @override
   void initState() {
@@ -1023,49 +1028,224 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
     );
   }
 
+  Future<void> _showModelOverridePicker() async {
+    if (_brands.isEmpty) {
+      AppToast.show(context, 'No brands loaded yet.');
+      return;
+    }
+    BrandModel selBrand = _selectedBrandFilter ?? _brands.first;
+    List<PhoneModelItem> models = [];
+    bool loadingModels = true;
+    bool triggered = false;
+    PhoneModelItem? selModel;
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setM) {
+          if (!triggered) {
+            triggered = true;
+            _api.getModelsPaginated(brandId: selBrand.id, page: 1, pageSize: 100).then((res) {
+              if (ctx.mounted) {
+                setM(() {
+                  models = (res['items'] as List<PhoneModelItem>);
+                  selModel = models.isNotEmpty ? models.first : null;
+                  loadingModels = false;
+                });
+              }
+            }).catchError((_) {
+              if (ctx.mounted) setM(() => loadingModels = false);
+            });
+          }
+          return Padding(
+            padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom, left: 20, right: 20, top: 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Select Model for Deduction Overrides', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<int>(
+                  initialValue: selBrand.id,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: 'Brand',
+                    filled: true,
+                    fillColor: Colors.grey.shade100,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                  ),
+                  items: _brands.map((b) => DropdownMenuItem(value: b.id, child: Text(b.name))).toList(),
+                  onChanged: (bid) {
+                    if (bid == null) return;
+                    final bObj = _brands.firstWhere((b) => b.id == bid);
+                    setM(() {
+                      selBrand = bObj;
+                      loadingModels = true;
+                      models = [];
+                      selModel = null;
+                    });
+                    _api.getModelsPaginated(brandId: bid, page: 1, pageSize: 100).then((res) {
+                      if (ctx.mounted) {
+                        setM(() {
+                          models = (res['items'] as List<PhoneModelItem>);
+                          selModel = models.isNotEmpty ? models.first : null;
+                          loadingModels = false;
+                        });
+                      }
+                    }).catchError((_) {
+                      if (ctx.mounted) setM(() => loadingModels = false);
+                    });
+                  },
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<int>(
+                  initialValue: selModel?.id,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: loadingModels ? 'Loading models...' : 'Model',
+                    filled: true,
+                    fillColor: Colors.grey.shade100,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                  ),
+                  items: models.map((m) => DropdownMenuItem(value: m.id, child: Text(m.name))).toList(),
+                  onChanged: (mid) {
+                    setM(() {
+                      selModel = models.where((m) => m.id == mid).firstOrNull;
+                    });
+                  },
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primaryGreen, foregroundColor: Colors.white),
+                    onPressed: selModel == null
+                        ? null
+                        : () {
+                            final m = selModel!;
+                            final bName = selBrand.name;
+                            Navigator.pop(ctx);
+                            ModelOverridesSheet.show(context, modelId: m.id, modelName: m.name, brandName: bName);
+                          },
+                    child: const Text('Open Model Overrides', style: TextStyle(fontWeight: FontWeight.w900)),
+                  ),
+                ),
+                const SizedBox(height: 18),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   // TAB 2: QUESTIONNAIRE STEPS
   Widget _buildStepsTab() {
+    final filteredSteps = _conditionSteps.where((s) {
+      if (_stepsSearch.trim().isEmpty) return true;
+      final q = _stepsSearch.trim().toLowerCase();
+      return s.name.toLowerCase().contains(q) || s.brandName.toLowerCase().contains(q);
+    }).toList();
+    final totalPages = (filteredSteps.length / 10).ceil().clamp(1, 999);
+    final safePage = _stepsPage.clamp(1, totalPages);
+    final pageSteps = filteredSteps.skip((safePage - 1) * 10).take(10).toList();
+
     return Column(
       children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           color: Colors.white,
-          child: Row(
+          child: Column(
             children: [
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.purple,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                ),
-                icon: const Icon(Icons.copy_rounded, size: 14),
-                label: const Text('Clone Steps', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                onPressed: _showCloneModal,
+              Row(
+                children: [
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.purple,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    icon: const Icon(Icons.copy_rounded, size: 14),
+                    label: const Text('Clone', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                    onPressed: _showCloneModal,
+                  ),
+                  const SizedBox(width: 6),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppTheme.darkGreen,
+                      side: const BorderSide(color: AppTheme.primaryGreen),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    icon: const Icon(Icons.tune_rounded, size: 14),
+                    label: const Text('Model Rules', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                    onPressed: _showModelOverridePicker,
+                  ),
+                  const Spacer(),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.primaryGreen,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    icon: const Icon(Icons.add, size: 16),
+                    label: const Text('Add Step', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                    onPressed: () => _showConditionStepModal(),
+                  ),
+                ],
               ),
-              const Spacer(),
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.primaryGreen,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              const SizedBox(height: 8),
+              TextField(
+                onChanged: (v) => setState(() {
+                  _stepsSearch = v;
+                  _stepsPage = 1;
+                }),
+                decoration: InputDecoration(
+                  hintText: 'Search questionnaire steps...',
+                  prefixIcon: const Icon(Icons.search, size: 18),
+                  isDense: true,
+                  filled: true,
+                  fillColor: Colors.grey.shade100,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
                 ),
-                icon: const Icon(Icons.add, size: 16),
-                label: const Text('Add Step', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                onPressed: () => _showConditionStepModal(),
               ),
             ],
           ),
         ),
         Expanded(
-          child: _conditionSteps.isEmpty
-              ? const Center(child: Text('No questionnaire steps configured'))
+          child: pageSteps.isEmpty
+              ? const Center(child: Text('No matching questionnaire steps'))
               : ListView.builder(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
-                  itemCount: _conditionSteps.length,
+                  itemCount: pageSteps.length + (totalPages > 1 ? 1 : 0),
                   itemBuilder: (ctx, idx) {
-                    final s = _conditionSteps[idx];
+                    if (idx == pageSteps.length) {
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            OutlinedButton(
+                              onPressed: safePage > 1 ? () => setState(() => _stepsPage = safePage - 1) : null,
+                              child: const Text('← Prev'),
+                            ),
+                            Text('Page $safePage / $totalPages (${filteredSteps.length} steps)',
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                            OutlinedButton(
+                              onPressed: safePage < totalPages ? () => setState(() => _stepsPage = safePage + 1) : null,
+                              child: const Text('Next →'),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+                    final s = pageSteps[idx];
                     return Container(
                       margin: const EdgeInsets.only(bottom: 12),
                       child: GlassContainer(
@@ -1428,100 +1608,126 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
           },
         ),
 
-        // 2. Physical Condition Steps & Deduction Rules
-        if (_conditionSteps.isEmpty)
-          const Center(child: Padding(padding: EdgeInsets.all(32), child: Text('No steps configured')))
-        else
-          ..._conditionSteps.map((step) => Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                child: GlassContainer(
-                  borderRadius: 18,
-                  padding: const EdgeInsets.all(12),
-                  child: ExpansionTile(
-                    shape: const Border(),
-                    title: Text(step.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
-                    subtitle: Text('${step.options.length} deduction rules · Step #${step.stepNumber}', style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
-                    children: [
-                      const Divider(),
-                      ...step.options.map((opt) => ListTile(
-                            dense: true,
-                            leading: opt.imageBase64 != null && opt.imageBase64!.isNotEmpty
-                                ? Container(
-                                    width: 36,
-                                    height: 36,
-                                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: AppTheme.border)),
-                                    child: ClipRRect(
-                                      borderRadius: BorderRadius.circular(7),
-                                      child: Image.memory(ImageHelper.decodeBase64(opt.imageBase64)!, fit: BoxFit.contain),
-                                    ),
-                                  )
-                                : null,
-                            title: Row(
-                              children: [
-                                Expanded(child: Text(opt.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13))),
-                                if (opt.isWarranty)
-                                  Container(
-                                    margin: const EdgeInsets.only(right: 6),
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: Colors.blue.shade50,
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: Text(
-                                      'WARRANTY',
-                                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: 9, color: Colors.blue.shade700),
-                                    ),
-                                  ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: opt.isRejection ? Colors.red.shade50 : (opt.isAccessoryBonus ? AppTheme.lightGreen : Colors.grey.shade100),
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: Text(
-                                    opt.isRejection
-                                        ? 'REJECT'
-                                        : (opt.isAccessoryBonus
-                                            ? '+₹${opt.defaultDeductionValue.toStringAsFixed(0)}'
-                                            : (opt.deductionType == 'PERCENTAGE' ? '-${opt.defaultDeductionValue.toStringAsFixed(0)}%' : '-₹${opt.defaultDeductionValue.toStringAsFixed(0)}')),
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 11,
-                                      color: opt.isRejection ? Colors.red : (opt.isAccessoryBonus ? AppTheme.darkGreen : Colors.black87),
-                                    ),
-                                  ),
-                                ),
-                              ],
+        // 2. Physical Condition Steps & Deduction Rules (Search + 10/page)
+        TextField(
+          onChanged: (v) => setState(() {
+            _rulesSearch = v;
+            _rulesPage = 1;
+          }),
+          decoration: InputDecoration(
+            hintText: 'Search deduction rules or step name...',
+            prefixIcon: const Icon(Icons.search, size: 18),
+            isDense: true,
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppTheme.border)),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Builder(builder: (_) {
+          final flatRules = <MapEntry<ConditionCategoryModel, ConditionOptionModel>>[];
+          final q = _rulesSearch.trim().toLowerCase();
+          for (final step in _conditionSteps) {
+            for (final opt in step.options) {
+              if (q.isEmpty ||
+                  opt.title.toLowerCase().contains(q) ||
+                  opt.code.toLowerCase().contains(q) ||
+                  step.name.toLowerCase().contains(q)) {
+                flatRules.add(MapEntry(step, opt));
+              }
+            }
+          }
+          if (flatRules.isEmpty) {
+            return const Center(child: Padding(padding: EdgeInsets.all(32), child: Text('No matching deduction rules')));
+          }
+          final totalRulePages = (flatRules.length / 10).ceil().clamp(1, 999);
+          final safeRulePage = _rulesPage.clamp(1, totalRulePages);
+          final pageRules = flatRules.skip((safeRulePage - 1) * 10).take(10).toList();
+          return Column(
+            children: [
+              ...pageRules.map((entry) {
+                final step = entry.key;
+                final opt = entry.value;
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  child: GlassContainer(
+                    borderRadius: 14,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    child: ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: opt.imageBase64 != null && opt.imageBase64!.isNotEmpty
+                          ? Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: AppTheme.border)),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(7),
+                                child: Image.memory(ImageHelper.decodeBase64(opt.imageBase64)!, fit: BoxFit.contain),
+                              ),
+                            )
+                          : null,
+                      title: Row(
+                        children: [
+                          Expanded(child: Text(opt.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13))),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: opt.isRejection ? Colors.red.shade50 : (opt.isAccessoryBonus ? AppTheme.lightGreen : Colors.grey.shade100),
+                              borderRadius: BorderRadius.circular(6),
                             ),
-                            subtitle: opt.description.isNotEmpty ? Text(opt.description, style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary)) : null,
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(icon: const Icon(Icons.edit, size: 18, color: AppTheme.textSecondary), onPressed: () => _showOptionModal(step, opt)),
-                                IconButton(icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red), onPressed: () => _confirmDeleteOption(opt)),
-                              ],
+                            child: Text(
+                              opt.isRejection
+                                  ? 'REJECT'
+                                  : (opt.isAccessoryBonus
+                                      ? '+₹${opt.defaultDeductionValue.toStringAsFixed(0)}'
+                                      : (opt.deductionType == 'PERCENTAGE'
+                                          ? '-${opt.defaultDeductionValue.toStringAsFixed(0)}%'
+                                          : '-₹${opt.defaultDeductionValue.toStringAsFixed(0)}')),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 11,
+                                color: opt.isRejection ? Colors.red : (opt.isAccessoryBonus ? AppTheme.darkGreen : Colors.black87),
+                              ),
                             ),
-                          )),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        child: SizedBox(
-                          width: double.infinity,
-                          child: OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: AppTheme.primaryGreen,
-                              side: const BorderSide(color: AppTheme.primaryGreen),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                            ),
-                            icon: const Icon(Icons.add, size: 16),
-                            label: const Text('Add Deduction Rule', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                            onPressed: () => _showOptionModal(step),
                           ),
-                        ),
+                        ],
+                      ),
+                      subtitle: Text('Step #${step.stepNumber}: ${step.name}', style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(icon: const Icon(Icons.edit, size: 18, color: AppTheme.textSecondary), onPressed: () => _showOptionModal(step, opt)),
+                          IconButton(icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red), onPressed: () => _confirmDeleteOption(opt)),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }),
+              if (totalRulePages > 1)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      OutlinedButton(
+                        onPressed: safeRulePage > 1 ? () => setState(() => _rulesPage = safeRulePage - 1) : null,
+                        child: const Text('← Prev'),
+                      ),
+                      Text('Page $safeRulePage / $totalRulePages (${flatRules.length} rules)',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                      OutlinedButton(
+                        onPressed: safeRulePage < totalRulePages ? () => setState(() => _rulesPage = safeRulePage + 1) : null,
+                        child: const Text('Next →'),
                       ),
                     ],
                   ),
                 ),
-              )),
+            ],
+          );
+        }),
       ],
     );
   }

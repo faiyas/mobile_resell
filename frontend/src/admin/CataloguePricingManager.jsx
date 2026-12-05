@@ -184,6 +184,87 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
   const [crawledImages, setCrawledImages] = useState([]);
   const [crawlError, setCrawlError] = useState('');
 
+  // Questionnaire & Deduction Rules pagination/filters (10 per page)
+  const [questionsSearch, setQuestionsSearch] = useState('');
+  const [questionsPage, setQuestionsPage] = useState(1);
+  const [rulesSearch, setRulesSearch] = useState('');
+  const [rulesCategoryFilter, setRulesCategoryFilter] = useState('');
+  const [rulesTypeFilter, setRulesTypeFilter] = useState('');
+  const [rulesPage, setRulesPage] = useState(1);
+
+  // Model-Wise Deduction Overrides Modal
+  const [overrideModalOpen, setOverrideModalOpen] = useState(false);
+  const [overrideLoading, setOverrideLoading] = useState(false);
+  const [overrideSaving, setOverrideSaving] = useState(false);
+  const [overrideModel, setOverrideModel] = useState(null);
+  const [overrideData, setOverrideData] = useState(null);
+  const [overrideTab, setOverrideTab] = useState('triage');
+  const [overrideTriageEdits, setOverrideTriageEdits] = useState({});
+  const [overrideOptionEdits, setOverrideOptionEdits] = useState({});
+
+  const handleOpenModelOverrides = async (modelObj) => {
+    if (!modelObj?.id) return;
+    setOverrideModel(modelObj);
+    setOverrideTab('triage');
+    setOverrideModalOpen(true);
+    setOverrideLoading(true);
+    try {
+      const res = await api.getModelOverrides(modelObj.id);
+      setOverrideData(res);
+      const tEdits = {};
+      (res.triage_questions || []).forEach((tq) => {
+        tEdits[tq.id] = {
+          deduction_type: tq.override?.deduction_type || tq.default_type || 'PERCENTAGE',
+          deduction_value: tq.override != null ? String(tq.override.deduction_value) : '',
+        };
+      });
+      const oEdits = {};
+      (res.categories || []).forEach((cat) => {
+        (cat.options || []).forEach((opt) => {
+          oEdits[opt.id] = {
+            deduction_type: opt.override?.deduction_type || opt.default_type || 'PERCENTAGE',
+            deduction_value: opt.override != null ? String(opt.override.deduction_value) : '',
+          };
+        });
+      });
+      setOverrideTriageEdits(tEdits);
+      setOverrideOptionEdits(oEdits);
+    } catch (err) {
+      showFeedback('error', err.message || 'Failed to load model overrides.');
+      setOverrideModalOpen(false);
+    } finally {
+      setOverrideLoading(false);
+    }
+  };
+
+  const handleSaveModelOverrides = async () => {
+    if (!overrideModel?.id) return;
+    setOverrideSaving(true);
+    try {
+      const triage_overrides = Object.entries(overrideTriageEdits).map(([tid, v]) => ({
+        triage_id: Number(tid),
+        deduction_type: v.deduction_type,
+        deduction_value: v.deduction_value === '' ? null : Number(v.deduction_value),
+      }));
+      const option_overrides = Object.entries(overrideOptionEdits).map(([oid, v]) => ({
+        option_id: Number(oid),
+        deduction_type: v.deduction_type,
+        deduction_value: v.deduction_value === '' ? null : Number(v.deduction_value),
+      }));
+      await api.saveModelOverrides({
+        model_id: overrideModel.id,
+        triage_overrides,
+        option_overrides,
+      });
+      setOverrideModalOpen(false);
+      showFeedback('success', `Saved model-wise deduction overrides for ${overrideModel.name}.`);
+    } catch (err) {
+      showFeedback('error', err.message || 'Failed to save model overrides.');
+    } finally {
+      setOverrideSaving(false);
+    }
+  };
+
   const handleCrawlModelImages = async (customQuery = '', kind = 'model') => {
     const brandObj = brands.find((b) => String(b.id) === String(modelForm.brand || ''));
     const fallbackQ = kind === 'logo'
@@ -1889,127 +1970,6 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
             </div>
           </div>
 
-          {/* ================= 0.5 WARRANTY / AGE OF DEVICE TIERS ================= */}
-          {(() => {
-            const warrantyCat = categories.find((c) => {
-              const n = String(c.name || '').toLowerCase();
-              return n.includes('warranty') || n.includes('age of');
-            });
-            const warrantyOptions = options.filter(
-              (o) => o.is_warranty || (warrantyCat && o.category === warrantyCat.id)
-            );
-            const handleAddWarrantyTier = async () => {
-              let targetCatId = warrantyCat?.id;
-              if (!targetCatId) {
-                try {
-                  const created = await api.createConditionCategory({
-                    name: 'Age of the mobile',
-                    subtitle: 'Select device purchase age (shown only when Warranty = Yes)',
-                    selection_type: 'SINGLE',
-                    step_number: categories.length + 1,
-                    display_order: 99,
-                    is_mandatory: true,
-                    is_active: true,
-                  });
-                  targetCatId = created?.id;
-                  await loadAllData();
-                } catch (err) {
-                  showFeedback('error', err.message || 'Could not create warranty step');
-                  return;
-                }
-              }
-              setEditingOption(null);
-              setOptionForm({
-                category: targetCatId || categories[0]?.id || '',
-                code: `WARRANTY_${Date.now().toString().slice(-6)}`,
-                title: '',
-                description: 'Valid bill mandatory',
-                image_base64: '',
-                deduction_type: 'PERCENTAGE',
-                default_deduction_value: '0',
-                exclusive_group: 'warranty_age',
-                is_rejection: false,
-                is_warranty: true,
-                display_order: warrantyOptions.length + 1,
-                is_active: true,
-              });
-              setOptionModalOpen(true);
-            };
-
-            return (
-              <div className="bg-gradient-to-r from-lime-50 via-white to-emerald-50/40 rounded-2xl p-5 border border-lime-200 shadow-sm space-y-4">
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xl">🛡️</span>
-                      <h4 className="text-sm font-black text-slate-900 tracking-tight">
-                        Warranty / Age of Device Tiers ({warrantyOptions.length} Options)
-                      </h4>
-                      <span className="text-[10px] bg-lime-100 text-lime-800 px-2.5 py-0.5 rounded-full font-bold">
-                        Final Step · Shown only if Warranty = Yes
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-500 mt-1">
-                      Add, edit, or delete warranty month ranges (e.g. Below 3 months, 3–6 months, 6–11 months, Above 11 months) and their deduction values. Hidden automatically when model warranty is disabled.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleAddWarrantyTier}
-                    className="bg-[#65A30D] hover:bg-[#111315] text-white font-bold text-xs px-3.5 py-2 rounded-xl shadow transition flex items-center gap-1.5 shrink-0"
-                  >
-                    <Plus className="w-3.5 h-3.5" /> Add Warranty Age Option
-                  </button>
-                </div>
-
-                {warrantyOptions.length === 0 ? (
-                  <div className="bg-white/80 rounded-xl p-4 border border-dashed border-lime-300 text-center text-xs text-slate-500">
-                    No warranty age tiers added yet. Click <strong>Add Warranty Age Option</strong> to add options like &quot;Purchase date below 3 months&quot;, &quot;3 to 6 months&quot;, &quot;6 to 11 months&quot;, and &quot;Above 11 months&quot;.
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-                    {warrantyOptions.map((opt) => (
-                      <div
-                        key={opt.id}
-                        className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs hover:border-lime-400 transition flex items-center justify-between gap-3"
-                      >
-                        <div className="min-w-0">
-                          <p className="text-xs font-black text-slate-900 truncate">{opt.title}</p>
-                          {opt.description && (
-                            <p className="text-[11px] text-slate-500 truncate mt-0.5">{opt.description}</p>
-                          )}
-                          <span className="inline-block mt-1.5 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-lime-100 text-lime-800">
-                            {opt.deduction_type === 'PERCENTAGE'
-                              ? `Deduct ${opt.default_deduction_value}%`
-                              : `Deduct ₹${opt.default_deduction_value}`}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-1 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => handleOpenOptionModal(opt)}
-                            className="p-1.5 text-slate-400 hover:text-[#65A30D] rounded-lg hover:bg-lime-50 transition"
-                            title="Edit Warranty Option"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteOption(opt)}
-                            className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition"
-                            title="Delete Warranty Option"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })()}
-
           {/* Brand-Specific Question Filter Bar */}
           <div className="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm flex items-center gap-2 overflow-x-auto">
             <span className="text-xs font-black text-slate-500 uppercase tracking-wider shrink-0 mr-1 flex items-center gap-1">
@@ -2087,7 +2047,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
           />
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {/* Left Column: Filtered Steps List */}
+            {/* Left Column: Filtered Steps List (10 per page + Search) */}
             <div className="space-y-2">
               <div className="flex justify-between items-center">
                 <h4 className="text-xs font-black uppercase text-slate-500 tracking-wider">Evaluation Steps</h4>
@@ -2099,86 +2059,134 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                   }).length} steps
                 </span>
               </div>
-              <div className="space-y-2 max-h-[700px] overflow-y-auto pr-1">
-                {categories
-                  .filter(cat => {
-                    if (!selectedBrandQuestionMapping) return true;
-                    if (selectedBrandQuestionMapping === 'universal') return !cat.brand;
-                    return !cat.brand || String(cat.brand) === selectedBrandQuestionMapping;
-                  })
-                  .map((cat, idx) => {
-                    const isSelected = selectedQuestionStep?.id === cat.id;
-                    const catOpts = options.filter(o => o.category === cat.id);
-                    return (
-                      <div
-                        key={cat.id}
-                        onClick={() => {
-                          setSelectedQuestionStep(cat);
-                          setCategoryForm({
-                            name: cat.name,
-                            subtitle: cat.subtitle || '',
-                            step_number: cat.step_number || (idx + 1),
-                            selection_type: cat.selection_type || 'SINGLE',
-                            pro_tip: cat.pro_tip || '',
-                            description: cat.description || '',
-                            icon_name: cat.icon_name || 'Smartphone',
-                            image_base64: cat.image_base64 || '',
-                            brand: cat.brand || null,
-                            is_mandatory: cat.is_mandatory ?? true,
-                            display_order: cat.display_order || idx,
-                            is_active: cat.is_active
-                          });
-                        }}
-                        className={`p-3 rounded-2xl border cursor-pointer transition flex items-center justify-between ${
-                          isSelected
-                            ? 'bg-[#F2FCE2] border-[#65A30D] ring-2 ring-[#65A30D]/20 shadow-sm'
-                            : 'bg-white border-slate-200 hover:border-slate-300'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                          <input
-                            type="checkbox"
-                            checked={selectedIds.includes(cat.id)}
-                            onChange={(e) => {
-                              e.stopPropagation();
-                              toggleSelectId(cat.id);
-                            }}
-                            onClick={(e) => e.stopPropagation()}
-                            className="w-4 h-4 rounded text-[#65A30D] focus:ring-[#65A30D] shrink-0 cursor-pointer"
-                          />
-                          <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-[9px] font-mono font-black text-[#111315] uppercase">
-                              Step {cat.step_number || (idx + 1)}
-                            </span>
-                            {cat.brand_name ? (
-                              <span className="text-[8px] bg-indigo-100 text-indigo-800 font-bold px-1.5 py-0.2 rounded">
-                                {cat.brand_name} Exclusive
-                              </span>
-                            ) : (
-                              <span className="text-[8px] bg-slate-100 text-slate-600 font-bold px-1.5 py-0.2 rounded">
-                                🌐 Universal
-                              </span>
-                            )}
-                            <span className={`text-[8px] font-bold px-1.5 py-0.2 rounded ${
-                              cat.is_mandatory ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'
-                            }`}>
-                              {cat.is_mandatory ? 'Mandatory' : 'Optional'}
-                            </span>
-                          </div>
-                          <h5 className="font-extrabold text-slate-900 text-xs truncate mt-0.5">{cat.name}</h5>
-                          <span className="text-[10px] text-slate-400">{catOpts.length} Options Attached</span>
-                          </div>
-                        </div>
-                        <span className={`text-[10px] font-black shrink-0 px-2 py-0.5 rounded-full ${
-                          cat.selection_type === 'MULTIPLE' ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800'
-                        }`}>
-                          {cat.selection_type}
-                        </span>
-                      </div>
-                    );
-                  })}
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                <input
+                  type="text"
+                  value={questionsSearch}
+                  onChange={(e) => {
+                    setQuestionsSearch(e.target.value);
+                    setQuestionsPage(1);
+                  }}
+                  placeholder="Search steps..."
+                  className="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-medium outline-none focus:ring-2 focus:ring-[#65A30D]"
+                />
               </div>
+              {(() => {
+                const filteredSteps = categories.filter(cat => {
+                  if (selectedBrandQuestionMapping === 'universal' && cat.brand) return false;
+                  if (selectedBrandQuestionMapping && selectedBrandQuestionMapping !== 'universal' && cat.brand && String(cat.brand) !== selectedBrandQuestionMapping) return false;
+                  if (questionsSearch.trim()) {
+                    const q = questionsSearch.trim().toLowerCase();
+                    if (!String(cat.name || '').toLowerCase().includes(q) && !String(cat.brand_name || '').toLowerCase().includes(q)) {
+                      return false;
+                    }
+                  }
+                  return true;
+                });
+                const totalQPages = Math.max(1, Math.ceil(filteredSteps.length / 10));
+                const safeQPage = Math.min(questionsPage, totalQPages);
+                const pageSteps = filteredSteps.slice((safeQPage - 1) * 10, safeQPage * 10);
+                return (
+                  <>
+                    <div className="space-y-2">
+                      {pageSteps.map((cat, idx) => {
+                        const isSelected = selectedQuestionStep?.id === cat.id;
+                        const catOpts = options.filter(o => o.category === cat.id);
+                        return (
+                          <div
+                            key={cat.id}
+                            onClick={() => {
+                              setSelectedQuestionStep(cat);
+                              setCategoryForm({
+                                name: cat.name,
+                                subtitle: cat.subtitle || '',
+                                step_number: cat.step_number || (idx + 1),
+                                selection_type: cat.selection_type || 'SINGLE',
+                                pro_tip: cat.pro_tip || '',
+                                description: cat.description || '',
+                                icon_name: cat.icon_name || 'Smartphone',
+                                image_base64: cat.image_base64 || '',
+                                brand: cat.brand || null,
+                                is_mandatory: cat.is_mandatory ?? true,
+                                display_order: cat.display_order || idx,
+                                is_active: cat.is_active
+                              });
+                            }}
+                            className={`p-3 rounded-2xl border cursor-pointer transition flex items-center justify-between ${
+                              isSelected
+                                ? 'bg-[#F2FCE2] border-[#65A30D] ring-2 ring-[#65A30D]/20 shadow-sm'
+                                : 'bg-white border-slate-200 hover:border-slate-300'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0 pr-2">
+                              <input
+                                type="checkbox"
+                                checked={selectedIds.includes(cat.id)}
+                                onChange={(e) => {
+                                  e.stopPropagation();
+                                  toggleSelectId(cat.id);
+                                }}
+                                onClick={(e) => e.stopPropagation()}
+                                className="w-4 h-4 rounded text-[#65A30D] focus:ring-[#65A30D] shrink-0 cursor-pointer"
+                              />
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="text-[9px] font-mono font-black text-[#111315] uppercase">
+                                    Step {cat.step_number || (idx + 1)}
+                                  </span>
+                                  {cat.brand_name ? (
+                                    <span className="text-[8px] bg-indigo-100 text-indigo-800 font-bold px-1.5 py-0.2 rounded">
+                                      {cat.brand_name} Exclusive
+                                    </span>
+                                  ) : (
+                                    <span className="text-[8px] bg-slate-100 text-slate-600 font-bold px-1.5 py-0.2 rounded">
+                                      🌐 Universal
+                                    </span>
+                                  )}
+                                  <span className={`text-[8px] font-bold px-1.5 py-0.2 rounded ${
+                                    cat.is_mandatory ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'
+                                  }`}>
+                                    {cat.is_mandatory ? 'Mandatory' : 'Optional'}
+                                  </span>
+                                </div>
+                                <h5 className="font-extrabold text-slate-900 text-xs truncate mt-0.5">{cat.name}</h5>
+                                <span className="text-[10px] text-slate-400">{catOpts.length} Options Attached</span>
+                              </div>
+                            </div>
+                            <span className={`text-[10px] font-black shrink-0 px-2 py-0.5 rounded-full ${
+                              cat.selection_type === 'MULTIPLE' ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800'
+                            }`}>
+                              {cat.selection_type}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    {totalQPages > 1 && (
+                      <div className="flex items-center justify-between pt-2 text-[11px] font-bold text-slate-600">
+                        <button
+                          type="button"
+                          disabled={safeQPage <= 1}
+                          onClick={() => setQuestionsPage(p => Math.max(1, p - 1))}
+                          className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white disabled:opacity-40"
+                        >
+                          &larr; Prev
+                        </button>
+                        <span>Page {safeQPage} / {totalQPages}</span>
+                        <button
+                          type="button"
+                          disabled={safeQPage >= totalQPages}
+                          onClick={() => setQuestionsPage(p => Math.min(totalQPages, p + 1))}
+                          className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white disabled:opacity-40"
+                        >
+                          Next &rarr;
+                        </button>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
             </div>
 
             {/* Right Column: Edit Question Panel & Attached Option Cards */}
@@ -2856,6 +2864,14 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                             <Edit2 className="w-3 h-3" /> Edit
                           </button>
                           <button
+                            type="button"
+                            onClick={() => handleOpenModelOverrides(m)}
+                            title="Model-Wise Deduction Overrides (% or ₹)"
+                            className="px-2.5 border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 font-bold py-1.5 rounded-lg text-[11px] flex items-center justify-center gap-1"
+                          >
+                            <Sliders className="w-3 h-3" /> Rules
+                          </button>
+                          <button
                             onClick={() => handleDeleteModel(m)}
                             className="p-1.5 border border-rose-200 text-rose-600 hover:bg-rose-50 rounded-lg text-xs"
                           >
@@ -3493,39 +3509,103 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
             </button>
           </div>
 
-          <BulkActionBar
-            totalCount={options.length}
-            selectedIds={selectedIds}
-            itemName="Deduction Rules"
-            loading={bulkDeleting}
-            onToggleSelectAll={() => setSelectedIds(selectedIds.length === options.length ? [] : options.map(o => o.id))}
-            onDeleteSelected={() => handleBulkDelete('valuation', 'options', false, selectedIds)}
-            onDeleteAll={() => handleBulkDelete('valuation', 'options', true, [], 'This will delete ALL Deduction Rules & Options!')}
-          />
+          {/* Search & Filter Bar for Deduction Rules */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+              <input
+                type="text"
+                value={rulesSearch}
+                onChange={(e) => {
+                  setRulesSearch(e.target.value);
+                  setRulesPage(1);
+                }}
+                placeholder="Search rule title or code..."
+                className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+            <select
+              value={rulesCategoryFilter}
+              onChange={(e) => {
+                setRulesCategoryFilter(e.target.value);
+                setRulesPage(1);
+              }}
+              className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-700 outline-none"
+            >
+              <option value="">All Evaluation Steps ({categories.length})</option>
+              {categories.map((c) => (
+                <option key={c.id} value={String(c.id)}>{c.name}</option>
+              ))}
+            </select>
+            <select
+              value={rulesTypeFilter}
+              onChange={(e) => {
+                setRulesTypeFilter(e.target.value);
+                setRulesPage(1);
+              }}
+              className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-700 outline-none"
+            >
+              <option value="">All Deduction Types (% &amp; ₹)</option>
+              <option value="PERCENTAGE">Percentage (%) Only</option>
+              <option value="FLAT">Flat INR (₹) Only</option>
+            </select>
+          </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-900 text-white uppercase text-[10px] tracking-wider font-bold">
-                  <tr>
-                    <th className="py-3 px-4 w-10">
-                      <input
-                        type="checkbox"
-                        checked={options.length > 0 && selectedIds.length === options.length}
-                        onChange={() => setSelectedIds(selectedIds.length === options.length ? [] : options.map(o => o.id))}
-                        className="w-4 h-4 rounded text-[#65A30D] focus:ring-[#65A30D] cursor-pointer"
-                      />
-                    </th>
-                    <th className="py-3 px-4">Condition Title & Description</th>
-                    <th className="py-3 px-4">Category</th>
-                    <th className="py-3 px-4">Deduction Method & Amount</th>
-                    <th className="py-3 px-4">Exclusive Group</th>
-                    <th className="py-3 px-4">Flags</th>
-                    <th className="py-3 px-4 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {options.map((opt) => (
+          {(() => {
+            const filteredRules = options.filter((opt) => {
+              if (rulesCategoryFilter && String(opt.category) !== rulesCategoryFilter) return false;
+              if (rulesTypeFilter && opt.deduction_type !== rulesTypeFilter) return false;
+              if (rulesSearch.trim()) {
+                const q = rulesSearch.trim().toLowerCase();
+                if (
+                  !String(opt.title || '').toLowerCase().includes(q) &&
+                  !String(opt.code || '').toLowerCase().includes(q) &&
+                  !String(opt.category_name || '').toLowerCase().includes(q)
+                ) {
+                  return false;
+                }
+              }
+              return true;
+            });
+            const totalRulesPages = Math.max(1, Math.ceil(filteredRules.length / 10));
+            const safeRulesPage = Math.min(rulesPage, totalRulesPages);
+            const pagedRules = filteredRules.slice((safeRulesPage - 1) * 10, safeRulesPage * 10);
+
+            return (
+              <>
+                <BulkActionBar
+                  totalCount={filteredRules.length}
+                  selectedIds={selectedIds}
+                  itemName="Deduction Rules"
+                  loading={bulkDeleting}
+                  onToggleSelectAll={() => setSelectedIds(selectedIds.length === pagedRules.length ? [] : pagedRules.map(o => o.id))}
+                  onDeleteSelected={() => handleBulkDelete('valuation', 'options', false, selectedIds)}
+                  onDeleteAll={() => handleBulkDelete('valuation', 'options', true, [], 'This will delete ALL Deduction Rules & Options!')}
+                />
+
+                <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-slate-900 text-white uppercase text-[10px] tracking-wider font-bold">
+                        <tr>
+                          <th className="py-3 px-4 w-10">
+                            <input
+                              type="checkbox"
+                              checked={pagedRules.length > 0 && selectedIds.length === pagedRules.length}
+                              onChange={() => setSelectedIds(selectedIds.length === pagedRules.length ? [] : pagedRules.map(o => o.id))}
+                              className="w-4 h-4 rounded text-[#65A30D] focus:ring-[#65A30D] cursor-pointer"
+                            />
+                          </th>
+                          <th className="py-3 px-4">Condition Title & Description</th>
+                          <th className="py-3 px-4">Category</th>
+                          <th className="py-3 px-4">Deduction Method & Amount</th>
+                          <th className="py-3 px-4">Exclusive Group</th>
+                          <th className="py-3 px-4">Flags</th>
+                          <th className="py-3 px-4 text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {pagedRules.map((opt) => (
                     <tr key={opt.id} className={`hover:bg-slate-50 transition ${selectedIds.includes(opt.id) ? 'bg-emerald-50/40' : ''}`}>
                       <td className="py-3 px-4">
                         <input
@@ -3598,10 +3678,39 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                       </td>
                     </tr>
                   ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+                {filteredRules.length > 0 && (
+                  <div className="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm flex items-center justify-between text-xs">
+                    <span className="text-slate-500">
+                      Showing <strong>{(safeRulesPage - 1) * 10 + 1}</strong> to <strong>{Math.min(safeRulesPage * 10, filteredRules.length)}</strong> of <strong>{filteredRules.length}</strong> Rules
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={safeRulesPage <= 1}
+                        onClick={() => setRulesPage(p => Math.max(1, p - 1))}
+                        className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white font-bold disabled:opacity-40"
+                      >
+                        &larr; Prev
+                      </button>
+                      <span className="font-bold text-slate-700">Page {safeRulesPage} / {totalRulesPages}</span>
+                      <button
+                        type="button"
+                        disabled={safeRulesPage >= totalRulesPages}
+                        onClick={() => setRulesPage(p => Math.min(totalRulesPages, p + 1))}
+                        className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white font-bold disabled:opacity-40"
+                      >
+                        Next &rarr;
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
+            );
+          })()}
         </div>
       )}
 
@@ -5069,6 +5178,155 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
             </button>
           </div>
         </form>
+      </ResponsiveModal>
+
+      {/* ================= MODAL: MODEL-WISE DEDUCTION OVERRIDES ================= */}
+      <ResponsiveModal
+        isOpen={overrideModalOpen}
+        onClose={() => !overrideSaving && setOverrideModalOpen(false)}
+        title={`Model Deductions · ${overrideModel?.brand_name || ''} ${overrideModel?.name || ''}`}
+        maxWidth="max-w-3xl"
+      >
+        {overrideLoading || !overrideData ? (
+          <div className="py-10 text-center text-xs font-bold text-slate-500">Loading model deduction rules...</div>
+        ) : (
+          <div className="space-y-4">
+            <p className="text-xs text-slate-500">
+              Leave blank to use the Global/Brand default. Enter a custom <strong>%</strong> or <strong>₹</strong> value to override only for <strong>{overrideModel?.name}</strong>.
+            </p>
+            <div className="flex gap-2 border-b border-slate-200 pb-2">
+              {[
+                { key: 'triage', label: `Triage (${overrideData.triage_questions?.length || 0})` },
+                { key: 'steps', label: 'Questionnaire Steps' },
+                { key: 'warranty', label: 'Step 7: Age / Warranty' },
+              ].map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => setOverrideTab(t.key)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                    overrideTab === t.key ? 'bg-[#65A30D] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="max-h-[52vh] overflow-y-auto space-y-2.5 pr-1">
+              {overrideTab === 'triage' && (overrideData.triage_questions || []).map((tq) => {
+                const edit = overrideTriageEdits[tq.id] || { deduction_type: tq.default_type, deduction_value: '' };
+                return (
+                  <div key={tq.id} className="p-3 rounded-xl border border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-xs font-extrabold text-slate-900">{tq.question_text}</p>
+                      <span className="text-[10px] font-bold text-slate-500">
+                        Default on No: {tq.default_type === 'PERCENTAGE' ? `${tq.default_value}%` : `₹${tq.default_value}`}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <select
+                        value={edit.deduction_type}
+                        onChange={(e) => setOverrideTriageEdits((p) => ({ ...p, [tq.id]: { ...edit, deduction_type: e.target.value } }))}
+                        className="bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold"
+                      >
+                        <option value="PERCENTAGE">%</option>
+                        <option value="FLAT">₹</option>
+                      </select>
+                      <input
+                        type="number"
+                        step="0.01"
+                        placeholder="Default"
+                        value={edit.deduction_value}
+                        onChange={(e) => setOverrideTriageEdits((p) => ({ ...p, [tq.id]: { ...edit, deduction_value: e.target.value } }))}
+                        className="w-24 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold"
+                      />
+                      {edit.deduction_value !== '' && (
+                        <button
+                          type="button"
+                          onClick={() => setOverrideTriageEdits((p) => ({ ...p, [tq.id]: { ...edit, deduction_value: '' } }))}
+                          className="text-[10px] font-bold text-rose-600 px-2 py-1 rounded hover:bg-rose-50"
+                        >
+                          Reset
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+
+              {overrideTab !== 'triage' && (overrideData.categories || [])
+                .filter((cat) => {
+                  const isWarrCat = String(cat.name || '').toLowerCase().includes('warranty') || String(cat.name || '').toLowerCase().includes('age of') || (cat.options || []).some((o) => o.is_warranty);
+                  return overrideTab === 'warranty' ? isWarrCat : !isWarrCat;
+                })
+                .map((cat) => (
+                  <div key={cat.id} className="space-y-2 border border-slate-200 rounded-2xl p-3 bg-white">
+                    <h5 className="text-xs font-black text-slate-900">Step {cat.step_number}: {cat.name}</h5>
+                    {(cat.options || []).map((opt) => {
+                      const edit = overrideOptionEdits[opt.id] || { deduction_type: opt.default_type, deduction_value: '' };
+                      return (
+                        <div key={opt.id} className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-slate-800">{opt.title}</p>
+                            <span className="text-[10px] font-bold text-slate-500">
+                              Default: {opt.default_type === 'PERCENTAGE' ? `${opt.default_value}%` : `₹${opt.default_value}`}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <select
+                              value={edit.deduction_type}
+                              onChange={(e) => setOverrideOptionEdits((p) => ({ ...p, [opt.id]: { ...edit, deduction_type: e.target.value } }))}
+                              className="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold"
+                            >
+                              <option value="PERCENTAGE">%</option>
+                              <option value="FLAT">₹</option>
+                            </select>
+                            <input
+                              type="number"
+                              step="0.01"
+                              placeholder="Default"
+                              value={edit.deduction_value}
+                              onChange={(e) => setOverrideOptionEdits((p) => ({ ...p, [opt.id]: { ...edit, deduction_value: e.target.value } }))}
+                              className="w-24 bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold"
+                            />
+                            {edit.deduction_value !== '' && (
+                              <button
+                                type="button"
+                                onClick={() => setOverrideOptionEdits((p) => ({ ...p, [opt.id]: { ...edit, deduction_value: '' } }))}
+                                className="text-[10px] font-bold text-rose-600 px-2 py-1 rounded hover:bg-rose-50"
+                              >
+                                Reset
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
+            </div>
+
+            <div className="flex gap-2 pt-3 border-t border-slate-100">
+              <button
+                type="button"
+                disabled={overrideSaving}
+                onClick={() => setOverrideModalOpen(false)}
+                className="w-1/3 border border-slate-300 py-2.5 rounded-xl font-bold text-xs text-slate-700 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={overrideSaving}
+                onClick={handleSaveModelOverrides}
+                className="w-2/3 bg-[#65A30D] hover:bg-slate-900 disabled:opacity-50 text-white py-2.5 rounded-xl font-bold text-xs shadow-md transition"
+              >
+                {overrideSaving ? 'Saving Overrides...' : 'Save Model Overrides'}
+              </button>
+            </div>
+          </div>
+        )}
       </ResponsiveModal>
 
     </div>

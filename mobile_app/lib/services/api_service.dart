@@ -115,6 +115,7 @@ class ApiService {
 
   UserModel? get currentUser => _currentUser;
   bool get isAuthenticated => _token != null;
+  bool get isLoggedIn => _token != null;
 
   Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
@@ -1639,6 +1640,28 @@ class ApiService {
       final err = jsonDecode(res.body);
       throw Exception(err['detail'] ?? err.toString());
     }
+  }
+
+  Future<Map<String, dynamic>> getModelOverrides(int modelId) async {
+    final url = Uri.parse('${ApiConfig.baseUrl}/valuation/model-overrides/?model_id=$modelId');
+    final res = await http.get(url, headers: _headers).timeout(const Duration(seconds: 15));
+    final data = _tryJsonDecode(res.body);
+    if (res.statusCode == 200 && data is Map) {
+      return Map<String, dynamic>.from(data);
+    }
+    throw Exception((data is Map ? data['detail'] : null) ?? 'Failed to load model overrides.');
+  }
+
+  Future<Map<String, dynamic>> saveModelOverrides(Map<String, dynamic> payload) async {
+    final url = Uri.parse('${ApiConfig.baseUrl}/valuation/model-overrides/save/');
+    final res = await http
+        .post(url, headers: _headers, body: jsonEncode(payload))
+        .timeout(const Duration(seconds: 20));
+    final data = _tryJsonDecode(res.body);
+    if (res.statusCode == 200 && data is Map) {
+      return Map<String, dynamic>.from(data);
+    }
+    throw Exception((data is Map ? data['detail'] : null) ?? 'Failed to save model overrides.');
   }
 
   Future<Map<String, dynamic>?> getSyncStamp() async {

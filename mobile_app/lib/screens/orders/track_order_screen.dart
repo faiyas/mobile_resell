@@ -68,13 +68,6 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
     }
   }
 
-  @override
-  void dispose() {
-    _syncSub?.cancel();
-    _searchController.dispose();
-    super.dispose();
-  }
-
   void _goToHomeScreen() {
     Navigator.pushAndRemoveUntil(
       context,
@@ -393,6 +386,7 @@ class _TrackOrderScreenState extends State<TrackOrderScreen> {
 
   @override
   void dispose() {
+    _syncSub?.cancel();
     _searchController.dispose();
     super.dispose();
   }

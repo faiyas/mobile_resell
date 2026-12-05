@@ -164,14 +164,11 @@ def sales_list_create_view(request):
                 if not is_custom:
                     return Response({'detail': 'Variant not found'}, status=status.HTTP_404_NOT_FOUND)
 
-        from apps.valuation.views import evaluate_device_quote
+        from apps.valuation.views import evaluate_device_quote, load_model_overrides
         if variant:
             base_price = variant.base_price
             min_price = variant.min_price
-            overrides = {
-                mo.option_id: mo.override_deduction_value
-                for mo in ModelPricingOverride.objects.filter(phone_model=variant.model)
-            }
+            overrides = load_model_overrides(variant.model)
         else:
             is_custom = True
             base_price = data.get('custom_expected_price') or Decimal('8000.00')

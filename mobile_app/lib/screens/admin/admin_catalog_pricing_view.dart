@@ -6,6 +6,7 @@ import '../../config/theme.dart';
 import '../../models/models.dart';
 import '../../services/api_service.dart';
 import '../../widgets/glass_container.dart';
+import '../../widgets/model_overrides_sheet.dart';
 import '../../utils/image_helper.dart';
 import '../../utils/app_toast.dart';
 
@@ -1905,6 +1906,16 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
           title: Row(
             children: [
               Expanded(child: Text(model.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15))),
+              IconButton(
+                icon: const Icon(Icons.tune_rounded, size: 18, color: AppTheme.primaryGreen),
+                tooltip: 'Model Deductions (% / ₹)',
+                onPressed: () => ModelOverridesSheet.show(
+                  context,
+                  modelId: model.id,
+                  modelName: model.name,
+                  brandName: _selectedBrand?.name ?? '',
+                ),
+              ),
               IconButton(
                 icon: const Icon(Icons.edit, size: 18, color: AppTheme.textSecondary),
                 onPressed: () => _showModelModal(model),

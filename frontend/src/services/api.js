@@ -296,6 +296,8 @@ export const api = {
   createConditionOption: (data) => request('/valuation/options/', { method: 'POST', body: JSON.stringify(data) }),
   updateConditionOption: (id, data) => request(`/valuation/options/${id}/`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteConditionOption: (id) => request(`/valuation/options/${id}/`, { method: 'DELETE' }),
+  getModelOverrides: (modelId) => request(`/valuation/model-overrides/?model_id=${modelId}`),
+  saveModelOverrides: (payload) => request('/valuation/model-overrides/save/', { method: 'POST', body: JSON.stringify(payload) }),
 
   calculateEstimate: (variantId, selectedCodes, triageAnswers = {}) =>
     request('/valuation/estimate/', {

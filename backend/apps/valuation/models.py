@@ -66,13 +66,20 @@ class ConditionOption(models.Model):
         return f"[{self.category.name}] {self.title} ({self.deduction_type} {self.default_deduction_value})"
 
 class ModelPricingOverride(models.Model):
-    """Allows admin to override condition deductions specifically for high-end or specific phone models"""
+    """Allows admin to override triage, questionnaire, or warranty deductions for specific phone models."""
+    DEDUCTION_TYPE_CHOICES = (
+        ('FLAT', 'Flat Amount (₹)'),
+        ('PERCENTAGE', 'Percentage of Base (%)'),
+    )
     phone_model = models.ForeignKey(PhoneModel, on_delete=models.CASCADE, related_name='pricing_overrides')
-    option = models.ForeignKey(ConditionOption, on_delete=models.CASCADE, related_name='model_overrides')
+    option = models.ForeignKey(ConditionOption, on_delete=models.CASCADE, related_name='model_overrides', null=True, blank=True)
+    triage_question = models.ForeignKey('EvaluationTriageQuestion', on_delete=models.CASCADE, related_name='model_overrides', null=True, blank=True)
+    override_deduction_type = models.CharField(max_length=20, choices=DEDUCTION_TYPE_CHOICES, default='PERCENTAGE')
     override_deduction_value = models.DecimalField(max_digits=10, decimal_places=2)
+    is_active = models.BooleanField(default=True)
 
     class Meta:
-        unique_together = ('phone_model', 'option')
+        unique_together = (('phone_model', 'option'), ('phone_model', 'triage_question'))
 
 class PriceHistory(models.Model):
     """Audit trail tracking every single price modification made by Admin"""
@@ -105,6 +112,10 @@ class EvaluationTriageQuestion(models.Model):
     is_power_on_gate = models.BooleanField(
         default=False,
         help_text="If True, answering 'No' hides all remaining questions and switches button to Finish"
+    )
+    skip_to_summary_on_no = models.BooleanField(
+        default=False,
+        help_text="If True, answering 'No' jumps directly to Quote & Booking Summary"
     )
     deduction_type = models.CharField(max_length=20, choices=DEDUCTION_TYPE_CHOICES, default='PERCENTAGE')
     deduction_value_on_no = models.DecimalField(

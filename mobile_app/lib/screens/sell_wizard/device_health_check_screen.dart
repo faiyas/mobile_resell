@@ -100,7 +100,14 @@ class _DeviceHealthCheckScreenState extends State<DeviceHealthCheckScreen> {
     });
   }
 
-  bool get _isPowerOnGateNo => false;
+  bool get _isPowerOnGateNo {
+    for (int i = 0; i < _questions.length && i < 2; i++) {
+      if (_answers[_questions[i].code] == 'NO') {
+        return true;
+      }
+    }
+    return false;
+  }
 
   Set<String> get _disabledQuestionCodes {
     final Set<String> disabled = {};

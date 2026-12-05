@@ -1308,6 +1308,14 @@ return (
               type="button"
               disabled={!canProceedTriage()}
               onClick={() => {
+                const firstTwoNo = triageQuestions.slice(0, 2).some((q) => triageAnswers[q.code] === 'NO')
+                  || triageQuestions.some((q) => q.skip_to_summary_on_no && triageAnswers[q.code] === 'NO');
+                if (firstTwoNo) {
+                  setSelectedOptionCodes([]);
+                  computeValuation(triageAnswers);
+                  return;
+                }
+
                 const sourceSteps = rawQuestionSteps.length > 0 ? rawQuestionSteps : questionSteps;
                 const nextSteps = buildFilteredQuestionSteps(sourceSteps, selectedModel, triageQuestions, triageAnswers);
                 setQuestionSteps(nextSteps);

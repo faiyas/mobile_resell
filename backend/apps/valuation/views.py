@@ -245,6 +245,20 @@ def get_operational_pricing_rules():
     return min_floor, doorstep_fee
 
 
+def load_model_overrides(phone_model) -> dict:
+    """Loads active option and triage deduction overrides for a PhoneModel."""
+    option_ov = {}
+    triage_ov = {}
+    if not phone_model:
+        return {'options': option_ov, 'triage': triage_ov}
+    for mo in ModelPricingOverride.objects.filter(phone_model=phone_model, is_active=True):
+        if mo.option_id:
+            option_ov[mo.option_id] = (mo.override_deduction_type or 'PERCENTAGE', mo.override_deduction_value)
+        elif mo.triage_question_id:
+            triage_ov[mo.triage_question_id] = (mo.override_deduction_type or 'PERCENTAGE', mo.override_deduction_value)
+    return {'options': option_ov, 'triage': triage_ov}
+
+
 def evaluate_device_quote(base_price: Decimal, min_price: Decimal, selected_codes: list, triage_answers: dict, overrides: dict):
     """
     Shared DB-driven valuation engine used by both estimate preview and order creation:
@@ -278,6 +292,14 @@ def evaluate_device_quote(base_price: Decimal, min_price: Decimal, selected_code
     answer_records = []
     total_deduction = Decimal('0.00')
 
+    # Support both new {'options': ..., 'triage': ...} and legacy {opt_id: val} override dicts
+    if isinstance(overrides, dict) and ('options' in overrides or 'triage' in overrides):
+        option_overrides = overrides.get('options') or {}
+        triage_overrides = overrides.get('triage') or {}
+    else:
+        option_overrides = overrides or {}
+        triage_overrides = {}
+
     # 1. Triage Questions (in display order, respecting cascading disables_question_codes)
     triage_questions = list(EvaluationTriageQuestion.objects.filter(is_active=True).order_by('display_order'))
     disabled_codes = set()
@@ -291,7 +313,15 @@ def evaluate_device_quote(base_price: Decimal, min_price: Decimal, selected_code
                 for dc in tq.disables_question_codes:
                     disabled_codes.add(str(dc).strip())
 
-            if tq.deduction_type == 'PERCENTAGE':
+            if tq.id in triage_overrides:
+                ov_type, ov_val = triage_overrides[tq.id]
+                if ov_type == 'PERCENTAGE':
+                    amt = (base_price * ov_val) / Decimal('100.00')
+                    rtype = f"Model Override ({ov_val}% of Base)"
+                else:
+                    amt = ov_val
+                    rtype = f"Model Override (Flat ₹{ov_val})"
+            elif tq.deduction_type == 'PERCENTAGE':
                 amt = (base_price * tq.deduction_value_on_no) / Decimal('100.00')
                 rtype = f"{tq.deduction_value_on_no}% of Base"
             else:
@@ -323,9 +353,13 @@ def evaluate_device_quote(base_price: Decimal, min_price: Decimal, selected_code
         if not opt.is_defect:
             continue
 
-        if opt.id in overrides:
-            override_val = overrides[opt.id]
-            if opt.deduction_type == 'PERCENTAGE':
+        if opt.id in option_overrides:
+            ov = option_overrides[opt.id]
+            if isinstance(ov, tuple):
+                ov_type, override_val = ov
+            else:
+                ov_type, override_val = opt.deduction_type, ov
+            if ov_type == 'PERCENTAGE':
                 amt = (base_price * override_val) / Decimal('100.00')
                 rule_type = f"Model Override ({override_val}% of Base)"
             else:
@@ -430,10 +464,7 @@ def calculate_estimate_view(request):
 
     base_price = variant.base_price
     phone_model = variant.model
-    overrides = {
-        mo.option_id: mo.override_deduction_value
-        for mo in ModelPricingOverride.objects.filter(phone_model=phone_model)
-    }
+    overrides = load_model_overrides(phone_model)
     triage_answers = serializer.validated_data.get('triage_answers', {})
     result = evaluate_device_quote(base_price, variant.min_price, selected_codes, triage_answers, overrides)
 
@@ -682,4 +713,154 @@ def valuation_bulk_delete_view(request):
             return Response({'detail': f'Unsupported target: {target}'}, status=status.HTTP_400_BAD_REQUEST)
 
     return Response({'deleted': count, 'target': target, 'message': f'Successfully deleted {count} {target}'})
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def model_overrides_view(request):
+    """Returns triage, questionnaire, and warranty/age items with active model overrides."""
+    if not getattr(request.user, 'is_admin_role', False):
+        return Response({'detail': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+
+    model_id = request.GET.get('model_id')
+    if not model_id or not str(model_id).isdigit():
+        return Response({'detail': 'Valid model_id is required'}, status=status.HTTP_400_BAD_REQUEST)
+
+    from apps.catalog.models import PhoneModel
+    try:
+        phone_model = PhoneModel.objects.select_related('brand').get(pk=int(model_id))
+    except PhoneModel.DoesNotExist:
+        return Response({'detail': 'Phone model not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    existing_qs = ModelPricingOverride.objects.filter(phone_model=phone_model, is_active=True)
+    opt_ov_map = {
+        mo.option_id: {'deduction_type': mo.override_deduction_type, 'deduction_value': float(mo.override_deduction_value)}
+        for mo in existing_qs if mo.option_id
+    }
+    tq_ov_map = {
+        mo.triage_question_id: {'deduction_type': mo.override_deduction_type, 'deduction_value': float(mo.override_deduction_value)}
+        for mo in existing_qs if mo.triage_question_id
+    }
+
+    triage_list = []
+    for tq in EvaluationTriageQuestion.objects.filter(is_active=True).order_by('display_order'):
+        triage_list.append({
+            'id': tq.id,
+            'code': tq.code,
+            'question_text': tq.question_text,
+            'default_type': tq.deduction_type,
+            'default_value': float(tq.deduction_value_on_no),
+            'override': tq_ov_map.get(tq.id),
+        })
+
+    from django.db.models import Q
+    cats_qs = ConditionCategory.objects.filter(is_active=True).filter(
+        Q(brand__isnull=True) | Q(brand_id=phone_model.brand_id)
+    ).prefetch_related('options').order_by('display_order', 'step_number')
+
+    cat_list = []
+    for cat in cats_qs:
+        opts = []
+        for opt in cat.options.filter(is_active=True).order_by('display_order'):
+            opts.append({
+                'id': opt.id,
+                'code': opt.code,
+                'title': opt.title,
+                'is_warranty': bool(opt.is_warranty),
+                'is_accessory_bonus': bool(opt.is_accessory_bonus),
+                'default_type': opt.deduction_type,
+                'default_value': float(opt.default_deduction_value),
+                'override': opt_ov_map.get(opt.id),
+            })
+        cat_list.append({
+            'id': cat.id,
+            'step_number': cat.step_number,
+            'name': cat.name,
+            'brand': cat.brand_id,
+            'options': opts,
+        })
+
+    return Response({
+        'model': {
+            'id': phone_model.id,
+            'name': phone_model.name,
+            'brand_id': phone_model.brand_id,
+            'brand_name': phone_model.brand.name if phone_model.brand else '',
+        },
+        'triage_questions': triage_list,
+        'categories': cat_list,
+    })
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def model_overrides_save_view(request):
+    """Saves or resets model-wise percentage/flat overrides for triage & condition options."""
+    if not getattr(request.user, 'is_admin_role', False):
+        return Response({'detail': 'Admin access required'}, status=status.HTTP_403_FORBIDDEN)
+
+    data = request.data if isinstance(request.data, dict) else {}
+    model_id = data.get('model_id')
+    if not model_id or not str(model_id).isdigit():
+        return Response({'detail': 'Valid model_id is required'}, status=status.HTTP_400_BAD_REQUEST)
+
+    from apps.catalog.models import PhoneModel
+    try:
+        phone_model = PhoneModel.objects.get(pk=int(model_id))
+    except PhoneModel.DoesNotExist:
+        return Response({'detail': 'Phone model not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    option_overrides = data.get('option_overrides') or []
+    triage_overrides = data.get('triage_overrides') or []
+    saved = 0
+    cleared = 0
+
+    with transaction.atomic():
+        for item in option_overrides:
+            if not isinstance(item, dict) or not str(item.get('option_id', '')).isdigit():
+                continue
+            oid = int(item['option_id'])
+            raw_val = item.get('deduction_value')
+            if raw_val is None or str(raw_val).strip() == '':
+                deleted, _ = ModelPricingOverride.objects.filter(phone_model=phone_model, option_id=oid).delete()
+                cleared += deleted
+            else:
+                dtype = 'FLAT' if str(item.get('deduction_type', '')).upper() == 'FLAT' else 'PERCENTAGE'
+                val = Decimal(str(raw_val))
+                ModelPricingOverride.objects.update_or_create(
+                    phone_model=phone_model,
+                    option_id=oid,
+                    defaults={
+                        'triage_question': None,
+                        'override_deduction_type': dtype,
+                        'override_deduction_value': val,
+                        'is_active': True,
+                    },
+                )
+                saved += 1
+
+        for item in triage_overrides:
+            if not isinstance(item, dict) or not str(item.get('triage_id', '')).isdigit():
+                continue
+            tid = int(item['triage_id'])
+            raw_val = item.get('deduction_value')
+            if raw_val is None or str(raw_val).strip() == '':
+                deleted, _ = ModelPricingOverride.objects.filter(phone_model=phone_model, triage_question_id=tid).delete()
+                cleared += deleted
+            else:
+                dtype = 'FLAT' if str(item.get('deduction_type', '')).upper() == 'FLAT' else 'PERCENTAGE'
+                val = Decimal(str(raw_val))
+                ModelPricingOverride.objects.update_or_create(
+                    phone_model=phone_model,
+                    triage_question_id=tid,
+                    defaults={
+                        'option': None,
+                        'override_deduction_type': dtype,
+                        'override_deduction_value': val,
+                        'is_active': True,
+                    },
+                )
+                saved += 1
+
+    return Response({'success': True, 'saved': saved, 'cleared': cleared})
 
