@@ -29,6 +29,8 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
 
   BrandModel? _selectedBrand;
   List<DeviceCategoryModel> _categories = [];
+  List<SeriesModel> _brandSeries = [];
+  SeriesModel? _selectedSeriesFilter;
   List<PhoneModelItem> _models = [];
   bool _isLoadingModels = false;
   String _searchQuery = '';
@@ -62,16 +64,41 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
     super.dispose();
   }
 
-  Future<void> _loadModels(BrandModel brand, {int page = 1, String? search}) async {
+  Future<void> _loadSeriesForBrand(int brandId) async {
+    try {
+      final list = await _api.getSeries(brandId: brandId, forceRefresh: true);
+      if (mounted && _selectedBrand?.id == brandId) {
+        setState(() {
+          _brandSeries = list;
+          if (_selectedSeriesFilter != null &&
+              !list.any((s) => s.id == _selectedSeriesFilter!.id)) {
+            _selectedSeriesFilter = null;
+          }
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _loadModels(BrandModel brand, {int page = 1, String? search, int? seriesId}) async {
+    final brandChanged = _selectedBrand?.id != brand.id;
+    final effectiveSeriesId = seriesId ?? (brandChanged ? null : _selectedSeriesFilter?.id);
     setState(() {
       _selectedBrand = brand;
+      if (brandChanged) {
+        _brandSeries = [];
+        _selectedSeriesFilter = null;
+      }
       _isLoadingModels = true;
       _currentPage = page;
     });
+    if (brandChanged || _brandSeries.isEmpty) {
+      _loadSeriesForBrand(brand.id);
+    }
     try {
       final q = search ?? (_searchQuery.trim().isNotEmpty ? _searchQuery.trim() : null);
       final res = await _api.getModelsPaginated(
         brandId: brand.id,
+        seriesId: effectiveSeriesId,
         page: page,
         pageSize: 10,
         search: q,
@@ -95,121 +122,325 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
     }
   }
 
+  Widget _buildImageCrawlSection({
+    required String title,
+    required TextEditingController searchCtrl,
+    required String hintText,
+    required bool isCrawling,
+    required String? crawlError,
+    required List<String> crawledThumbnails,
+    required String? selectedBase64,
+    required VoidCallback onSearch,
+    required ValueChanged<String> onSelect,
+    Widget? extraAction,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF4F8F2),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppTheme.primaryGreen.withValues(alpha: 0.25)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: AppTheme.darkGreen),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: searchCtrl,
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                  decoration: InputDecoration(
+                    hintText: hintText,
+                    isDense: true,
+                    filled: true,
+                    fillColor: Colors.white,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: BorderSide(color: Colors.grey.shade300),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF0F172A),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+                icon: isCrawling
+                    ? const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                      )
+                    : const Icon(Icons.travel_explore_rounded, size: 15),
+                label: Text(isCrawling ? 'Crawling...' : 'Search', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
+                onPressed: isCrawling ? null : onSearch,
+              ),
+            ],
+          ),
+          if (extraAction != null) ...[
+            const SizedBox(height: 8),
+            extraAction,
+          ],
+          if (crawlError != null) ...[
+            const SizedBox(height: 6),
+            Text(crawlError, style: TextStyle(color: Colors.red.shade700, fontSize: 11, fontWeight: FontWeight.w700)),
+          ],
+          if (crawledThumbnails.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            const Text('Tap a crawled image to select:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppTheme.textSecondary)),
+            const SizedBox(height: 6),
+            SizedBox(
+              height: 68,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: crawledThumbnails.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                itemBuilder: (_, idx) {
+                  final uri = crawledThumbnails[idx];
+                  final decoded = ImageHelper.decodeBase64(uri);
+                  final isSelected = selectedBase64 == uri;
+                  return GestureDetector(
+                    onTap: () => onSelect(uri),
+                    child: Container(
+                      width: 64,
+                      height: 64,
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: isSelected ? AppTheme.primaryGreen : Colors.grey.shade300,
+                          width: isSelected ? 2.5 : 1,
+                        ),
+                      ),
+                      child: decoded != null
+                          ? ClipRRect(
+                              borderRadius: BorderRadius.circular(7),
+                              child: Image.memory(decoded, fit: BoxFit.contain),
+                            )
+                          : const Icon(Icons.broken_image_outlined, size: 20),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   // ================= 1. BRAND CRUD =================
   void _showBrandModal([BrandModel? existing]) {
     final nameCtrl = TextEditingController(text: existing?.name ?? '');
     String? base64Img = existing?.logoBase64;
-    int? catId = existing?.categoryId ?? 1;
+    int? catId = existing?.categoryId ?? (_categories.isNotEmpty ? _categories.first.id : null);
     bool isSaving = false;
+    bool catsRequested = false;
+    final logoSearchCtrl = TextEditingController(
+      text: existing != null ? '${existing.name} logo' : '',
+    );
+    bool isCrawling = false;
+    String? crawlError;
+    List<String> crawledThumbnails = [];
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setM) => Padding(
-          padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom, left: 20, right: 20, top: 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(10)))),
-              const SizedBox(height: 14),
-              Text(existing == null ? 'Add New Brand' : 'Edit Brand: ${existing.name}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
-              const Text('Device catalog brand settings', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
-              const SizedBox(height: 16),
-              const Text('Brand Name', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
-              const SizedBox(height: 6),
-              TextField(
-                controller: nameCtrl,
-                decoration: InputDecoration(
-                  hintText: 'e.g. Apple, Samsung, OnePlus',
-                  filled: true,
-                  fillColor: Colors.grey.shade100,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                ),
-              ),
-              const SizedBox(height: 14),
-              // Logo Picker
-              Row(
+        builder: (ctx, setM) {
+          if (!catsRequested && _categories.isEmpty) {
+            catsRequested = true;
+            _api.getDeviceCategories().then((cats) {
+              if (mounted) setState(() => _categories = cats);
+              if (ctx.mounted) {
+                setM(() {
+                  catId ??= cats.isNotEmpty ? cats.first.id : null;
+                });
+              }
+            }).catchError((_) {});
+          }
+          final effectiveCatId = _categories.any((c) => c.id == catId)
+              ? catId
+              : (_categories.isNotEmpty ? _categories.first.id : null);
+
+          return Padding(
+            padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom, left: 20, right: 20, top: 20),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 50,
-                    height: 50,
-                    decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppTheme.border)),
-                    child: base64Img != null
-                        ? ClipRRect(borderRadius: BorderRadius.circular(11), child: Image.memory(ImageHelper.decodeBase64(base64Img)!, fit: BoxFit.contain))
-                        : const Icon(Icons.image, color: AppTheme.textSecondary),
+                  Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(10)))),
+                  const SizedBox(height: 14),
+                  Text(existing == null ? 'Add New Brand' : 'Edit Brand: ${existing.name}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+                  const Text('Select category first, then brand name & logo', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+                  const SizedBox(height: 16),
+                  const Text('Device Category *', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                  const SizedBox(height: 6),
+                  DropdownButtonFormField<int?>(
+                    initialValue: effectiveCatId,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor: Colors.grey.shade100,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                    ),
+                    items: _categories
+                        .map((c) => DropdownMenuItem<int?>(
+                              value: c.id,
+                              child: Text(c.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                            ))
+                        .toList(),
+                    onChanged: (val) => setM(() => catId = val),
                   ),
-                  const SizedBox(width: 12),
-                  ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(backgroundColor: Colors.grey.shade200, foregroundColor: Colors.black87),
-                    icon: const Icon(Icons.upload, size: 16),
-                    label: Text(base64Img != null ? 'Change Logo' : 'Pick Logo', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                    onPressed: () async {
-                      final xfile = await _picker.pickImage(source: ImageSource.gallery, maxWidth: 400);
-                      if (xfile != null) {
-                        final bytes = await xfile.readAsBytes();
-                        final pathLower = xfile.path.toLowerCase();
-                        final mime = pathLower.endsWith('.png') ? 'image/png' : (pathLower.endsWith('.webp') ? 'image/webp' : 'image/jpeg');
-                        setM(() => base64Img = 'data:$mime;base64,${base64Encode(bytes)}');
+                  const SizedBox(height: 12),
+                  const Text('Brand Name *', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: nameCtrl,
+                    decoration: InputDecoration(
+                      hintText: 'e.g. Apple, Samsung, OnePlus',
+                      filled: true,
+                      fillColor: Colors.grey.shade100,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Container(
+                        width: 50,
+                        height: 50,
+                        decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppTheme.border)),
+                        child: base64Img != null && ImageHelper.decodeBase64(base64Img) != null
+                            ? ClipRRect(borderRadius: BorderRadius.circular(11), child: Image.memory(ImageHelper.decodeBase64(base64Img)!, fit: BoxFit.contain))
+                            : const Icon(Icons.image, color: AppTheme.textSecondary),
+                      ),
+                      const SizedBox(width: 12),
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(backgroundColor: Colors.grey.shade200, foregroundColor: Colors.black87),
+                        icon: const Icon(Icons.upload, size: 16),
+                        label: Text(base64Img != null ? 'Change Logo' : 'Pick Logo', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                        onPressed: () async {
+                          final xfile = await _picker.pickImage(source: ImageSource.gallery, maxWidth: 400);
+                          if (xfile != null) {
+                            final bytes = await xfile.readAsBytes();
+                            final pathLower = xfile.path.toLowerCase();
+                            final mime = pathLower.endsWith('.png') ? 'image/png' : (pathLower.endsWith('.webp') ? 'image/webp' : 'image/jpeg');
+                            setM(() => base64Img = 'data:$mime;base64,${base64Encode(bytes)}');
+                          }
+                        },
+                      ),
+                      if (base64Img != null) ...[
+                        const SizedBox(width: 8),
+                        IconButton(
+                          icon: const Icon(Icons.delete_outline, size: 20, color: Colors.red),
+                          tooltip: 'Remove Logo',
+                          onPressed: () => setM(() => base64Img = null),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  _buildImageCrawlSection(
+                    title: 'Crawl & Search Brand Logo',
+                    searchCtrl: logoSearchCtrl,
+                    hintText: 'e.g. Apple brand logo',
+                    isCrawling: isCrawling,
+                    crawlError: crawlError,
+                    crawledThumbnails: crawledThumbnails,
+                    selectedBase64: base64Img,
+                    onSelect: (uri) => setM(() => base64Img = uri),
+                    onSearch: () async {
+                      final q = logoSearchCtrl.text.trim().isNotEmpty
+                          ? logoSearchCtrl.text.trim()
+                          : (nameCtrl.text.trim().isNotEmpty ? '${nameCtrl.text.trim()} logo' : '');
+                      if (q.length < 2) {
+                        setM(() => crawlError = 'Enter a brand name first.');
+                        return;
+                      }
+                      logoSearchCtrl.text = q;
+                      setM(() {
+                        isCrawling = true;
+                        crawlError = null;
+                      });
+                      try {
+                        final res = await _api.aiSearchModelImages(q, limit: 6);
+                        final imgs = (res['images'] as List? ?? [])
+                            .map((e) => (e is Map ? e['image_base64'] : '')?.toString() ?? '')
+                            .where((s) => s.isNotEmpty)
+                            .toList();
+                        setM(() {
+                          isCrawling = false;
+                          crawledThumbnails = imgs;
+                          if (imgs.isEmpty) crawlError = 'No clean logo images found.';
+                        });
+                      } catch (e) {
+                        setM(() {
+                          isCrawling = false;
+                          crawlError = e.toString().replaceFirst('Exception: ', '');
+                        });
                       }
                     },
                   ),
-                  if (base64Img != null) ...[
-                    const SizedBox(width: 8),
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline, size: 20, color: Colors.red),
-                      tooltip: 'Remove Logo',
-                      onPressed: () => setM(() => base64Img = null),
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primaryGreen, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                      onPressed: isSaving
+                          ? null
+                          : () async {
+                              final name = nameCtrl.text.trim();
+                              if (name.isEmpty || effectiveCatId == null) return;
+                              setM(() => isSaving = true);
+                              try {
+                                if (existing == null) {
+                                  await _api.createBrand({
+                                    'name': name,
+                                    'slug': name.toLowerCase().replaceAll(' ', '-'),
+                                    'category': effectiveCatId,
+                                    if (base64Img != null) 'logo_base64': base64Img,
+                                  });
+                                } else {
+                                  await _api.updateBrand(existing.id, {
+                                    'name': name,
+                                    'category': effectiveCatId,
+                                    if (base64Img != null) 'logo_base64': base64Img,
+                                  });
+                                }
+                                if (ctx.mounted) Navigator.pop(ctx);
+                                widget.onRefresh();
+                              } catch (e) {
+                                setM(() => isSaving = false);
+                                if (ctx.mounted) AppToast.show(ctx, 'Error: $e');
+                              }
+                            },
+                      child: isSaving
+                          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                          : Text(existing == null ? 'Create Brand' : 'Save Changes', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
                     ),
-                  ],
+                  ),
+                  const SizedBox(height: 20),
                 ],
               ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primaryGreen, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                  onPressed: isSaving
-                      ? null
-                      : () async {
-                          final name = nameCtrl.text.trim();
-                          if (name.isEmpty) return;
-                          setM(() => isSaving = true);
-                          try {
-                            if (existing == null) {
-                              await _api.createBrand({
-                                'name': name,
-                                'slug': name.toLowerCase().replaceAll(' ', '-'),
-                                'category': catId,
-                                if (base64Img != null) 'logo_base64': base64Img,
-                              });
-                            } else {
-                              await _api.updateBrand(existing.id, {
-                                'name': name,
-                                if (base64Img != null) 'logo_base64': base64Img,
-                              });
-                            }
-                            if (ctx.mounted) Navigator.pop(ctx);
-                            widget.onRefresh();
-                          } catch (e) {
-                            setM(() => isSaving = false);
-                            if (ctx.mounted) {
-                              AppToast.show(ctx, 'Error: $e');
-                            }
-                          }
-                        },
-                  child: isSaving
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                      : Text(existing == null ? 'Create Brand' : 'Save Changes', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
-                ),
-              ),
-              const SizedBox(height: 20),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -311,71 +542,189 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
   }
 
   // ================= 3. SERIES CRUD =================
-  void _showSeriesModal() {
-    if (_selectedBrand == null) return;
-    final nameCtrl = TextEditingController();
+  void _showSeriesModal([SeriesModel? existing]) {
+    final nameCtrl = TextEditingController(text: existing?.name ?? '');
+    int? selectedBrandId = existing?.brandId ?? _selectedBrand?.id ?? (widget.brands.isNotEmpty ? widget.brands.first.id : null);
+    final initialBrand = widget.brands.where((b) => b.id == selectedBrandId).firstOrNull;
+    int? selectedCatId = initialBrand?.categoryId ?? (_categories.isNotEmpty ? _categories.first.id : null);
     bool isSaving = false;
+    bool catsRequested = false;
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setM) => Padding(
-          padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom, left: 20, right: 20, top: 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(10)))),
-              const SizedBox(height: 14),
-              Text('Add Series for ${_selectedBrand!.name}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
-              const Text('e.g. Galaxy S Series, iPhone Pro, Redmi Note', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
-              const SizedBox(height: 16),
-              const Text('Series Name', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
-              const SizedBox(height: 6),
-              TextField(
-                controller: nameCtrl,
-                decoration: InputDecoration(
-                  hintText: 'e.g. Galaxy S Series, Nord Series',
-                  filled: true,
-                  fillColor: Colors.grey.shade100,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                ),
+        builder: (ctx, setM) {
+          if (!catsRequested && _categories.isEmpty) {
+            catsRequested = true;
+            _api.getDeviceCategories().then((cats) {
+              if (mounted) setState(() => _categories = cats);
+              if (ctx.mounted) {
+                setM(() {
+                  selectedCatId ??= cats.isNotEmpty ? cats.first.id : null;
+                });
+              }
+            }).catchError((_) {});
+          }
+          final effectiveCatId = _categories.any((c) => c.id == selectedCatId)
+              ? selectedCatId
+              : (_categories.isNotEmpty ? _categories.first.id : null);
+          final catBrands = effectiveCatId != null
+              ? widget.brands.where((b) => b.categoryId == effectiveCatId).toList()
+              : widget.brands;
+          final effectiveBrands = catBrands.isNotEmpty ? catBrands : widget.brands;
+          final effectiveBrandId = effectiveBrands.any((b) => b.id == selectedBrandId)
+              ? selectedBrandId
+              : (effectiveBrands.isNotEmpty ? effectiveBrands.first.id : null);
+
+          return Padding(
+            padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom, left: 20, right: 20, top: 20),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(10)))),
+                  const SizedBox(height: 14),
+                  Text(existing == null ? 'Add Device Series' : 'Edit Series: ${existing.name}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+                  const Text('Select category first, then brand, then series name', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+                  const SizedBox(height: 16),
+                  const Text('Device Category *', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                  const SizedBox(height: 6),
+                  DropdownButtonFormField<int?>(
+                    initialValue: effectiveCatId,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor: Colors.grey.shade100,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                    ),
+                    items: _categories
+                        .map((c) => DropdownMenuItem<int?>(
+                              value: c.id,
+                              child: Text(c.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                            ))
+                        .toList(),
+                    onChanged: (val) {
+                      setM(() {
+                        selectedCatId = val;
+                        final filtered = widget.brands.where((b) => b.categoryId == val).toList();
+                        if (filtered.isNotEmpty) {
+                          selectedBrandId = filtered.first.id;
+                        }
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  const Text('Brand *', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                  const SizedBox(height: 6),
+                  DropdownButtonFormField<int?>(
+                    initialValue: effectiveBrandId,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor: Colors.grey.shade100,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                    ),
+                    items: effectiveBrands
+                        .map((b) => DropdownMenuItem<int?>(
+                              value: b.id,
+                              child: Text(b.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                            ))
+                        .toList(),
+                    onChanged: (val) => setM(() => selectedBrandId = val),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text('Series Name *', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: nameCtrl,
+                    decoration: InputDecoration(
+                      hintText: 'e.g. Galaxy S Series, Nord Series',
+                      filled: true,
+                      fillColor: Colors.grey.shade100,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primaryGreen, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                      onPressed: isSaving
+                          ? null
+                          : () async {
+                              final name = nameCtrl.text.trim();
+                              if (name.isEmpty || effectiveBrandId == null) return;
+                              setM(() => isSaving = true);
+                              try {
+                                if (existing == null) {
+                                  await _api.createSeries({
+                                    'name': name,
+                                    'brand': effectiveBrandId,
+                                  });
+                                } else {
+                                  await _api.updateSeries(existing.id, {
+                                    'name': name,
+                                    'brand': effectiveBrandId,
+                                  });
+                                }
+                                if (ctx.mounted) Navigator.pop(ctx);
+                                final targetBrand = widget.brands.where((b) => b.id == effectiveBrandId).firstOrNull ?? _selectedBrand;
+                                if (targetBrand != null) {
+                                  await _loadSeriesForBrand(targetBrand.id);
+                                  _loadModels(targetBrand, page: 1);
+                                }
+                              } catch (e) {
+                                setM(() => isSaving = false);
+                                if (ctx.mounted) AppToast.show(ctx, 'Error: $e');
+                              }
+                            },
+                      child: isSaving
+                          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                          : Text(existing == null ? 'Add Series' : 'Save Series Changes', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                ],
               ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primaryGreen, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                  onPressed: isSaving
-                      ? null
-                      : () async {
-                          final name = nameCtrl.text.trim();
-                          if (name.isEmpty) return;
-                          setM(() => isSaving = true);
-                          try {
-                            await _api.createSeries({
-                              'name': name,
-                              'brand': _selectedBrand!.id,
-                            });
-                            if (ctx.mounted) Navigator.pop(ctx);
-                            if (_selectedBrand != null) _loadModels(_selectedBrand!, page: _currentPage);
-                          } catch (e) {
-                            setM(() => isSaving = false);
-                            if (ctx.mounted) AppToast.show(ctx, 'Error: $e');
-                          }
-                        },
-                  child: isSaving
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                      : const Text('Add Series', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
-                ),
-              ),
-              const SizedBox(height: 20),
-            ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _confirmDeleteSeries(SeriesModel series) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Delete ${series.name}?'),
+        content: const Text('Models inside this series will be deleted or unlinked. Continue?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () async {
+              Navigator.pop(ctx);
+              try {
+                await _api.deleteSeries(series.id);
+                if (_selectedSeriesFilter?.id == series.id) {
+                  _selectedSeriesFilter = null;
+                }
+                if (_selectedBrand != null) {
+                  await _loadSeriesForBrand(_selectedBrand!.id);
+                  _loadModels(_selectedBrand!, page: 1);
+                }
+              } catch (e) {
+                if (mounted) AppToast.show(context, 'Error: $e');
+              }
+            },
+            child: const Text('Delete', style: TextStyle(color: Colors.white)),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -386,13 +735,17 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
     final nameCtrl = TextEditingController(text: existing?.name ?? '');
     final yearCtrl = TextEditingController(text: (existing?.releaseYear ?? DateTime.now().year).toString());
     String? base64Img = existing?.imageBase64;
-    int? selectedSeriesId = existing?.seriesId;
+    int? selectedBrandId = existing?.brandId ?? _selectedBrand?.id ?? (widget.brands.isNotEmpty ? widget.brands.first.id : null);
+    final initialBrand = widget.brands.where((b) => b.id == selectedBrandId).firstOrNull;
+    int? selectedCatId = initialBrand?.categoryId ?? (_categories.isNotEmpty ? _categories.first.id : null);
+    int? selectedSeriesId = existing?.seriesId ?? _selectedSeriesFilter?.id;
     List<SeriesModel> brandSeries = [];
     bool loadingSeries = true;
-    bool seriesLoadTriggered = false;
+    int? loadedSeriesForBrandId;
+    bool catsRequested = false;
     bool isSaving = false;
     final imgSearchCtrl = TextEditingController(
-      text: '${_selectedBrand!.name} ${existing?.name ?? ''}'.trim(),
+      text: '${initialBrand?.name ?? _selectedBrand?.name ?? ''} ${existing?.name ?? ''}'.trim(),
     );
     bool isCrawling = false;
     bool isAiVerifying = false;
@@ -405,9 +758,33 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setM) {
-          if (!seriesLoadTriggered) {
-            seriesLoadTriggered = true;
-            _api.getSeries(brandId: _selectedBrand!.id, forceRefresh: true).then((list) {
+          if (!catsRequested && _categories.isEmpty) {
+            catsRequested = true;
+            _api.getDeviceCategories().then((cats) {
+              if (mounted) setState(() => _categories = cats);
+              if (ctx.mounted) {
+                setM(() {
+                  selectedCatId ??= cats.isNotEmpty ? cats.first.id : null;
+                });
+              }
+            }).catchError((_) {});
+          }
+          final effectiveCatId = _categories.any((c) => c.id == selectedCatId)
+              ? selectedCatId
+              : (_categories.isNotEmpty ? _categories.first.id : null);
+          final catBrands = effectiveCatId != null
+              ? widget.brands.where((b) => b.categoryId == effectiveCatId).toList()
+              : widget.brands;
+          final effectiveBrands = catBrands.isNotEmpty ? catBrands : widget.brands;
+          final effectiveBrandId = effectiveBrands.any((b) => b.id == selectedBrandId)
+              ? selectedBrandId
+              : (effectiveBrands.isNotEmpty ? effectiveBrands.first.id : null);
+          final activeBrandObj = effectiveBrands.where((b) => b.id == effectiveBrandId).firstOrNull;
+
+          if (effectiveBrandId != null && loadedSeriesForBrandId != effectiveBrandId) {
+            loadedSeriesForBrandId = effectiveBrandId;
+            loadingSeries = true;
+            _api.getSeries(brandId: effectiveBrandId, forceRefresh: true).then((list) {
               if (ctx.mounted) {
                 setM(() {
                   brandSeries = list;
@@ -430,8 +807,60 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
                 children: [
                   Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(10)))),
                   const SizedBox(height: 14),
-                  Text(existing == null ? 'Add Model for ${_selectedBrand!.name}' : 'Edit Model: ${existing.name}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+                  Text(existing == null ? 'Add Device Model' : 'Edit Model: ${existing.name}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
                   const SizedBox(height: 16),
+                  const Text('Device Category *', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                  const SizedBox(height: 6),
+                  DropdownButtonFormField<int?>(
+                    initialValue: effectiveCatId,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor: Colors.grey.shade100,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                    ),
+                    items: _categories
+                        .map((c) => DropdownMenuItem<int?>(
+                              value: c.id,
+                              child: Text(c.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                            ))
+                        .toList(),
+                    onChanged: (val) {
+                      setM(() {
+                        selectedCatId = val;
+                        final filtered = widget.brands.where((b) => b.categoryId == val).toList();
+                        if (filtered.isNotEmpty) {
+                          selectedBrandId = filtered.first.id;
+                          selectedSeriesId = null;
+                        }
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  const Text('Brand *', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                  const SizedBox(height: 6),
+                  DropdownButtonFormField<int?>(
+                    initialValue: effectiveBrandId,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor: Colors.grey.shade100,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                    ),
+                    items: effectiveBrands
+                        .map((b) => DropdownMenuItem<int?>(
+                              value: b.id,
+                              child: Text(b.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                            ))
+                        .toList(),
+                    onChanged: (val) {
+                      setM(() {
+                        selectedBrandId = val;
+                        selectedSeriesId = null;
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 12),
                   const Text('Brand Series (Optional)', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
                   const SizedBox(height: 6),
                   DropdownButtonFormField<int?>(
@@ -494,7 +923,7 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
                     width: 50,
                     height: 50,
                     decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppTheme.border)),
-                    child: base64Img != null
+                    child: base64Img != null && ImageHelper.decodeBase64(base64Img) != null
                         ? ClipRRect(borderRadius: BorderRadius.circular(11), child: Image.memory(ImageHelper.decodeBase64(base64Img)!, fit: BoxFit.contain))
                         : const Icon(Icons.phone_android, color: AppTheme.textSecondary),
                   ),
@@ -524,95 +953,48 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
                 ],
               ),
               const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF4F8F2),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppTheme.primaryGreen.withValues(alpha: 0.25)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Crawl & Search Product Image',
-                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: AppTheme.darkGreen),
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: imgSearchCtrl,
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                            decoration: InputDecoration(
-                              hintText: 'Search e.g. Apple iPhone 16',
-                              isDense: true,
-                              filled: true,
-                              fillColor: Colors.white,
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                                borderSide: BorderSide(color: Colors.grey.shade300),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF0F172A),
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                          ),
-                          icon: isCrawling
-                              ? const SizedBox(
-                                  width: 14,
-                                  height: 14,
-                                  child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                                )
-                              : const Icon(Icons.travel_explore_rounded, size: 15),
-                          label: Text(isCrawling ? 'Crawling...' : 'Search', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
-                          onPressed: isCrawling
-                              ? null
-                              : () async {
-                                  final q = imgSearchCtrl.text.trim().isNotEmpty
-                                      ? imgSearchCtrl.text.trim()
-                                      : '${_selectedBrand!.name} ${nameCtrl.text.trim()}'.trim();
-                                  if (q.length < 2) {
-                                    setM(() => crawlError = 'Enter a model name first.');
-                                    return;
-                                  }
-                                  imgSearchCtrl.text = q;
-                                  setM(() {
-                                    isCrawling = true;
-                                    crawlError = null;
-                                  });
-                                  try {
-                                    final res = await _api.aiSearchModelImages(q, limit: 6);
-                                    final imgs = (res['images'] as List? ?? [])
-                                        .map((e) => (e is Map ? e['image_base64'] : '')?.toString() ?? '')
-                                        .where((s) => s.isNotEmpty)
-                                        .toList();
-                                    setM(() {
-                                      isCrawling = false;
-                                      crawledThumbnails = imgs;
-                                      if (imgs.isEmpty) crawlError = 'No clean product images found.';
-                                    });
-                                  } catch (e) {
-                                    setM(() {
-                                      isCrawling = false;
-                                      crawlError = e.toString().replaceFirst('Exception: ', '');
-                                    });
-                                  }
-                                },
-                        ),
-                      ],
-                    ),
-                    if (existing != null) ...[
-                      const SizedBox(height: 8),
-                      SizedBox(
+              _buildImageCrawlSection(
+                title: 'Crawl & Search Product Image',
+                searchCtrl: imgSearchCtrl,
+                hintText: 'Search e.g. Apple iPhone 16',
+                isCrawling: isCrawling,
+                crawlError: crawlError,
+                crawledThumbnails: crawledThumbnails,
+                selectedBase64: base64Img,
+                onSelect: (uri) => setM(() => base64Img = uri),
+                onSearch: () async {
+                  final q = imgSearchCtrl.text.trim().isNotEmpty
+                      ? imgSearchCtrl.text.trim()
+                      : '${activeBrandObj?.name ?? _selectedBrand?.name ?? ''} ${nameCtrl.text.trim()}'.trim();
+                  if (q.length < 2) {
+                    setM(() => crawlError = 'Enter a model name first.');
+                    return;
+                  }
+                  imgSearchCtrl.text = q;
+                  setM(() {
+                    isCrawling = true;
+                    crawlError = null;
+                  });
+                  try {
+                    final res = await _api.aiSearchModelImages(q, limit: 6);
+                    final imgs = (res['images'] as List? ?? [])
+                        .map((e) => (e is Map ? e['image_base64'] : '')?.toString() ?? '')
+                        .where((s) => s.isNotEmpty)
+                        .toList();
+                    setM(() {
+                      isCrawling = false;
+                      crawledThumbnails = imgs;
+                      if (imgs.isEmpty) crawlError = 'No clean product images found.';
+                    });
+                  } catch (e) {
+                    setM(() {
+                      isCrawling = false;
+                      crawlError = e.toString().replaceFirst('Exception: ', '');
+                    });
+                  }
+                },
+                extraAction: existing != null
+                    ? SizedBox(
                         width: double.infinity,
                         child: OutlinedButton.icon(
                           style: OutlinedButton.styleFrom(
@@ -652,54 +1034,8 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
                                   }
                                 },
                         ),
-                      ),
-                    ],
-                    if (crawlError != null) ...[
-                      const SizedBox(height: 6),
-                      Text(crawlError!, style: TextStyle(color: Colors.red.shade700, fontSize: 11, fontWeight: FontWeight.w700)),
-                    ],
-                    if (crawledThumbnails.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      const Text('Tap a crawled image to select:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppTheme.textSecondary)),
-                      const SizedBox(height: 6),
-                      SizedBox(
-                        height: 68,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: crawledThumbnails.length,
-                          separatorBuilder: (_, __) => const SizedBox(width: 8),
-                          itemBuilder: (_, idx) {
-                            final uri = crawledThumbnails[idx];
-                            final decoded = ImageHelper.decodeBase64(uri);
-                            final isSelected = base64Img == uri;
-                            return GestureDetector(
-                              onTap: () => setM(() => base64Img = uri),
-                              child: Container(
-                                width: 64,
-                                height: 64,
-                                padding: const EdgeInsets.all(4),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(
-                                    color: isSelected ? AppTheme.primaryGreen : Colors.grey.shade300,
-                                    width: isSelected ? 2.5 : 1,
-                                  ),
-                                ),
-                                child: decoded != null
-                                    ? ClipRRect(
-                                        borderRadius: BorderRadius.circular(7),
-                                        child: Image.memory(decoded, fit: BoxFit.contain),
-                                      )
-                                    : const Icon(Icons.broken_image_outlined, size: 20),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+                      )
+                    : null,
               ),
               const SizedBox(height: 20),
               SizedBox(
@@ -711,28 +1047,30 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
                       ? null
                       : () async {
                           final name = nameCtrl.text.trim();
-                          if (name.isEmpty) return;
+                          if (name.isEmpty || effectiveBrandId == null) return;
                           final yr = int.tryParse(yearCtrl.text) ?? DateTime.now().year;
                           setM(() => isSaving = true);
                           try {
                             if (existing == null) {
                               await _api.createPhoneModel({
                                 'name': name,
-                                'brand': _selectedBrand!.id,
-                                'series': selectedSeriesId,
+                                'brand': effectiveBrandId,
+                                'series': effectiveSeriesValue,
                                 'release_year': yr,
                                 if (base64Img != null) 'image_base64': base64Img,
                               });
                             } else {
                               await _api.updatePhoneModel(existing.id, {
                                 'name': name,
-                                'series': selectedSeriesId,
+                                'brand': effectiveBrandId,
+                                'series': effectiveSeriesValue,
                                 'release_year': yr,
                                 if (base64Img != null) 'image_base64': base64Img,
                               });
                             }
                             if (ctx.mounted) Navigator.pop(ctx);
-                            if (_selectedBrand != null) _loadModels(_selectedBrand!, page: _currentPage);
+                            final targetBrand = widget.brands.where((b) => b.id == effectiveBrandId).firstOrNull ?? _selectedBrand;
+                            if (targetBrand != null) _loadModels(targetBrand, page: 1);
                           } catch (e) {
                             setM(() => isSaving = false);
                             if (ctx.mounted) AppToast.show(ctx, 'Error: $e');
@@ -1242,7 +1580,7 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
                       ActionChip(
                         avatar: const Icon(Icons.layers, size: 16, color: Colors.purple),
                         label: const Text('+ Series', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
-                        onPressed: _showSeriesModal,
+                        onPressed: () => _showSeriesModal(),
                       ),
                       const SizedBox(width: 6),
                       ActionChip(
@@ -1307,6 +1645,71 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
             },
           ),
         ),
+
+        // Series selector horizontal list with Edit / Delete actions
+        if (_selectedBrand != null && _brandSeries.isNotEmpty)
+          Container(
+            color: Colors.white,
+            height: 44,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(
+                    label: const Text('All Series'),
+                    selected: _selectedSeriesFilter == null,
+                    selectedColor: Colors.purple.shade50,
+                    labelStyle: TextStyle(
+                      fontSize: 11,
+                      fontWeight: _selectedSeriesFilter == null ? FontWeight.w900 : FontWeight.w600,
+                      color: _selectedSeriesFilter == null ? Colors.purple.shade900 : AppTheme.textSecondary,
+                    ),
+                    onSelected: (_) {
+                      setState(() => _selectedSeriesFilter = null);
+                      _loadModels(_selectedBrand!, page: 1);
+                    },
+                  ),
+                ),
+                ..._brandSeries.map((s) {
+                  final isSeriesSel = _selectedSeriesFilter?.id == s.id;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(
+                      label: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(s.name),
+                          const SizedBox(width: 4),
+                          GestureDetector(
+                            onTap: () => _showSeriesModal(s),
+                            child: Icon(Icons.edit, size: 12, color: isSeriesSel ? Colors.purple.shade900 : Colors.grey.shade600),
+                          ),
+                          const SizedBox(width: 4),
+                          GestureDetector(
+                            onTap: () => _confirmDeleteSeries(s),
+                            child: const Icon(Icons.close, size: 12, color: Colors.red),
+                          ),
+                        ],
+                      ),
+                      selected: isSeriesSel,
+                      selectedColor: Colors.purple.shade50,
+                      labelStyle: TextStyle(
+                        fontSize: 11,
+                        fontWeight: isSeriesSel ? FontWeight.w900 : FontWeight.w600,
+                        color: isSeriesSel ? Colors.purple.shade900 : AppTheme.textSecondary,
+                      ),
+                      onSelected: (_) {
+                        setState(() => _selectedSeriesFilter = s);
+                        _loadModels(_selectedBrand!, page: 1, seriesId: s.id);
+                      },
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
 
         // Search bar
         if (_selectedBrand != null)

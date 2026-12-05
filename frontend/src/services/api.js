@@ -5,7 +5,7 @@ const getApiBase = () => {
   if (!import.meta.env.DEV) {
     return '/api/v1';
   }
-  let base = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api/v1').trim();
+  let base = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8001/api/v1').trim();
   base = base.replace(/\/+$/, '');
   if (!base.endsWith('/api/v1')) {
     base = `${base}/api/v1`;
@@ -65,7 +65,7 @@ const writePublicCache = (endpoint, data) => {
       keys.slice(0, keys.length - PUBLIC_CACHE_MAX_ENTRIES + 1).forEach((k) => localStorage.removeItem(k));
     }
     localStorage.setItem(`${PUBLIC_CACHE_PREFIX}${endpoint}`, JSON.stringify({ ts: Date.now(), data }));
-  } catch {}
+  } catch { }
 };
 
 async function request(endpoint, options = {}) {
@@ -160,7 +160,7 @@ export const clearCatalogCache = () => {
         localStorage.removeItem(key);
       }
     });
-  } catch (e) {}
+  } catch (e) { }
 };
 
 export const api = {
@@ -250,7 +250,7 @@ export const api = {
   aiSearchModelImages: (query, limit = 6) => request('/catalog/dev-ai/search-images/', { method: 'POST', body: JSON.stringify({ query, limit }) }),
   aiSuggestPrices: (data) => request('/catalog/dev-ai/suggest-price/', { method: 'POST', body: JSON.stringify(data) }),
 
-  getVariants: (modelId, all = false, brandId = null, seriesId = null) => 
+  getVariants: (modelId, all = false, brandId = null, seriesId = null) =>
     request(`/catalog/variants/?${modelId ? `model=${modelId}&` : ''}${brandId ? `brand=${brandId}&` : ''}${seriesId ? `series=${seriesId}&` : ''}all=${all}`).then(res => (res && Array.isArray(res.results)) ? res.results : res),
   getVariantsPaginated: ({ modelId = '', brandId = '', seriesId = '', search = '', page = 1, pageSize = 25, all = true } = {}) => {
     const params = new URLSearchParams();
@@ -296,7 +296,7 @@ export const api = {
   updateConditionOption: (id, data) => request(`/valuation/options/${id}/`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteConditionOption: (id) => request(`/valuation/options/${id}/`, { method: 'DELETE' }),
 
-  calculateEstimate: (variantId, selectedCodes, triageAnswers = {}) => 
+  calculateEstimate: (variantId, selectedCodes, triageAnswers = {}) =>
     request('/valuation/estimate/', {
       method: 'POST',
       body: JSON.stringify({
@@ -305,7 +305,7 @@ export const api = {
         triage_answers: triageAnswers,
       })
     }),
-  previewValuation: (variantId, selectedCodes) => 
+  previewValuation: (variantId, selectedCodes) =>
     request('/valuation/pricing/preview/', {
       method: 'POST',
       body: JSON.stringify({ variant_id: variantId, selected_option_codes: selectedCodes })
@@ -473,7 +473,7 @@ export const api = {
   markAllNotificationsRead: () => request('/sales/notifications/mark-all-read/', { method: 'POST' }),
   clearAllNotifications: () => request('/sales/notifications/clear-all/', { method: 'POST' }),
   ackNotifications: (ids) => request('/sales/notifications/ack/', { method: 'POST', body: JSON.stringify({ ids }) }).catch(() => null),
-  
+
   // Health & Keep-Alive Ping
   pingHealth: () => request('/health/').catch(() => null),
   adminSearch: (q) => request(`/sales/admin-search/?q=${encodeURIComponent(q)}`),

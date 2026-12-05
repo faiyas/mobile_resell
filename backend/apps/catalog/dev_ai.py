@@ -660,7 +660,7 @@ def ai_suggest_variant_prices(
         f"Estimate realistic Indian buyback prices in INR (integers only, >= 500):\n"
         f"- mint_price: maximum buyback price for a flawless mint-condition used unit\n"
         f"- min_price: minimum floor buyback price for a heavily worn/faulty working unit (roughly 35%-55% of mint_price)\n"
-        f"Return STRICT JSON only: {{\"mint_price\": 15000, \"min_price\": 6000, \"reason\": \"brief note\"}}"
+        f"Return STRICT JSON only: {{\"mint_price\": <integer>, \"min_price\": <integer>, \"reason\": \"<brief note>\"}}"
     )
     ai_res = _call_ai_completion(
         messages=[

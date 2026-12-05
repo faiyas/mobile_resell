@@ -1641,6 +1641,14 @@ class ApiService {
     }
   }
 
+  dynamic _tryJsonDecode(String body) {
+    try {
+      return jsonDecode(body);
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<Map<String, dynamic>> aiSuggestPrices({
     required String brandName,
     required String modelName,
@@ -1665,11 +1673,11 @@ class ApiService {
     final res = await http
         .post(url, headers: _headers, body: jsonEncode(payload))
         .timeout(const Duration(seconds: 35));
-    final data = jsonDecode(res.body);
+    final data = _tryJsonDecode(res.body);
     if (res.statusCode == 200 && data is Map) {
       return Map<String, dynamic>.from(data);
     }
-    throw Exception((data is Map ? data['detail'] : null) ?? 'AI price suggestion failed.');
+    throw Exception((data is Map ? data['detail'] : null) ?? 'AI price suggestion failed (HTTP ${res.statusCode}).');
   }
 
   Future<Map<String, dynamic>> aiSearchModelImages(String query, {int limit = 6}) async {
@@ -1681,11 +1689,11 @@ class ApiService {
           body: jsonEncode({'query': query, 'limit': limit}),
         )
         .timeout(const Duration(seconds: 30));
-    final data = jsonDecode(res.body);
+    final data = _tryJsonDecode(res.body);
     if (res.statusCode == 200 && data is Map) {
       return Map<String, dynamic>.from(data);
     }
-    throw Exception((data is Map ? data['detail'] : null) ?? 'Image crawl failed.');
+    throw Exception((data is Map ? data['detail'] : null) ?? 'Image crawl failed (HTTP ${res.statusCode}).');
   }
 
   Future<Map<String, dynamic>> aiCheckModelImage(int modelId, {bool force = true}) async {
@@ -1697,12 +1705,12 @@ class ApiService {
           body: jsonEncode({'model_id': modelId, 'force': force}),
         )
         .timeout(const Duration(seconds: 40));
-    final data = jsonDecode(res.body);
+    final data = _tryJsonDecode(res.body);
     if (res.statusCode == 200 && data is Map) {
       _cachedModels = null;
       return Map<String, dynamic>.from(data);
     }
-    throw Exception((data is Map ? data['detail'] : null) ?? 'AI image verification failed.');
+    throw Exception((data is Map ? data['detail'] : null) ?? 'AI image verification failed (HTTP ${res.statusCode}).');
   }
 
   Future<void> deleteVariant(dynamic variantId) async {
