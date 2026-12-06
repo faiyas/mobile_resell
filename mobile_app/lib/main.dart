@@ -19,6 +19,7 @@ void main() async {
   } catch (e) {
     debugPrint('Firebase init error: $e');
   }
+  await ApiService().init();
   await AppNotificationService().init();
   runApp(const RecellApp());
 }

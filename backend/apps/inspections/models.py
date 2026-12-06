@@ -30,6 +30,7 @@ class DeviceInspection(models.Model):
 
     suggested_final_price = models.DecimalField(max_digits=10, decimal_places=2)
     inspector_notes = models.TextField(blank=True, default='')
+    claim_verifications = models.JSONField(default=list, blank=True, help_text="Per-item customer claim Match/Mismatch checks")
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

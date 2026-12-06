@@ -6,6 +6,13 @@ class InspectionPhotoInputSerializer(serializers.Serializer):
     label = serializers.CharField(max_length=100, default='Device Photo')
     image_base64 = serializers.CharField(help_text="Base64 encoded string")
 
+class ClaimVerificationItemSerializer(serializers.Serializer):
+    category = serializers.CharField(max_length=120, required=False, allow_blank=True, default='')
+    question = serializers.CharField(max_length=255, required=False, allow_blank=True, default='')
+    customer_answer = serializers.CharField(max_length=500, required=False, allow_blank=True, default='')
+    status = serializers.ChoiceField(choices=['MATCH', 'MISMATCH', 'UNVERIFIED'], default='MATCH')
+    agent_note = serializers.CharField(max_length=500, required=False, allow_blank=True, default='')
+
 class DeviceInspectionCreateSerializer(serializers.Serializer):
     sale_id = serializers.CharField()
     switches_on = serializers.BooleanField(default=True)
@@ -22,3 +29,4 @@ class DeviceInspectionCreateSerializer(serializers.Serializer):
     suggested_final_price = serializers.DecimalField(max_digits=10, decimal_places=2)
     inspector_notes = serializers.CharField(required=False, allow_blank=True)
     photos = InspectionPhotoInputSerializer(many=True, required=False, default=list)
+    claim_verifications = ClaimVerificationItemSerializer(many=True, required=False, default=list)

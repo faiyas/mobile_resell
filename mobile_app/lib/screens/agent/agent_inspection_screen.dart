@@ -50,6 +50,7 @@ class _AgentInspectionScreenState extends State<AgentInspectionScreen> {
   final Map<String, String> _capturedPhotos = {};
   final Set<int> _verifiedAnswers = {};
   final Set<int> _mismatchAnswers = {};
+  final Map<int, String> _mismatchNotes = {};
 
   void _capturePhotoForSlot(String label) {
     showModalBottomSheet(
@@ -279,6 +280,7 @@ class _AgentInspectionScreenState extends State<AgentInspectionScreen> {
       _selectedSale = s;
       _verifiedAnswers.clear();
       _mismatchAnswers.clear();
+      _mismatchNotes.clear();
       _priceController.text = (s.finalPrice ?? s.estimatedPrice).toStringAsFixed(0);
       _imeiController.text = s.imeiNumber ?? '358291048291048';
       _feedbackMessage = '';
@@ -306,6 +308,23 @@ class _AgentInspectionScreenState extends State<AgentInspectionScreen> {
 
     try {
       final price = double.tryParse(_priceController.text.trim()) ?? _selectedSale!.estimatedPrice;
+      final claimVerifications = <Map<String, dynamic>>[];
+      for (int idx = 0; idx < _selectedSale!.answers.length; idx++) {
+        final ans = _selectedSale!.answers[idx];
+        final isMismatch = _mismatchAnswers.contains(idx);
+        final isMatch = _verifiedAnswers.contains(idx);
+        final statusStr = isMismatch ? 'MISMATCH' : (isMatch ? 'MATCH' : 'UNVERIFIED');
+        final hasCustom = ans.customText != null && ans.customText!.trim().isNotEmpty;
+        claimVerifications.add({
+          'category': ans.categoryName,
+          'question': hasCustom && ans.optionTitle == ans.categoryName ? ans.customText!.trim() : ans.optionTitle,
+          'customer_answer': hasCustom ? ans.customText!.trim() : ans.optionTitle,
+          'status': statusStr,
+          'agent_note': isMismatch ? (_mismatchNotes[idx] ?? '').trim() : '',
+        });
+      }
+
+      final hasIdProof = _capturedPhotos.containsKey('Customer ID Proof');
       final payload = {
         'sale_id': _selectedSale!.id,
         'switches_on': _switchesOn,
@@ -318,11 +337,12 @@ class _AgentInspectionScreenState extends State<AgentInspectionScreen> {
         'cloud_locks_removed': _cloudLocksRemoved,
         'imei_verified': true,
         'verified_imei': imei,
-        'customer_id_verified': _customerIdVerified,
+        'customer_id_verified': hasIdProof || _customerIdVerified,
         'suggested_final_price': price,
         'inspector_notes': _notesController.text.trim().isNotEmpty
             ? _notesController.text.trim()
             : 'Verified by Field Agent on doorstep inspection.',
+        'claim_verifications': claimVerifications,
         'photos': _capturedPhotos.entries.map((e) => {
           'label': e.key,
           'image_base64': e.value,
@@ -337,17 +357,18 @@ class _AgentInspectionScreenState extends State<AgentInspectionScreen> {
 
       AppToast.show(context, '\u2713 QC Inspection Completed for $completedCode!\nFinal price \u20B9${price.toStringAsFixed(0)} sent to Customer for confirmation.', backgroundColor: AppTheme.primaryGreen);
 
+      if (Navigator.canPop(context)) {
+        Navigator.pop(context, true);
+        return;
+      }
+
       setState(() {
         _isSuccess = true;
         _feedbackMessage = '\u2713 Inspected! Final offer \u20B9${price.toStringAsFixed(0)} sent to Customer for confirmation.';
         _submitting = false;
-        // Immediately remove inspected order from QC section
         _sales.removeWhere((s) => s.id == completedId);
-        if (_sales.isNotEmpty) {
-          _selectSale(_sales.first);
-        } else {
-          _selectedSale = null;
-        }
+        // Exit current order instead of auto-jumping to another order
+        _selectedSale = null;
       });
     } catch (err) {
       if (!mounted) return;
@@ -664,6 +685,11 @@ class _AgentInspectionScreenState extends State<AgentInspectionScreen> {
                                           final ans = _selectedSale!.answers[idx];
                                           final isVerified = _verifiedAnswers.contains(idx);
                                           final isMismatch = _mismatchAnswers.contains(idx);
+                                          final customTxt = (ans.customText ?? '').trim();
+                                          final displayTitle = (customTxt.isNotEmpty && ans.optionTitle == ans.categoryName)
+                                              ? customTxt
+                                              : ans.optionTitle;
+                                          final showNoteLine = customTxt.isNotEmpty && displayTitle != customTxt;
 
                                           return Container(
                                             margin: const EdgeInsets.only(bottom: 8),
@@ -683,100 +709,126 @@ class _AgentInspectionScreenState extends State<AgentInspectionScreen> {
                                                         : AppTheme.border.withOpacity(0.5),
                                               ),
                                             ),
-                                            child: Row(
-                                              crossAxisAlignment: CrossAxisAlignment.center,
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
                                               children: [
-                                                Expanded(
-                                                  child: Column(
-                                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                                    children: [
-                                                      Container(
-                                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                Row(
+                                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                                  children: [
+                                                    Expanded(
+                                                      child: Column(
+                                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                                        children: [
+                                                          Container(
+                                                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                            decoration: BoxDecoration(
+                                                              color: Colors.blueGrey.shade50,
+                                                              borderRadius: BorderRadius.circular(6),
+                                                            ),
+                                                            child: Text(
+                                                              ans.categoryName,
+                                                              style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.blueGrey.shade800),
+                                                            ),
+                                                          ),
+                                                          const SizedBox(height: 4),
+                                                          Text(
+                                                            displayTitle,
+                                                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: AppTheme.textPrimary),
+                                                          ),
+                                                          if (showNoteLine) ...[
+                                                            const SizedBox(height: 2),
+                                                            Text('Detail: $customTxt', style: const TextStyle(fontSize: 10, fontStyle: FontStyle.italic, color: AppTheme.textSecondary)),
+                                                          ],
+                                                        ],
+                                                      ),
+                                                    ),
+                                                    const SizedBox(width: 8),
+                                                    InkWell(
+                                                      onTap: () {
+                                                        setState(() {
+                                                          if (isVerified) {
+                                                            _verifiedAnswers.remove(idx);
+                                                          } else {
+                                                            _verifiedAnswers.add(idx);
+                                                            _mismatchAnswers.remove(idx);
+                                                            _mismatchNotes.remove(idx);
+                                                          }
+                                                        });
+                                                      },
+                                                      child: Container(
+                                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                                         decoration: BoxDecoration(
-                                                          color: Colors.blueGrey.shade50,
-                                                          borderRadius: BorderRadius.circular(6),
+                                                          color: isVerified ? AppTheme.primaryGreen : Colors.grey.shade100,
+                                                          borderRadius: BorderRadius.circular(8),
+                                                          border: Border.all(color: isVerified ? AppTheme.primaryGreen : Colors.grey.shade300),
                                                         ),
-                                                        child: Text(
-                                                          ans.categoryName,
-                                                          style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.blueGrey.shade800),
+                                                        child: Row(
+                                                          mainAxisSize: MainAxisSize.min,
+                                                          children: [
+                                                            Icon(Icons.check, size: 12, color: isVerified ? Colors.white : Colors.grey.shade700),
+                                                            const SizedBox(width: 4),
+                                                            Text(
+                                                              'Matches',
+                                                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: isVerified ? Colors.white : Colors.grey.shade700),
+                                                            ),
+                                                          ],
                                                         ),
                                                       ),
-                                                      const SizedBox(height: 4),
-                                                      Text(
-                                                        ans.optionTitle,
-                                                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: AppTheme.textPrimary),
+                                                    ),
+                                                    const SizedBox(width: 6),
+                                                    InkWell(
+                                                      onTap: () {
+                                                        setState(() {
+                                                          if (isMismatch) {
+                                                            _mismatchAnswers.remove(idx);
+                                                            _mismatchNotes.remove(idx);
+                                                          } else {
+                                                            _mismatchAnswers.add(idx);
+                                                            _verifiedAnswers.remove(idx);
+                                                          }
+                                                        });
+                                                      },
+                                                      child: Container(
+                                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                                        decoration: BoxDecoration(
+                                                          color: isMismatch ? Colors.red : Colors.grey.shade100,
+                                                          borderRadius: BorderRadius.circular(8),
+                                                          border: Border.all(color: isMismatch ? Colors.red : Colors.grey.shade300),
+                                                        ),
+                                                        child: Row(
+                                                          mainAxisSize: MainAxisSize.min,
+                                                          children: [
+                                                            Icon(Icons.close, size: 12, color: isMismatch ? Colors.white : Colors.grey.shade700),
+                                                            const SizedBox(width: 4),
+                                                            Text(
+                                                              'Mismatch',
+                                                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: isMismatch ? Colors.white : Colors.grey.shade700),
+                                                            ),
+                                                          ],
+                                                        ),
                                                       ),
-                                                      if (ans.customText != null && ans.customText!.isNotEmpty) ...[
-                                                        const SizedBox(height: 2),
-                                                        Text('Note: ', style: const TextStyle(fontSize: 10, fontStyle: FontStyle.italic, color: AppTheme.textSecondary)),
-                                                      ],
-                                                    ],
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 8),
-                                                InkWell(
-                                                  onTap: () {
-                                                    setState(() {
-                                                      if (isVerified) {
-                                                        _verifiedAnswers.remove(idx);
-                                                      } else {
-                                                        _verifiedAnswers.add(idx);
-                                                        _mismatchAnswers.remove(idx);
-                                                      }
-                                                    });
-                                                  },
-                                                  child: Container(
-                                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                                    decoration: BoxDecoration(
-                                                      color: isVerified ? AppTheme.primaryGreen : Colors.grey.shade100,
-                                                      borderRadius: BorderRadius.circular(8),
-                                                      border: Border.all(color: isVerified ? AppTheme.primaryGreen : Colors.grey.shade300),
                                                     ),
-                                                    child: Row(
-                                                      mainAxisSize: MainAxisSize.min,
-                                                      children: [
-                                                        Icon(Icons.check, size: 12, color: isVerified ? Colors.white : Colors.grey.shade700),
-                                                        const SizedBox(width: 4),
-                                                        Text(
-                                                          'Matches',
-                                                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: isVerified ? Colors.white : Colors.grey.shade700),
-                                                        ),
-                                                      ],
+                                                  ],
+                                                ),
+                                                if (isMismatch) ...[
+                                                  const SizedBox(height: 8),
+                                                  TextFormField(
+                                                    initialValue: _mismatchNotes[idx] ?? '',
+                                                    onChanged: (val) => _mismatchNotes[idx] = val,
+                                                    style: const TextStyle(fontSize: 11.5),
+                                                    decoration: InputDecoration(
+                                                      hintText: 'Describe actual finding (e.g. hairline crack on screen)...',
+                                                      isDense: true,
+                                                      contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                                      filled: true,
+                                                      fillColor: Colors.white,
+                                                      border: OutlineInputBorder(
+                                                        borderRadius: BorderRadius.circular(8),
+                                                        borderSide: BorderSide(color: Colors.red.shade200),
+                                                      ),
                                                     ),
                                                   ),
-                                                ),
-                                                const SizedBox(width: 6),
-                                                InkWell(
-                                                  onTap: () {
-                                                    setState(() {
-                                                      if (isMismatch) {
-                                                        _mismatchAnswers.remove(idx);
-                                                      } else {
-                                                        _mismatchAnswers.add(idx);
-                                                        _verifiedAnswers.remove(idx);
-                                                      }
-                                                    });
-                                                  },
-                                                  child: Container(
-                                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                                    decoration: BoxDecoration(
-                                                      color: isMismatch ? Colors.red : Colors.grey.shade100,
-                                                      borderRadius: BorderRadius.circular(8),
-                                                      border: Border.all(color: isMismatch ? Colors.red : Colors.grey.shade300),
-                                                    ),
-                                                    child: Row(
-                                                      mainAxisSize: MainAxisSize.min,
-                                                      children: [
-                                                        Icon(Icons.close, size: 12, color: isMismatch ? Colors.white : Colors.grey.shade700),
-                                                        const SizedBox(width: 4),
-                                                        Text(
-                                                          'Mismatch',
-                                                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: isMismatch ? Colors.white : Colors.grey.shade700),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                ),
+                                                ],
                                               ],
                                             ),
                                           );
@@ -785,40 +837,6 @@ class _AgentInspectionScreenState extends State<AgentInspectionScreen> {
                                     ),
                                   ),
                                 ],
-
-                                const SizedBox(height: 16),
-
-                                // 10-Point QC Checks Frosted Glass Card
-                                GlassContainer(
-                                  padding: const EdgeInsets.all(18),
-                                  borderRadius: BorderRadius.circular(22),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      const Row(
-                                        children: [
-                                          Icon(Icons.checklist_rtl_rounded, color: AppTheme.primaryGreen, size: 20),
-                                          SizedBox(width: 8),
-                                          Text(
-                                            '10-Point Physical Verification',
-                                            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: AppTheme.textPrimary),
-                                          ),
-                                        ],
-                                      ),
-                                      Divider(height: 18, color: AppTheme.border.withOpacity(0.6)),
-                                      _buildQcSwitch('1. Phone Powers On & Boots Normally', _switchesOn, (v) => setState(() => _switchesOn = v)),
-                                      _buildQcSwitch('2. Touchscreen Responds Accurately', _touchWorking, (v) => setState(() => _touchWorking = v)),
-                                      _buildQcSwitch('3. Display Screen No Lines / No Spots', _screenWorking, (v) => setState(() => _screenWorking = v)),
-                                      _buildQcSwitch('4. Glass Intact (Not Broken / Cracked)', !_screenGlassBroken, (v) => setState(() => _screenGlassBroken = !v)),
-                                      _buildQcSwitch('5. Front & Rear Cameras Functioning', _cameraWorking, (v) => setState(() => _cameraWorking = v)),
-                                      _buildQcSwitch('6. Battery Health & Normal Charging', _batteryHealthy, (v) => setState(() => _batteryHealthy = v)),
-                                      _buildQcSwitch('7. Loudspeaker & Mic Clear', _speakerWorking, (v) => setState(() => _speakerWorking = v)),
-                                      _buildQcSwitch('8. SIM & Wi-Fi Network Tested', _networkWorking, (v) => setState(() => _networkWorking = v)),
-                                      _buildQcSwitch('9. Customer Govt Photo ID Verified', _customerIdVerified, (v) => setState(() => _customerIdVerified = v)),
-                                      _buildQcSwitch('10. iCloud / Google FRP Signed Out *', _cloudLocksRemoved, (v) => setState(() => _cloudLocksRemoved = v), isCritical: true),
-                                    ],
-                                  ),
-                                ),
 
                                 const SizedBox(height: 16),
 
@@ -837,7 +855,7 @@ class _AgentInspectionScreenState extends State<AgentInspectionScreen> {
                                               Icon(Icons.camera_alt_rounded, color: AppTheme.primaryGreen, size: 20),
                                               SizedBox(width: 8),
                                               Text(
-                                                'Physical Device Photos (Proof)',
+                                                'Physical Device & ID Proofs',
                                                 style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: AppTheme.textPrimary),
                                               ),
                                             ],
@@ -849,7 +867,7 @@ class _AgentInspectionScreenState extends State<AgentInspectionScreen> {
                                               borderRadius: BorderRadius.circular(8),
                                             ),
                                             child: Text(
-                                              '${_capturedPhotos.length}/4 Taken',
+                                              '${_capturedPhotos.length}/5 Taken',
                                               style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: AppTheme.primaryGreen),
                                             ),
                                           ),
@@ -857,12 +875,12 @@ class _AgentInspectionScreenState extends State<AgentInspectionScreen> {
                                       ),
                                       const SizedBox(height: 4),
                                       const Text(
-                                        'Snap live photos of front screen, back glass, frame, and IMEI for Super Admin payout release.',
+                                        'Snap live photos of front screen, back glass, frame, IMEI, and customer ID proof for Super Admin payout release.',
                                         style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
                                       ),
                                       const SizedBox(height: 14),
 
-                                      // 4 Slots Grid
+                                      // 4 Device Slots Grid
                                       GridView.count(
                                         padding: EdgeInsets.zero,
                                         shrinkWrap: true,
@@ -877,6 +895,12 @@ class _AgentInspectionScreenState extends State<AgentInspectionScreen> {
                                           _buildPhotoSlot('Side Frame', Icons.view_sidebar_rounded),
                                           _buildPhotoSlot('IMEI & *#06#', Icons.qr_code_scanner_rounded),
                                         ],
+                                      ),
+                                      const SizedBox(height: 10),
+                                      SizedBox(
+                                        height: 110,
+                                        width: double.infinity,
+                                        child: _buildPhotoSlot('Customer ID Proof', Icons.badge_outlined),
                                       ),
                                     ],
                                   ),
@@ -901,7 +925,9 @@ class _AgentInspectionScreenState extends State<AgentInspectionScreen> {
                                           ),
                                         ],
                                       ),
-                                      const SizedBox(height: 14),
+                                      const SizedBox(height: 8),
+                                      _buildQcSwitch('iCloud / Google FRP Signed Out *', _cloudLocksRemoved, (v) => setState(() => _cloudLocksRemoved = v), isCritical: true),
+                                      const SizedBox(height: 10),
                                       TextField(
                                         controller: _imeiController,
                                         keyboardType: TextInputType.number,

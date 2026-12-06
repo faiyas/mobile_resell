@@ -1954,11 +1954,52 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout }) {
                         "{traceSale.inspection.inspector_notes}"
                       </p>
                     )}
+                    {/* Customer Claim Verifications & Mismatches */}
+                    {Array.isArray(traceSale.inspection.claim_verifications) && traceSale.inspection.claim_verifications.length > 0 && (
+                      <div className="p-2.5 bg-white rounded-xl border border-slate-200 space-y-1.5">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-slate-800 text-[11px]">Customer Claim Verification</span>
+                          {traceSale.inspection.mismatch_count > 0 ? (
+                            <span className="text-[10px] font-extrabold bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">
+                              ⚠ {traceSale.inspection.mismatch_count} Mismatch{traceSale.inspection.mismatch_count > 1 ? 'es' : ''}
+                            </span>
+                          ) : (
+                            <span className="text-[10px] font-extrabold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">
+                              ✓ All Claims Matched
+                            </span>
+                          )}
+                        </div>
+                        <div className="space-y-1">
+                          {traceSale.inspection.claim_verifications.map((cv, idx) => (
+                            <div
+                              key={idx}
+                              className={`p-1.5 px-2 rounded-lg text-[10.5px] border ${
+                                cv.status === 'MISMATCH'
+                                  ? 'bg-rose-50 border-rose-200 text-rose-900'
+                                  : cv.status === 'MATCH'
+                                  ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900'
+                                  : 'bg-slate-50 border-slate-200 text-slate-600'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-semibold">
+                                  {cv.category ? `${cv.category}: ` : ''}{cv.question || cv.customer_answer}
+                                </span>
+                                <span className="font-extrabold uppercase text-[9.5px] shrink-0">{cv.status}</span>
+                              </div>
+                              {cv.agent_note && (
+                                <div className="text-[10px] italic text-rose-700 mt-0.5">Agent finding: {cv.agent_note}</div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                     {/* QC Proof Photos */}
                     {traceSale.inspection.photos && traceSale.inspection.photos.length > 0 && (
                       <div>
-                        <span className="block font-bold text-slate-700 mb-1">Physical Device Photos (Proof):</span>
-                        <div className="grid grid-cols-4 gap-2">
+                        <span className="block font-bold text-slate-700 mb-1">Physical Device & ID Proofs ({traceSale.inspection.photos.length}):</span>
+                        <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
                           {traceSale.inspection.photos.map((ph, idx) => (
                             <button
                               key={idx}

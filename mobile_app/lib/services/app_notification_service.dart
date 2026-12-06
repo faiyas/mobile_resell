@@ -298,6 +298,7 @@ class AppNotificationService extends ChangeNotifier {
       if (!_notificationsEnabled) {
         _notificationsEnabled = true;
         notifyListeners();
+        syncFcmToken();
       }
       final results = res['results'];
       if (results is List) {

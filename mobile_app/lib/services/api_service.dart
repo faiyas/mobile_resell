@@ -1339,6 +1339,16 @@ class ApiService {
     }
   }
 
+  Future<Map<String, dynamic>> getPaymentQR(dynamic saleId) async {
+    final url = Uri.parse('${ApiConfig.baseUrl}/payments/qr/$saleId/');
+    final res = await http.get(url, headers: _headers);
+    if (res.statusCode == 200) {
+      return Map<String, dynamic>.from(jsonDecode(res.body) as Map);
+    } else {
+      throw Exception('Failed to load payment QR');
+    }
+  }
+
   Future<Map<String, dynamic>> recordPayout(Map<String, dynamic> payload) async {
     final url = Uri.parse('${ApiConfig.baseUrl}/payments/record-payout/');
     try {

@@ -780,6 +780,45 @@ class InspectionPhotoData {
   }
 }
 
+class ClaimVerificationData {
+  final String category;
+  final String question;
+  final String customerAnswer;
+  final String status; // 'MATCH', 'MISMATCH', 'UNVERIFIED'
+  final String agentNote;
+
+  ClaimVerificationData({
+    required this.category,
+    required this.question,
+    required this.customerAnswer,
+    required this.status,
+    this.agentNote = '',
+  });
+
+  bool get isMismatch => status.toUpperCase() == 'MISMATCH';
+  bool get isMatch => status.toUpperCase() == 'MATCH';
+
+  factory ClaimVerificationData.fromJson(Map<String, dynamic> json) {
+    return ClaimVerificationData(
+      category: json['category']?.toString() ?? '',
+      question: json['question']?.toString() ?? '',
+      customerAnswer: json['customer_answer']?.toString() ?? '',
+      status: json['status']?.toString().toUpperCase() ?? 'MATCH',
+      agentNote: json['agent_note']?.toString() ?? '',
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'category': category,
+      'question': question,
+      'customer_answer': customerAnswer,
+      'status': status,
+      'agent_note': agentNote,
+    };
+  }
+}
+
 class InspectionData {
   final int? id;
   final String? inspectorName;
@@ -787,6 +826,8 @@ class InspectionData {
   final double? suggestedFinalPrice;
   final String? inspectorNotes;
   final List<InspectionPhotoData> photos;
+  final List<ClaimVerificationData> claimVerifications;
+  final int mismatchCount;
 
   InspectionData({
     this.id,
@@ -795,6 +836,8 @@ class InspectionData {
     this.suggestedFinalPrice,
     this.inspectorNotes,
     this.photos = const [],
+    this.claimVerifications = const [],
+    this.mismatchCount = 0,
   });
 
   factory InspectionData.fromJson(Map<String, dynamic> json) {
@@ -808,6 +851,21 @@ class InspectionData {
         } catch (_) {}
       }
     }
+    var cvList = <ClaimVerificationData>[];
+    if (json['claim_verifications'] != null && json['claim_verifications'] is List) {
+      for (final c in (json['claim_verifications'] as List)) {
+        try {
+          if (c is Map) {
+            cvList.add(ClaimVerificationData.fromJson(Map<String, dynamic>.from(c)));
+          }
+        } catch (_) {}
+      }
+    }
+    final rawMismatch = json['mismatch_count'];
+    final parsedMismatch = rawMismatch is int
+        ? rawMismatch
+        : (int.tryParse(rawMismatch?.toString() ?? '') ??
+            cvList.where((c) => c.isMismatch).length);
     return InspectionData(
       id: json['id'] is int ? json['id'] : int.tryParse(json['id']?.toString() ?? ''),
       inspectorName: json['inspector_name']?.toString(),
@@ -817,6 +875,8 @@ class InspectionData {
           : null,
       inspectorNotes: json['inspector_notes']?.toString(),
       photos: pList,
+      claimVerifications: cvList,
+      mismatchCount: parsedMismatch,
     );
   }
 
@@ -828,6 +888,8 @@ class InspectionData {
       'suggested_final_price': suggestedFinalPrice,
       'inspector_notes': inspectorNotes,
       'photos': photos.map((p) => p.toJson()).toList(),
+      'claim_verifications': claimVerifications.map((c) => c.toJson()).toList(),
+      'mismatch_count': mismatchCount,
     };
   }
 }

@@ -33,6 +33,7 @@ export default function AgentInspectionView({ currentUser }) {
 
   // Photos (Base64)
   const [photos, setPhotos] = useState([]);
+  const [claimChecks, setClaimChecks] = useState({});
   const [suggestedFinalPrice, setSuggestedFinalPrice] = useState('');
   const [inspectorNotes, setInspectorNotes] = useState('');
 
@@ -91,6 +92,7 @@ export default function AgentInspectionView({ currentUser }) {
     setVerifiedImei(sale.imei_number || '');
     setFeedback(null);
     setPhotos([]);
+    setClaimChecks({});
 
     // Fetch full order details including customer's self-reported conditions & existing inspection
     setLoadingDetail(true);
@@ -182,6 +184,21 @@ export default function AgentInspectionView({ currentUser }) {
     setFeedback(null);
 
     try {
+      const answersList = saleDetails?.answers || [];
+      const claimVerifications = answersList.map((ans, idx) => {
+        const entry = claimChecks[idx] || {};
+        const statusStr = entry.status === 'MISMATCH' ? 'MISMATCH' : (entry.status === 'MATCH' ? 'MATCH' : 'UNVERIFIED');
+        const customTxt = (ans.custom_text || '').trim();
+        return {
+          category: ans.category_name || '',
+          question: customTxt && ans.option_title === ans.category_name ? customTxt : (ans.option_title || ''),
+          customer_answer: customTxt || ans.option_title || '',
+          status: statusStr,
+          agent_note: statusStr === 'MISMATCH' ? (entry.note || '').trim() : '',
+        };
+      });
+      const hasIdProof = photos.some(p => (p.label || '').toLowerCase().includes('id'));
+
       const payload = {
         sale_id: selectedSale.id,
         switches_on: switchesOn,
@@ -194,9 +211,10 @@ export default function AgentInspectionView({ currentUser }) {
         cloud_locks_removed: cloudLocksRemoved,
         imei_verified: true,
         verified_imei: verifiedImei.trim(),
-        customer_id_verified: customerIdVerified,
+        customer_id_verified: hasIdProof || customerIdVerified,
         suggested_final_price: suggestedFinalPrice,
         inspector_notes: inspectorNotes,
+        claim_verifications: claimVerifications,
         photos: photos,
       };
 
@@ -207,23 +225,16 @@ export default function AgentInspectionView({ currentUser }) {
           : 'FINAL_OFFER_SENT'
       );
 
-      // Instant local reflection in state
-      const updatedSale = {
-        ...selectedSale,
-        status: newStatus,
-        final_price: suggestedFinalPrice,
-        imei_number: verifiedImei.trim(),
-        has_inspection: true,
-      };
-
-      setSelectedSale(updatedSale);
-      setAssignedSales(prev => prev.map(s => s.id === selectedSale.id ? { ...s, ...updatedSale } : s));
+      // Exit current order back to queue (do not auto-jump to another order)
+      setAssignedSales(prev => prev.filter(s => s.id !== selectedSale.id));
+      setSelectedSale(null);
+      setSaleDetails(null);
 
       setFeedback({
         type: 'success',
         status: newStatus,
         message: newStatus === 'OWNERSHIP_TRANSFERRED'
-          ? `✓ Inspection Recorded! Price matches estimate (₹${Number(suggestedFinalPrice).toLocaleString('en-IN')}). Device handover complete · Ownership transferred to 1103 RECELL. Ready for Admin Payout Disbursal.`
+          ? `✓ Inspection Recorded! Price matches estimate (₹${Number(suggestedFinalPrice).toLocaleString('en-IN')}). Device handover complete · Ownership transferred to ZUNO. Ready for Admin Payout Disbursal.`
           : `✓ Inspection Submitted! Revised offer of ₹${Number(suggestedFinalPrice).toLocaleString('en-IN')} sent to customer. Status updated to FINAL OFFER SENT.`
       });
 
@@ -467,130 +478,75 @@ export default function AgentInspectionView({ currentUser }) {
                 </div>
 
                 {showCustomerAnswers && (
-                  <div className="mt-2.5 pt-2 border-t border-blue-200/60 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                    {saleDetails.answers.map((ans, idx) => (
-                      <div key={idx} className="bg-white/80 border border-blue-100 rounded-lg p-1.5 px-2 text-[10px] flex justify-between items-center">
-                        <span className="text-slate-700 truncate mr-2 font-medium">
-                          <strong className="text-blue-950 font-bold">{ans.category_name}:</strong> {ans.option_title}
-                        </span>
-                        {Number(ans.deduction_applied) > 0 ? (
-                          <span className="text-rose-600 font-extrabold shrink-0">-₹{Number(ans.deduction_applied).toLocaleString('en-IN')}</span>
-                        ) : (
-                          <span className="text-emerald-700 font-bold shrink-0">✓ Clean</span>
-                        )}
-                      </div>
-                    ))}
+                  <div className="mt-2.5 pt-2 border-t border-blue-200/60 space-y-2">
+                    {saleDetails.answers.map((ans, idx) => {
+                      const customTxt = (ans.custom_text || '').trim();
+                      const displayTitle = (customTxt && ans.option_title === ans.category_name) ? customTxt : ans.option_title;
+                      const showDetailLine = customTxt && displayTitle !== customTxt;
+                      const checkState = claimChecks[idx]?.status || '';
+                      const isMatch = checkState === 'MATCH';
+                      const isMismatch = checkState === 'MISMATCH';
+
+                      return (
+                        <div key={idx} className={`rounded-xl p-2.5 border text-xs transition ${
+                          isMatch ? 'bg-emerald-50/70 border-emerald-200' : isMismatch ? 'bg-rose-50/80 border-rose-300' : 'bg-white/90 border-blue-100'
+                        }`}>
+                          <div className="flex flex-wrap justify-between items-center gap-2">
+                            <div className="min-w-0 flex-1">
+                              <span className="text-[10px] font-bold uppercase text-blue-700 bg-blue-100 px-1.5 py-0.5 rounded mr-1.5">
+                                {ans.category_name}
+                              </span>
+                              <span className="font-bold text-slate-800">{displayTitle}</span>
+                              {showDetailLine && (
+                                <p className="text-[11px] text-slate-500 italic mt-0.5">Detail: {customTxt}</p>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => setClaimChecks(prev => ({
+                                  ...prev,
+                                  [idx]: { status: isMatch ? '' : 'MATCH', note: '' }
+                                }))}
+                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
+                                  isMatch ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
+                                }`}
+                              >
+                                ✓ Matches
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setClaimChecks(prev => ({
+                                  ...prev,
+                                  [idx]: { status: isMismatch ? '' : 'MISMATCH', note: prev[idx]?.note || '' }
+                                }))}
+                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
+                                  isMismatch ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
+                                }`}
+                              >
+                                ✕ Mismatch
+                              </button>
+                            </div>
+                          </div>
+                          {isMismatch && (
+                            <input
+                              type="text"
+                              value={claimChecks[idx]?.note || ''}
+                              onChange={(e) => setClaimChecks(prev => ({
+                                ...prev,
+                                [idx]: { status: 'MISMATCH', note: e.target.value }
+                              }))}
+                              placeholder="Describe actual finding (e.g. hairline crack on screen)..."
+                              className="mt-2 w-full p-2 text-[11px] bg-white border border-rose-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-400"
+                            />
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>
             )}
-
-            {/* STEP 1: Hardware & Functional Checklist */}
-            <div className="space-y-2.5">
-              <div className="flex justify-between items-center">
-                <h4 className="font-extrabold text-slate-900 text-xs sm:text-sm flex items-center gap-1.5">
-                  <Smartphone className="w-4 h-4 text-emerald-600" /> 1. Functional Verification Checklist
-                </h4>
-                <span className="text-[10px] text-slate-400">Verify in person</span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <label className="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 cursor-pointer transition select-none">
-                  <input
-                    type="checkbox"
-                    checked={switchesOn}
-                    onChange={(e) => setSwitchesOn(e.target.checked)}
-                    className="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500"
-                  />
-                  <div className="leading-tight">
-                    <span className="font-bold text-slate-800 block text-xs">Phone Powers On</span>
-                    <span className="text-[10px] text-slate-500">Boots to OS without looping</span>
-                  </div>
-                </label>
-
-                <label className="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 cursor-pointer transition select-none">
-                  <input
-                    type="checkbox"
-                    checked={screenWorking}
-                    onChange={(e) => setScreenWorking(e.target.checked)}
-                    className="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500"
-                  />
-                  <div className="leading-tight">
-                    <span className="font-bold text-slate-800 block text-xs">Display Clean & Intact</span>
-                    <span className="text-[10px] text-slate-500">No lines, black dots or tint</span>
-                  </div>
-                </label>
-
-                <label className="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 cursor-pointer transition select-none">
-                  <input
-                    type="checkbox"
-                    checked={touchWorking}
-                    onChange={(e) => setTouchWorking(e.target.checked)}
-                    className="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500"
-                  />
-                  <div className="leading-tight">
-                    <span className="font-bold text-slate-800 block text-xs">Touchscreen Fully Responsive</span>
-                    <span className="text-[10px] text-slate-500">Smooth swipe across edges</span>
-                  </div>
-                </label>
-
-                <label className="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 cursor-pointer transition select-none">
-                  <input
-                    type="checkbox"
-                    checked={cameraWorking}
-                    onChange={(e) => setCameraWorking(e.target.checked)}
-                    className="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500"
-                  />
-                  <div className="leading-tight">
-                    <span className="font-bold text-slate-800 block text-xs">Cameras & Sensors OK</span>
-                    <span className="text-[10px] text-slate-500">Front, back & flash functional</span>
-                  </div>
-                </label>
-
-                <label className="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 cursor-pointer transition select-none">
-                  <input
-                    type="checkbox"
-                    checked={batteryHealthy}
-                    onChange={(e) => setBatteryHealthy(e.target.checked)}
-                    className="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500"
-                  />
-                  <div className="leading-tight">
-                    <span className="font-bold text-slate-800 block text-xs">Battery Healthy (&gt;80%)</span>
-                    <span className="text-[10px] text-slate-500">Holds charge, no swelling</span>
-                  </div>
-                </label>
-
-                <label className={`flex items-center gap-2.5 p-2.5 rounded-xl border cursor-pointer transition select-none ${
-                  screenGlassBroken ? 'border-rose-300 bg-rose-50' : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
-                }`}>
-                  <input
-                    type="checkbox"
-                    checked={screenGlassBroken}
-                    onChange={(e) => setScreenGlassBroken(e.target.checked)}
-                    className="w-4 h-4 text-rose-600 rounded focus:ring-rose-500"
-                  />
-                  <div className="leading-tight">
-                    <span className="font-bold text-rose-800 block text-xs">Screen Glass Cracked?</span>
-                    <span className="text-[10px] text-rose-600">Physical hairline or web crack</span>
-                  </div>
-                </label>
-              </div>
-
-              {/* Body Cosmetic Condition */}
-              <div className="pt-1">
-                <label className="block font-bold text-slate-700 mb-1 text-xs">Body & Frame Cosmetic Condition</label>
-                <select
-                  value={bodyCondition}
-                  onChange={(e) => setBodyCondition(e.target.value)}
-                  className="w-full p-2.5 border border-slate-300 rounded-xl bg-white font-medium text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-                >
-                  <option value="FLAWLESS">Flawless (No scratches, Like New)</option>
-                  <option value="GOOD">Good (Light micro-scratches)</option>
-                  <option value="FAIR">Fair (Visible scuffs / small dents)</option>
-                  <option value="HEAVY_WEAR">Heavy Wear (Cracked back or bent frame)</option>
-                </select>
-              </div>
-            </div>
 
             {/* STEP 2: Security & IMEI Verification */}
             <div className="bg-amber-50/70 border border-amber-300 rounded-2xl p-3 sm:p-4 space-y-3">
@@ -654,11 +610,13 @@ export default function AgentInspectionView({ currentUser }) {
                 <span className="text-[10px] text-slate-400 font-bold">{photos.length} Attached</span>
               </div>
 
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {[
                   { label: 'Front Screen', tip: 'Screen on' },
-                  { label: 'Back Body', tip: 'Camera / back' },
-                  { label: 'Defect Zoom', tip: 'Any scratches' },
+                  { label: 'Rear Panel', tip: 'Camera / back' },
+                  { label: 'Side Frame', tip: 'Edges & frame' },
+                  { label: 'IMEI & *#06#', tip: 'Dialer IMEI' },
+                  { label: 'Customer ID Proof', tip: 'Aadhaar / PAN / DL' },
                 ].map((item, idx) => (
                   <label 
                     key={idx} 

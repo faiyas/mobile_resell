@@ -49,6 +49,7 @@ def record_inspection_view(request):
                 'customer_id_verified': data['customer_id_verified'],
                 'suggested_final_price': data['suggested_final_price'],
                 'inspector_notes': data.get('inspector_notes', ''),
+                'claim_verifications': data.get('claim_verifications', []),
             }
         )
 

@@ -180,8 +180,8 @@ export default function PayoutModal({ sale, onClose, onPayoutSuccess }) {
                 </span>
               </div>
 
-              {/* 4 Photos Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              {/* 5 Photos Grid (4 Device + Customer ID Proof) */}
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
                 {saleDetail.inspection.photos.map((p, idx) => (
                   <div
                     key={p.id || idx}
@@ -213,6 +213,21 @@ export default function PayoutModal({ sale, onClose, onPayoutSuccess }) {
                   </div>
                 )}
               </div>
+
+              {/* Customer Claim Mismatches Highlight */}
+              {Array.isArray(saleDetail.inspection.claim_verifications) && saleDetail.inspection.claim_verifications.some(c => c.status === 'MISMATCH') && (
+                <div className="bg-rose-50 border border-rose-200 rounded-xl p-3 space-y-1.5">
+                  <span className="text-[11px] font-extrabold text-rose-800 block">
+                    ⚠ Customer Claim Mismatches Found ({saleDetail.inspection.claim_verifications.filter(c => c.status === 'MISMATCH').length})
+                  </span>
+                  {saleDetail.inspection.claim_verifications.filter(c => c.status === 'MISMATCH').map((m, i) => (
+                    <div key={i} className="text-[11px] text-rose-900">
+                      <span className="font-bold">• {m.category ? `${m.category}: ` : ''}{m.question}</span>
+                      {m.agent_note && <span className="block text-[10px] text-rose-700 italic ml-2.5">Agent finding: {m.agent_note}</span>}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 

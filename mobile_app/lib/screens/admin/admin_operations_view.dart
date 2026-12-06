@@ -325,20 +325,27 @@ class _AdminOperationsViewState extends State<AdminOperationsView> {
                 ),
               ],
             ),
-            if (order.inspection != null && order.inspection!.photos.isNotEmpty) ...[
+            if (order.inspection != null && (order.inspection!.photos.isNotEmpty || order.inspection!.claimVerifications.isNotEmpty)) ...[
               const SizedBox(height: 10),
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppTheme.primaryGreen,
-                    side: BorderSide(color: AppTheme.primaryGreen.withValues(alpha: 0.4)),
+                    foregroundColor: order.inspection!.mismatchCount > 0 ? Colors.orange.shade900 : AppTheme.primaryGreen,
+                    side: BorderSide(
+                      color: (order.inspection!.mismatchCount > 0 ? Colors.orange.shade400 : AppTheme.primaryGreen).withValues(alpha: 0.5),
+                    ),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     padding: const EdgeInsets.symmetric(vertical: 8),
                   ),
-                  icon: const Icon(Icons.photo_library_outlined, size: 15),
+                  icon: Icon(
+                    order.inspection!.mismatchCount > 0 ? Icons.warning_amber_rounded : Icons.photo_library_outlined,
+                    size: 15,
+                  ),
                   label: Text(
-                    'View Inspection Photos (${order.inspection!.photos.length})',
+                    order.inspection!.mismatchCount > 0
+                        ? '⚠ ${order.inspection!.mismatchCount} Mismatch${order.inspection!.mismatchCount > 1 ? 'es' : ''} · View Evidences (${order.inspection!.photos.length})'
+                        : 'View Evidences & Verification (${order.inspection!.photos.length})',
                     style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
                   ),
                   onPressed: () => _showInspectionPhotosDialog(order),
@@ -386,13 +393,16 @@ class _AdminOperationsViewState extends State<AdminOperationsView> {
   }
 
   void _showInspectionPhotosDialog(SaleOrderModel order) {
-    final photos = order.inspection?.photos ?? [];
+    final inspection = order.inspection;
+    final photos = inspection?.photos ?? [];
+    final claims = inspection?.claimVerifications ?? [];
+    final mismatches = claims.where((c) => c.isMismatch).toList();
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
-          'Inspection Photos · ${order.saleCode}',
+          'Inspection & Evidences · ${order.saleCode}',
           style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
         ),
         content: SizedBox(
@@ -403,22 +413,159 @@ class _AdminOperationsViewState extends State<AdminOperationsView> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Inspector: ${order.inspection?.inspectorName ?? 'Field Agent'} · IMEI: ${order.inspection?.verifiedImei ?? order.imeiNumber ?? 'Verified'}',
+                  'Inspector: ${inspection?.inspectorName ?? 'Field Agent'} · IMEI: ${inspection?.verifiedImei ?? order.imeiNumber ?? 'Verified'}',
                   style: const TextStyle(fontSize: 11.5, color: AppTheme.textSecondary, fontWeight: FontWeight.w600),
                 ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: photos.map((p) {
-                    final bytes = ImageHelper.decodeBase64(p.imageBase64);
-                    if (bytes == null) return const SizedBox.shrink();
-                    return ClipRRect(
+                if (inspection?.inspectorNotes != null && inspection!.inspectorNotes!.trim().isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    'Notes: ${inspection.inspectorNotes}',
+                    style: const TextStyle(fontSize: 11, color: AppTheme.textPrimary, fontWeight: FontWeight.w500),
+                  ),
+                ],
+                if (mismatches.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.red.shade50,
                       borderRadius: BorderRadius.circular(10),
-                      child: Image.memory(bytes, width: 110, height: 110, fit: BoxFit.cover, gaplessPlayback: true),
-                    );
-                  }).toList(),
-                ),
+                      border: Border.all(color: Colors.red.shade200),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '⚠ Customer Claim Mismatches (${mismatches.length})',
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Colors.red.shade900),
+                        ),
+                        const SizedBox(height: 6),
+                        ...mismatches.map((m) => Padding(
+                              padding: const EdgeInsets.only(bottom: 6),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '• ${m.category.isNotEmpty ? '${m.category}: ' : ''}${m.question}',
+                                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.red.shade900),
+                                  ),
+                                  if (m.agentNote.isNotEmpty)
+                                    Text(
+                                      '  Agent finding: ${m.agentNote}',
+                                      style: TextStyle(fontSize: 10.5, color: Colors.red.shade800, fontStyle: FontStyle.italic),
+                                    ),
+                                ],
+                              ),
+                            )),
+                      ],
+                    ),
+                  ),
+                ],
+                if (claims.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Customer Claim Verification',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: AppTheme.textPrimary),
+                  ),
+                  const SizedBox(height: 6),
+                  ...claims.map((c) => Container(
+                        margin: const EdgeInsets.only(bottom: 4),
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: c.isMismatch
+                              ? Colors.red.shade50
+                              : c.isMatch
+                                  ? Colors.green.shade50
+                                  : Colors.grey.shade100,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              c.isMismatch ? Icons.close_rounded : (c.isMatch ? Icons.check_circle_outline : Icons.help_outline),
+                              size: 14,
+                              color: c.isMismatch ? Colors.red : (c.isMatch ? AppTheme.primaryGreen : Colors.grey),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                '${c.question.isNotEmpty ? c.question : c.customerAnswer}',
+                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                            Text(
+                              c.status,
+                              style: TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w900,
+                                color: c.isMismatch ? Colors.red.shade800 : (c.isMatch ? AppTheme.darkGreen : Colors.grey.shade700),
+                              ),
+                            ),
+                          ],
+                        ),
+                      )),
+                ],
+                if (photos.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    'Evidence Photos (${photos.length})',
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: AppTheme.textPrimary),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: photos.map((p) {
+                      final bytes = ImageHelper.decodeBase64(p.imageBase64);
+                      if (bytes == null) return const SizedBox.shrink();
+                      return GestureDetector(
+                        onTap: () {
+                          showDialog(
+                            context: ctx,
+                            builder: (_) => Dialog(
+                              backgroundColor: Colors.black,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Padding(
+                                    padding: const EdgeInsets.all(10),
+                                    child: Text(p.label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                                  ),
+                                  InteractiveViewer(child: Image.memory(bytes, fit: BoxFit.contain)),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: Image.memory(bytes, width: 108, height: 108, fit: BoxFit.cover, gaplessPlayback: true),
+                            ),
+                            const SizedBox(height: 3),
+                            SizedBox(
+                              width: 108,
+                              child: Text(
+                                p.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: p.label.toLowerCase().contains('id') ? FontWeight.w900 : FontWeight.w700,
+                                  color: p.label.toLowerCase().contains('id') ? AppTheme.primaryGreen : AppTheme.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ],
               ],
             ),
           ),

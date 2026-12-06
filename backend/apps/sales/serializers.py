@@ -95,6 +95,7 @@ class InspectionPhotoSerializer(serializers.ModelSerializer):
 class DeviceInspectionSerializer(serializers.ModelSerializer):
     photos = InspectionPhotoSerializer(many=True, read_only=True)
     inspector_name = serializers.ReadOnlyField(source='inspected_by.full_name')
+    mismatch_count = serializers.SerializerMethodField()
 
     class Meta:
         model = DeviceInspection
@@ -103,8 +104,13 @@ class DeviceInspectionSerializer(serializers.ModelSerializer):
             'screen_glass_broken', 'touch_working', 'camera_working',
             'battery_healthy', 'body_condition', 'cloud_locks_removed',
             'imei_verified', 'verified_imei', 'customer_id_verified',
-            'suggested_final_price', 'inspector_notes', 'created_at', 'photos'
+            'suggested_final_price', 'inspector_notes', 'claim_verifications',
+            'mismatch_count', 'created_at', 'photos'
         ]
+
+    def get_mismatch_count(self, obj):
+        items = getattr(obj, 'claim_verifications', None) or []
+        return sum(1 for item in items if isinstance(item, dict) and str(item.get('status', '')).upper() == 'MISMATCH')
 
 class PaymentSimpleSerializer(serializers.ModelSerializer):
     paid_by_name = serializers.ReadOnlyField(source='paid_by.full_name')

@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import '../../config/theme.dart';
 import '../../models/models.dart';
+import '../../services/api_service.dart';
 import '../../utils/image_helper.dart';
 import '../../widgets/glass_container.dart';
 
@@ -162,31 +165,177 @@ class _AdminPayoutDeskViewState extends State<AdminPayoutDeskView> {
     bool isSubmitting = false;
     String? modalError;
     final photos = order.inspection?.photos ?? [];
+    final mismatchCount = order.inspection?.mismatchCount ?? 0;
+    Map<String, dynamic>? qrInfo;
+    bool loadingQr = !isCash;
+    bool qrRequested = false;
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => SafeArea(
-          top: true,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.88),
-            child: Padding(
-              padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom, left: 20, right: 20, top: 20),
-              child: SingleChildScrollView(
-                child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(10))),
-                ),
-                const SizedBox(height: 16),
-                Text('Payout Desk · ${order.saleCode.isNotEmpty ? order.saleCode : '#${order.id}'}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
-                const SizedBox(height: 4),
-                Text('Amount to ${isCash ? "Handover in Cash" : "Transfer"}: ₹${amount.toStringAsFixed(0)}', style: const TextStyle(color: AppTheme.darkGreen, fontWeight: FontWeight.bold, fontSize: 15)),
-                const SizedBox(height: 14),
+        builder: (ctx, setModalState) {
+          if (!isCash && !qrRequested) {
+            qrRequested = true;
+            ApiService().getPaymentQR(order.id).then((res) {
+              if (ctx.mounted) {
+                setModalState(() {
+                  qrInfo = res;
+                  loadingQr = false;
+                });
+              }
+            }).catchError((_) {
+              if (ctx.mounted) {
+                setModalState(() => loadingQr = false);
+              }
+            });
+          }
+
+          final upiUri = qrInfo?['upi_uri']?.toString() ?? '';
+          final upiId = (qrInfo?['beneficiary_upi_id']?.toString() ?? order.beneficiaryUpiId ?? '').trim();
+          final bankAcc = (qrInfo?['beneficiary_account_no']?.toString() ?? '').trim();
+          final bankIfsc = (qrInfo?['beneficiary_ifsc']?.toString() ?? '').trim();
+          final payeeName = (qrInfo?['beneficiary_name']?.toString() ?? order.beneficiaryName).trim();
+
+          return SafeArea(
+            top: true,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.88),
+              child: Padding(
+                padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom, left: 20, right: 20, top: 20),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(10))),
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text('Payout Desk · ${order.saleCode.isNotEmpty ? order.saleCode : '#${order.id}'}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+                          ),
+                          if (mismatchCount > 0)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(color: Colors.orange.shade50, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.orange.shade300)),
+                              child: Text(
+                                '⚠ $mismatchCount Mismatch${mismatchCount > 1 ? 'es' : ''}',
+                                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Colors.orange.shade900),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text('Amount to ${isCash ? "Handover in Cash" : "Transfer"}: ₹${amount.toStringAsFixed(0)}', style: const TextStyle(color: AppTheme.darkGreen, fontWeight: FontWeight.bold, fontSize: 15)),
+                      const SizedBox(height: 14),
+
+                      if (!isCash) ...[
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade50,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: Colors.grey.shade200),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text('Step 1: Pay Customer via UPI / Bank', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: AppTheme.textPrimary)),
+                                  if (payeeName.isNotEmpty)
+                                    Text(payeeName, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppTheme.textSecondary)),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              if (loadingQr)
+                                const Center(
+                                  child: Padding(
+                                    padding: EdgeInsets.symmetric(vertical: 16),
+                                    child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppTheme.primaryGreen)),
+                                  ),
+                                )
+                              else if (upiUri.isNotEmpty) ...[
+                                Center(
+                                  child: Container(
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(color: Colors.grey.shade200),
+                                    ),
+                                    child: Column(
+                                      children: [
+                                        QrImageView(
+                                          data: upiUri,
+                                          version: QrVersions.auto,
+                                          size: 168,
+                                          backgroundColor: Colors.white,
+                                        ),
+                                        const SizedBox(height: 6),
+                                        Text(
+                                          'Scan with GPay / PhonePe · Pre-fills ₹${amount.toStringAsFixed(0)}',
+                                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppTheme.textSecondary),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                              ],
+                              if (upiId.isNotEmpty)
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text('UPI ID: $upiId', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                                    ),
+                                    TextButton.icon(
+                                      icon: const Icon(Icons.copy_rounded, size: 14),
+                                      label: const Text('Copy UPI', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                                      onPressed: () {
+                                        Clipboard.setData(ClipboardData(text: upiId));
+                                        ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('UPI ID copied'), duration: Duration(seconds: 1)));
+                                      },
+                                    ),
+                                  ],
+                                )
+                              else if (bankAcc.isNotEmpty)
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(child: Text('A/C: $bankAcc', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
+                                        TextButton.icon(
+                                          icon: const Icon(Icons.copy_rounded, size: 14),
+                                          label: const Text('Copy A/C', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                                          onPressed: () {
+                                            Clipboard.setData(ClipboardData(text: bankAcc));
+                                            ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('Account number copied'), duration: Duration(seconds: 1)));
+                                          },
+                                        ),
+                                      ],
+                                    ),
+                                    if (bankIfsc.isNotEmpty)
+                                      Text('IFSC: $bankIfsc', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.textSecondary)),
+                                  ],
+                                )
+                              else if (upiUri.isEmpty)
+                                const Text(
+                                  'No UPI ID on file — transfer using customer bank/phone details and enter UTR below.',
+                                  style: TextStyle(fontSize: 11, color: AppTheme.textSecondary, fontWeight: FontWeight.w600),
+                                ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                      ],
 
                 if (photos.isNotEmpty) ...[
                   Text(
@@ -428,7 +577,8 @@ class _AdminPayoutDeskViewState extends State<AdminPayoutDeskView> {
           ),
         ),
       ),
-    ),
+    );
+        },
       ),
     );
   }
