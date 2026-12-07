@@ -350,7 +350,8 @@ def evaluate_device_quote(base_price: Decimal, min_price: Decimal, selected_code
         if opt.is_accessory_bonus:
             bonus_options.append(opt)
             continue
-        if not opt.is_defect:
+        has_override = opt.id in option_overrides
+        if not opt.is_defect and not has_override and not (opt.is_warranty and opt.default_deduction_value > 0):
             continue
 
         if opt.id in option_overrides:
@@ -411,10 +412,20 @@ def evaluate_device_quote(base_price: Decimal, min_price: Decimal, selected_code
         })
         answer_records.append((chosen['opt'], chosen['amt'], chosen['note']))
 
-    # 3. Accessory Bonuses (read from ConditionOption DB values)
+    # 3. Accessory Bonuses (check model overrides first, then ConditionOption DB values)
     total_bonus = Decimal('0.00')
     for bopt in bonus_options:
-        if bopt.deduction_type == 'PERCENTAGE':
+        if bopt.id in option_overrides:
+            ov = option_overrides[bopt.id]
+            if isinstance(ov, tuple):
+                ov_type, override_val = ov
+            else:
+                ov_type, override_val = bopt.deduction_type, ov
+            if ov_type == 'PERCENTAGE':
+                b_amt = (base_price * override_val) / Decimal('100.00')
+            else:
+                b_amt = override_val
+        elif bopt.deduction_type == 'PERCENTAGE':
             b_amt = (base_price * bopt.default_deduction_value) / Decimal('100.00')
         else:
             b_amt = bopt.default_deduction_value

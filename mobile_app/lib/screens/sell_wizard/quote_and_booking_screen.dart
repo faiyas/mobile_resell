@@ -57,9 +57,11 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
   double _estimatedPrice = 0.0;
   double _doorstepFee = 0.0;
   double _totalDeduction = 0.0;
+  double _accessoryBonus = 0.0;
   List<Map<String, dynamic>> _breakdown = [];
   bool _isRejection = false;
   String _rejectionReason = '';
+  String? _calcError;
 
   // Form Fields
   final _nameController = TextEditingController();
@@ -170,7 +172,10 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
   }
 
   Future<void> _fetchCalculation() async {
-    setState(() => _calculating = true);
+    setState(() {
+      _calculating = true;
+      _calcError = null;
+    });
     try {
       final res = await _api.calculateEstimate(
         widget.variant.id,
@@ -191,23 +196,23 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
       final rawEst = double.tryParse(res['estimated_price']?.toString() ?? '') ?? widget.variant.basePrice;
       final fee = double.tryParse(res['doorstep_fee']?.toString() ?? '') ?? 0.0;
       final ded = double.tryParse(res['total_deduction']?.toString() ?? '') ?? (widget.variant.basePrice - rawEst);
+      final bonus = double.tryParse(res['accessory_bonus']?.toString() ?? '') ?? 0.0;
       final List bList = res['breakdown'] ?? res['deductions'] ?? [];
 
       setState(() {
         _estimatedPrice = rawEst;
         _doorstepFee = fee;
         _totalDeduction = ded > 0 ? ded : 0.0;
-        _breakdown = bList.cast<Map<String, dynamic>>();
+        _accessoryBonus = bonus > 0 ? bonus : 0.0;
+        _breakdown = bList.map((e) => Map<String, dynamic>.from(e as Map)).toList();
         _calculating = false;
       });
       _saveDraft(rawEst);
     } catch (e) {
-      // Fallback
       setState(() {
-        _estimatedPrice = widget.variant.basePrice;
+        _calcError = 'Unable to calculate exact quote right now. Please tap Retry.';
         _calculating = false;
       });
-      _saveDraft(widget.variant.basePrice);
     }
   }
 
@@ -1367,6 +1372,12 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
                   : '\u20B90 (Flawless)',
               isNegative: _totalDeduction > 0,
             ),
+            if (_accessoryBonus > 0)
+              _buildPriceRow(
+                'Accessory Bonus',
+                '+\u20B9${_accessoryBonus.toStringAsFixed(0)}',
+                isPositive: true,
+              ),
             _buildPriceRow(
               'Doorstep Pickup Fee',
               _doorstepFee > 0 ? '-\u20B9${_doorstepFee.toStringAsFixed(0)}' : 'FREE',
@@ -1374,6 +1385,88 @@ class _QuoteAndBookingScreenState extends State<QuoteAndBookingScreen> {
             ),
             const Divider(height: 20),
             _buildPriceRow('Calculated Net Offer', '\u20B9${_estimatedPrice.toStringAsFixed(0)}', isBold: true),
+            if (_calcError != null) ...[
+              const SizedBox(height: 10),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.red.shade50,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.red.shade200),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _calcError!,
+                        style: TextStyle(fontSize: 11, color: Colors.red.shade800, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        _fetchCalculation();
+                      },
+                      child: const Text('Retry', style: TextStyle(fontWeight: FontWeight.w900)),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            if (_breakdown.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              const Text(
+                'Applied Condition Deductions',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppTheme.textPrimary),
+              ),
+              const SizedBox(height: 6),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 160),
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: _breakdown.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 6),
+                  itemBuilder: (_, idx) {
+                    final item = _breakdown[idx];
+                    final title = item['title']?.toString() ?? 'Deduction';
+                    final cat = item['category']?.toString() ?? '';
+                    final rule = item['rule_type']?.toString() ?? '';
+                    final amt = double.tryParse(item['deduction_amount']?.toString() ?? '') ?? 0.0;
+                    return Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: Colors.red.shade50.withValues(alpha: 0.65),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.red.shade100),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(title, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                                if (cat.isNotEmpty || rule.isNotEmpty)
+                                  Text(
+                                    [cat, rule].where((s) => s.isNotEmpty).join(' · '),
+                                    style: const TextStyle(fontSize: 9.5, color: AppTheme.textSecondary),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            '-\u20B9${amt.toStringAsFixed(0)}',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Colors.red.shade700),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             const Text(
               '* Verified at doorstep by certified technician before instant payment.',

@@ -664,6 +664,17 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
     try {
       const res = await api.getModels(bId, false, sId, page, size, q);
       if (res && res.results) {
+        if (res.results.length === 0 && page > 1) {
+          const fallbackPage = Math.max(1, Math.min(page - 1, res.total_pages || 1));
+          const fallbackRes = await api.getModels(bId, false, sId, fallbackPage, size, q);
+          if (fallbackRes && fallbackRes.results) {
+            setModels(fallbackRes.results);
+            setModelsTotalCount(fallbackRes.count || 0);
+            setModelsTotalPages(fallbackRes.total_pages || 1);
+            setModelsPage(fallbackRes.current_page || fallbackPage);
+            return;
+          }
+        }
         setModels(res.results);
         setModelsTotalCount(res.count || 0);
         setModelsTotalPages(res.total_pages || 1);
@@ -710,6 +721,25 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
         all: true,
       });
       if (res && Array.isArray(res.results)) {
+        if (res.results.length === 0 && page > 1) {
+          const fallbackPage = Math.max(1, Math.min(page - 1, res.total_pages || 1));
+          const fallbackRes = await api.getVariantsPaginated({
+            brandId: bId,
+            seriesId: sId,
+            modelId: mId,
+            search: q,
+            page: fallbackPage,
+            pageSize: size,
+            all: true,
+          });
+          if (fallbackRes && Array.isArray(fallbackRes.results)) {
+            setVariants(fallbackRes.results);
+            setVariantsTotalCount(fallbackRes.count || 0);
+            setVariantsTotalPages(fallbackRes.total_pages || 1);
+            setVariantsPage(fallbackRes.current_page || fallbackPage);
+            return;
+          }
+        }
         setVariants(res.results);
         setVariantsTotalCount(res.count || 0);
         setVariantsTotalPages(res.total_pages || 1);
@@ -896,7 +926,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
         showFeedback('success', `Model '${modelForm.name}' created`);
       }
       setModelModalOpen(false);
-      loadAllData();
+      fetchPaginatedModels(modelsPage, modelsPageSize, filterBrandId, filterSeriesId, searchQuery);
     } catch (err) {
       alert(err.message || 'Error saving model');
     }
@@ -905,7 +935,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
   const handleToggleModelActive = async (model) => {
     try {
       await api.updateModel(model.id, { is_active: !model.is_active });
-      loadAllData();
+      fetchPaginatedModels(modelsPage, modelsPageSize, filterBrandId, filterSeriesId, searchQuery);
     } catch (err) {
       alert(err.message);
     }
@@ -916,7 +946,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
     try {
       await api.deleteModel(model.id);
       showFeedback('success', `Model '${model.name}' deleted`);
-      loadAllData();
+      fetchPaginatedModels(modelsPage, modelsPageSize, filterBrandId, filterSeriesId, searchQuery);
     } catch (err) {
       alert(err.message);
     }
@@ -963,7 +993,8 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
         showFeedback('success', 'Storage variant created successfully');
       }
       setVariantModalOpen(false);
-      loadAllData();
+      fetchPaginatedVariants(variantsPage, variantsPageSize, filterBrandId, filterSeriesId, filterModelId, variantSearch);
+      fetchPaginatedModels(modelsPage, modelsPageSize, filterBrandId, filterSeriesId, searchQuery);
     } catch (err) {
       alert(err.message || 'Error saving variant');
     }
@@ -972,7 +1003,8 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
   const handleToggleVariantActive = async (variant) => {
     try {
       await api.updateVariant(variant.id, { is_active: !variant.is_active });
-      loadAllData();
+      fetchPaginatedVariants(variantsPage, variantsPageSize, filterBrandId, filterSeriesId, filterModelId, variantSearch);
+      fetchPaginatedModels(modelsPage, modelsPageSize, filterBrandId, filterSeriesId, searchQuery);
     } catch (err) {
       alert(err.message);
     }
@@ -983,7 +1015,8 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
     try {
       await api.deleteVariant(variant.id);
       showFeedback('success', 'Variant deleted');
-      loadAllData();
+      fetchPaginatedVariants(variantsPage, variantsPageSize, filterBrandId, filterSeriesId, filterModelId, variantSearch);
+      fetchPaginatedModels(modelsPage, modelsPageSize, filterBrandId, filterSeriesId, searchQuery);
     } catch (err) {
       alert(err.message);
     }

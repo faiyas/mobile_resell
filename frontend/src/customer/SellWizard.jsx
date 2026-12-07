@@ -2041,11 +2041,25 @@ return (
                 <div className="flex justify-between items-center">
                   <span className="text-slate-600">Condition Deductions:</span>
                   <strong className="text-rose-600 font-bold">
-                    {Number(valuationResult.total_deduction || (Number(valuationResult.base_price) - Number(valuationResult.estimated_price))) > 0
-                      ? `-₹${Number(valuationResult.total_deduction || (Number(valuationResult.base_price) - Number(valuationResult.estimated_price))).toLocaleString('en-IN')}`
+                    {Number(valuationResult.total_deduction ?? (Number(valuationResult.base_price) - Number(valuationResult.estimated_price))) > 0
+                      ? `-₹${Number(valuationResult.total_deduction ?? (Number(valuationResult.base_price) - Number(valuationResult.estimated_price))).toLocaleString('en-IN')}`
                       : '₹0 (Mint condition)'}
                   </strong>
                 </div>
+                {Number(valuationResult.accessory_bonus || 0) > 0 && (
+                  <div className="flex justify-between items-center">
+                    <span className="text-slate-600">Accessory Bonus:</span>
+                    <strong className="text-[#65A30D] font-bold">
+                      +₹{Number(valuationResult.accessory_bonus).toLocaleString('en-IN')}
+                    </strong>
+                  </div>
+                )}
+                {Number(valuationResult.min_price || 0) > 0 && (Number(valuationResult.base_price) - Number(valuationResult.total_deduction || 0) < Number(valuationResult.min_price)) && (
+                  <div className="flex justify-between items-center text-[11px]">
+                    <span className="text-slate-500">Minimum Floor Protection:</span>
+                    <strong className="text-emerald-700 font-bold">₹{Number(valuationResult.min_price).toLocaleString('en-IN')} min</strong>
+                  </div>
+                )}
                 <div className="flex justify-between items-center">
                   <span className="text-slate-600">Doorstep Pickup Fee:</span>
                   {Number(valuationResult.doorstep_fee || 0) > 0 ? (

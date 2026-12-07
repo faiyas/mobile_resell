@@ -97,26 +97,37 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
     }
     try {
       final q = search ?? (_searchQuery.trim().isNotEmpty ? _searchQuery.trim() : null);
-      final res = await _api.getModelsPaginated(
+      var res = await _api.getModelsPaginated(
         brandId: brand.id,
         seriesId: effectiveSeriesId,
         page: page,
         pageSize: 10,
         search: q,
       );
+      var items = res['items'] as List<PhoneModelItem>;
+      var totalPages = res['total_pages'] as int;
+      if (items.isEmpty && page > 1) {
+        final fallbackPage = (page - 1).clamp(1, totalPages > 0 ? totalPages : 1);
+        res = await _api.getModelsPaginated(
+          brandId: brand.id,
+          seriesId: effectiveSeriesId,
+          page: fallbackPage,
+          pageSize: 10,
+          search: q,
+        );
+        items = res['items'] as List<PhoneModelItem>;
+        totalPages = res['total_pages'] as int;
+      }
       if (mounted) {
         setState(() {
-          _models = res['items'] as List<PhoneModelItem>;
+          _models = items;
           _totalCount = res['total_count'] as int;
-          _totalPages = res['total_pages'] as int;
+          _totalPages = totalPages;
           _currentPage = res['current_page'] as int;
           _hasNext = res['has_next'] as bool;
           _hasPrevious = res['has_previous'] as bool;
           _isLoadingModels = false;
         });
-        if (_scrollController.hasClients) {
-          _scrollController.animateTo(0, duration: const Duration(milliseconds: 200), curve: Curves.easeOut);
-        }
       }
     } catch (_) {
       if (mounted) setState(() => _isLoadingModels = false);
@@ -1106,7 +1117,7 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
               Navigator.pop(ctx);
               try {
                 await _api.deletePhoneModel(model.id);
-                if (_selectedBrand != null) _loadModels(_selectedBrand!);
+                if (_selectedBrand != null) _loadModels(_selectedBrand!, page: _currentPage);
               } catch (e) {
                 if (mounted) AppToast.show(context, 'Error: $e');
               }
@@ -1303,7 +1314,7 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
                       Navigator.pop(ctx);
                       try {
                         await _api.deleteVariant(variant.id);
-                        if (_selectedBrand != null) _loadModels(_selectedBrand!);
+                        if (_selectedBrand != null) _loadModels(_selectedBrand!, page: _currentPage);
                       } catch (e) {
                         if (mounted) AppToast.show(context, 'Error: $e');
                       }
