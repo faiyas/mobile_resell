@@ -228,11 +228,11 @@ def condition_option_detail_view(request, pk):
 
 def get_operational_pricing_rules():
     """Reads minPayoutFloor and doorstepFee from SYSTEM_SETTINGS CMS section."""
-    min_floor = Decimal('500.00')
+    min_floor = Decimal('0.00')
     doorstep_fee = Decimal('0.00')
     try:
-        from apps.catalog.models import CmsSection
-        sec = CmsSection.objects.filter(section_type='SYSTEM_SETTINGS', is_active=True).first()
+        from apps.catalog.models import CMSHomeSection
+        sec = CMSHomeSection.objects.filter(section_type='SYSTEM_SETTINGS', is_active=True).first()
         if sec and isinstance(sec.data_json, dict):
             raw_floor = sec.data_json.get('minPayoutFloor')
             if raw_floor is not None and str(raw_floor).strip() != '':
@@ -432,7 +432,9 @@ def evaluate_device_quote(base_price: Decimal, min_price: Decimal, selected_code
         total_bonus += b_amt
         answer_records.append((bopt, Decimal('0.00'), f"Accessory Bonus: +₹{b_amt:.0f}"))
 
-    min_floor = max(min_price or Decimal('0.00'), config_floor)
+    effective_config_floor = config_floor if config_floor < base_price else Decimal('0.00')
+    variant_floor = (min_price or Decimal('0.00')) if (min_price or Decimal('0.00')) < base_price else Decimal('0.00')
+    min_floor = max(variant_floor, effective_config_floor)
     base_offer = max(base_price - total_deduction, min_floor)
     gross_offer = min(base_offer + total_bonus, base_price)
     estimated_price = max(gross_offer - doorstep_fee, Decimal('0.00'))
