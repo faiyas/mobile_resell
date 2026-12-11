@@ -273,7 +273,6 @@ const isWarrantyCategory = (cat) => {
 };
 
 const isWarrantyAllowed = (modelObj, tqs, answers) => {
-  if (modelObj?.has_warranty === false) return false;
   const warrantyQs = Array.isArray(tqs)
     ? tqs.filter(q => String(q?.code || '').toUpperCase().includes('WARRANTY'))
     : [];

@@ -4101,16 +4101,6 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
           </div>
 
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Release Year</label>
-            <input
-              type="number"
-              value={modelForm.release_year}
-              onChange={(e) => setModelForm({ ...modelForm, release_year: parseInt(e.target.value) || 2024 })}
-              className="w-full p-2.5 border border-slate-300 rounded-xl font-mono"
-            />
-          </div>
-
-          <div>
             <label className="block font-bold text-slate-700 mb-1">Device Illustration / Photo</label>
             <div className="flex items-center gap-3">
               {modelForm.image_base64 && (
@@ -4210,16 +4200,6 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
           </div>
 
           <div className="space-y-2 pt-2 border-t border-slate-100">
-            <label className="flex items-center gap-2 cursor-pointer font-bold text-slate-700 text-xs select-none">
-              <input
-                type="checkbox"
-                checked={modelForm.has_warranty !== false}
-                onChange={(e) => setModelForm({ ...modelForm, has_warranty: e.target.checked })}
-                className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
-              />
-              <span>Include Warranty Questions (Uncheck for older/discontinued models to skip warranty questions)</span>
-            </label>
-
             <label className="flex items-center gap-2 cursor-pointer font-bold text-slate-700 text-xs select-none">
               <input
                 type="checkbox"

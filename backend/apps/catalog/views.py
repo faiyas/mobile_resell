@@ -630,7 +630,7 @@ def catalog_sync_bundle_view(request):
             'name': m.name,
             'slug': m.slug,
             'release_year': m.release_year,
-            'has_warranty': m.has_warranty,
+            'has_warranty': True,
             'is_active': m.is_active,
             'variants': variants_list,
         }

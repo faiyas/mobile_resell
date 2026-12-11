@@ -71,9 +71,14 @@ class PhoneModelSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
+        data['has_warranty'] = True
         if data.get('image_base64'):
             data['image_base64'] = _normalize_base64_data_uri(data['image_base64'], 'image/jpeg')
         return data
+
+    def validate(self, attrs):
+        attrs['has_warranty'] = True
+        return attrs
 
     def validate_image_base64(self, value):
         return _normalize_base64_data_uri(value, 'image/jpeg')
