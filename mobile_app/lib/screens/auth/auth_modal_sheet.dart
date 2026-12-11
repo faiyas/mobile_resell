@@ -42,6 +42,8 @@ class _AuthModalSheetState extends State<AuthModalSheet> {
   final _onboardCityCtrl = TextEditingController();
   final _onboardPincodeCtrl = TextEditingController();
   final _otpCtrl = TextEditingController();
+  final List<TextEditingController> _otpBoxCtrls = List.generate(6, (_) => TextEditingController());
+  final List<FocusNode> _otpFocusNodes = List.generate(6, (_) => FocusNode());
 
   // OTP Step State
   bool _otpSent = false;
@@ -63,7 +65,112 @@ class _AuthModalSheetState extends State<AuthModalSheet> {
     _onboardCityCtrl.dispose();
     _onboardPincodeCtrl.dispose();
     _otpCtrl.dispose();
+    for (final c in _otpBoxCtrls) {
+      c.dispose();
+    }
+    for (final f in _otpFocusNodes) {
+      f.dispose();
+    }
     super.dispose();
+  }
+
+  void _clearOtpBoxes() {
+    _otpCtrl.clear();
+    for (final c in _otpBoxCtrls) {
+      c.clear();
+    }
+  }
+
+  Widget _buildSegmentedOtpBoxes() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: List.generate(6, (idx) {
+        final hasVal = _otpBoxCtrls[idx].text.isNotEmpty;
+        final isFocused = _otpFocusNodes[idx].hasFocus;
+        return Expanded(
+          child: Container(
+            height: 52,
+            margin: EdgeInsets.only(right: idx < 5 ? 8 : 0),
+            decoration: BoxDecoration(
+              color: hasVal ? AppTheme.lightGreen.withValues(alpha: 0.75) : Colors.white.withValues(alpha: 0.92),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: _error.isNotEmpty
+                    ? Colors.red.shade400
+                    : isFocused
+                        ? AppTheme.primaryGreen
+                        : hasVal
+                            ? AppTheme.primaryGreen.withValues(alpha: 0.55)
+                            : AppTheme.border,
+                width: isFocused ? 2 : 1.4,
+              ),
+              boxShadow: isFocused
+                  ? [
+                      BoxShadow(
+                        color: AppTheme.primaryGreen.withValues(alpha: 0.16),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Center(
+              child: TextField(
+                controller: _otpBoxCtrls[idx],
+                focusNode: _otpFocusNodes[idx],
+                keyboardType: TextInputType.number,
+                textAlign: TextAlign.center,
+                autofillHints: idx == 0 ? const [AutofillHints.oneTimeCode] : null,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w900,
+                  color: AppTheme.carbonDark,
+                ),
+                decoration: const InputDecoration(
+                  border: InputBorder.none,
+                  counterText: '',
+                  contentPadding: EdgeInsets.zero,
+                ),
+                onChanged: (val) {
+                  final digits = val.replaceAll(RegExp(r'\D'), '');
+                  if (digits.length > 1) {
+                    // Handle paste or OS autofill across all 6 boxes
+                    for (int i = 0; i < 6; i++) {
+                      _otpBoxCtrls[i].text = i < digits.length ? digits[i] : '';
+                    }
+                    _otpCtrl.text = _otpBoxCtrls.map((c) => c.text).join();
+                    final nextFocus = digits.length >= 6 ? 5 : digits.length;
+                    _otpFocusNodes[nextFocus].requestFocus();
+                    setState(() => _error = '');
+                    if (_otpCtrl.text.length == 6) {
+                      _verifyOtp();
+                    }
+                    return;
+                  }
+                  if (digits.isNotEmpty) {
+                    _otpBoxCtrls[idx].text = digits;
+                    _otpBoxCtrls[idx].selection = const TextSelection.collapsed(offset: 1);
+                    if (idx < 5) {
+                      _otpFocusNodes[idx + 1].requestFocus();
+                    } else {
+                      _otpFocusNodes[idx].unfocus();
+                    }
+                  } else if (idx > 0) {
+                    _otpFocusNodes[idx - 1].requestFocus();
+                  }
+                  _otpCtrl.text = _otpBoxCtrls.map((c) => c.text).join();
+                  setState(() => _error = '');
+                  if (_otpCtrl.text.length == 6) {
+                    _verifyOtp();
+                  }
+                },
+              ),
+            ),
+          ),
+        );
+      }),
+    );
   }
 
   void _startTimer(int seconds) {
@@ -114,9 +221,12 @@ class _AuthModalSheetState extends State<AuthModalSheet> {
         _otpSent = true;
         _otpChannel = res['channel']?.toString() ?? 'SMS';
         _maskedTarget = res['masked_target']?.toString() ?? input;
-        _infoMsg = res['message']?.toString() ?? 'Verification code sent to $_maskedTarget';
+        _infoMsg = forceChannel != null ? 'A fresh 6-digit code has been sent.' : '';
       });
       _startTimer(res['cooldown_seconds'] is int ? res['cooldown_seconds'] : 45);
+      Future.delayed(const Duration(milliseconds: 120), () {
+        if (mounted) _otpFocusNodes[0].requestFocus();
+      });
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -400,7 +510,7 @@ class _AuthModalSheetState extends State<AuthModalSheet> {
                             _authMode == 'onboarding'
                                 ? 'Set your password, contact & pickup address'
                                 : _otpSent
-                                    ? 'Code sent to $_maskedTarget'
+                                    ? 'Enter the 6-digit verification code'
                                     : _authMode == 'otp'
                                     ? 'Enter your mobile number or email to continue'
                                     : _isRegister
@@ -522,50 +632,40 @@ class _AuthModalSheetState extends State<AuthModalSheet> {
                   ] else ...[
                     // Step 2: OTP Entry
                     Container(
-                      padding: const EdgeInsets.all(10),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       decoration: BoxDecoration(
                         color: Colors.grey.shade100,
                         borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppTheme.border),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Row(
-                            children: [
-                              Icon(_otpChannel == 'EMAIL' ? Icons.mail_outline_rounded : Icons.sms_outlined, size: 16, color: AppTheme.primaryGreen),
-                              const SizedBox(width: 6),
-                              Text('Sent via $_otpChannel: $_maskedTarget', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary)),
-                            ],
+                          Expanded(
+                            child: Text(
+                              'Sent to $_maskedTarget',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
+                            ),
                           ),
+                          const SizedBox(width: 8),
                           InkWell(
                             onTap: () => setState(() {
                               _otpSent = false;
-                              _otpCtrl.clear();
+                              _clearOtpBoxes();
                               _error = '';
                               _infoMsg = '';
                             }),
-                            child: const Text('Change', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.primaryGreen)),
+                            child: const Text('Change', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppTheme.primaryGreen)),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
 
-                    TextField(
-                      controller: _otpCtrl,
-                      keyboardType: TextInputType.number,
-                      maxLength: 6,
-                      textAlign: TextAlign.center,
-                      style: AppTypography.otpDigit(context, color: AppTheme.textPrimary),
-                      decoration: InputDecoration(
-                        labelText: 'Enter 6-Digit OTP',
-                        counterText: '',
-                        filled: true,
-                        fillColor: Colors.white.withOpacity(0.9),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
+                    _buildSegmentedOtpBoxes(),
+                    const SizedBox(height: 16),
 
                     SizedBox(
                       width: double.infinity,

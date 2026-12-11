@@ -3170,23 +3170,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                     onChanged: (v) => setDlgState(() => selectedSeriesId = v),
                   ),
                   const SizedBox(height: 10),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Warranty Eligible', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                    subtitle: const Text('Disable for old models without warranty claim options', style: TextStyle(fontSize: 10, color: AppTheme.textSecondary)),
-                    value: hasWarranty,
-                    onChanged: (v) => setDlgState(() => hasWarranty = v),
-                  ),
-                  const SizedBox(height: 10),
                   TextField(
                     controller: nameCtrl,
                     decoration: const InputDecoration(labelText: 'Model Name *', hintText: 'e.g. iPhone 15 Pro, S24 Ultra'),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: yearCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Release Year', hintText: 'e.g. 2024'),
                   ),
                   const SizedBox(height: 14),
                   Row(
@@ -3341,20 +3327,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
                   TextField(
                     controller: nameCtrl,
                     decoration: const InputDecoration(labelText: 'Model Name *', hintText: 'e.g. iPhone 15 Pro, Galaxy S24'),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: yearCtrl,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Release Year'),
-                  ),
-                  const SizedBox(height: 10),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Warranty Eligible', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                    value: hasWarranty,
-                    activeColor: AppTheme.primaryGreen,
-                    onChanged: (v) => setDlgState(() => hasWarranty = v),
                   ),
                   const SizedBox(height: 10),
                   Row(
@@ -3711,10 +3683,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
   }
 
   void _confirmDeleteVariant(StorageVariantModel variant, {required VoidCallback onDeleted}) {
+    final variantLabel = (variant.ram != null && variant.ram!.trim().isNotEmpty)
+        ? '${variant.ram!.trim()} / ${variant.storage}'
+        : variant.storage;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Delete Variant "${variant.storage}"?'),
+        title: Text('Delete Variant "$variantLabel"?'),
         content: const Text('Are you sure you want to delete this storage variant?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),

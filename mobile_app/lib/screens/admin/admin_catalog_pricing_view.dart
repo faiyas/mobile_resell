@@ -915,19 +915,6 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
                 ),
               ),
-              const SizedBox(height: 12),
-              const Text('Release Year', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
-              const SizedBox(height: 6),
-              TextField(
-                controller: yearCtrl,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  hintText: '2024',
-                  filled: true,
-                  fillColor: Colors.grey.shade100,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                ),
-              ),
               const SizedBox(height: 14),
               Row(
                 children: [
@@ -1302,7 +1289,10 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('${model.name} (${variant.storage})', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+                        Text(
+                          '${model.name} (${(variant.ram != null && variant.ram!.trim().isNotEmpty) ? '${variant.ram!.trim()} / ${variant.storage}' : variant.storage})',
+                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
+                        ),
                         const Text('Manage Buyback Offer Prices', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
                       ],
                     ),
@@ -1914,42 +1904,111 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: AppTheme.border)),
             child: imgBytes != null ? ClipRRect(borderRadius: BorderRadius.circular(9), child: Image.memory(imgBytes, fit: BoxFit.contain)) : const Icon(Icons.phone_android, size: 24, color: AppTheme.primaryGreen),
           ),
-          title: Row(
+          title: Text(
+            model.name,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+          ),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(child: Text(model.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15))),
-              IconButton(
-                icon: const Icon(Icons.tune_rounded, size: 18, color: AppTheme.primaryGreen),
-                tooltip: 'Model Deductions (% / ₹)',
-                onPressed: () => ModelOverridesSheet.show(
-                  context,
-                  modelId: model.id,
-                  modelName: model.name,
-                  brandName: _selectedBrand?.name ?? '',
-                ),
+              const SizedBox(height: 2),
+              Text(
+                '${model.variants.length} variants',
+                style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
               ),
-              IconButton(
-                icon: const Icon(Icons.edit, size: 18, color: AppTheme.textSecondary),
-                onPressed: () => _showModelModal(model),
-              ),
-              IconButton(
-                icon: const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
-                onPressed: () => _confirmDeleteModel(model),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => ModelOverridesSheet.show(
+                      context,
+                      modelId: model.id,
+                      modelName: model.name,
+                      brandName: _selectedBrand?.name ?? '',
+                    ),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primaryGreen.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: AppTheme.primaryGreen.withValues(alpha: 0.35)),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.tune_rounded, size: 13, color: AppTheme.primaryGreen),
+                          SizedBox(width: 4),
+                          Text('Deductions', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppTheme.darkGreen)),
+                        ],
+                      ),
+                    ),
+                  ),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => _showModelModal(model),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade100,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.grey.shade300),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.edit, size: 13, color: AppTheme.textSecondary),
+                          SizedBox(width: 4),
+                          Text('Edit', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
+                        ],
+                      ),
+                    ),
+                  ),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => _confirmDeleteModel(model),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.red.shade50,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.red.shade200),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.delete_outline, size: 13, color: Colors.redAccent),
+                          SizedBox(width: 4),
+                          Text('Delete', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.redAccent)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
-          subtitle: Text('${model.variants.length} storage variants · Release ${model.releaseYear}', style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
           children: [
             const Divider(),
-            ...model.variants.map((v) => ListTile(
-                  dense: true,
-                  title: Text(v.storage, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
-                  subtitle: Text('Mint: ₹${v.basePrice.toStringAsFixed(0)} · Min: ₹${v.minPrice.toStringAsFixed(0)}', style: const TextStyle(color: AppTheme.darkGreen, fontWeight: FontWeight.w700)),
-                  trailing: IconButton(
-                    icon: const Icon(Icons.edit_note, color: AppTheme.primaryGreen, size: 22),
-                    tooltip: 'Edit Price',
-                    onPressed: () => _showVariantPriceModal(model, v),
-                  ),
-                )),
+            ...model.variants.map((v) {
+                  final variantLabel = (v.ram != null && v.ram!.trim().isNotEmpty)
+                      ? '${v.ram!.trim()} / ${v.storage}'
+                      : v.storage;
+                  return ListTile(
+                    dense: true,
+                    title: Text(variantLabel, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                    subtitle: Text('Mint: ₹${v.basePrice.toStringAsFixed(0)} · Min: ₹${v.minPrice.toStringAsFixed(0)}', style: const TextStyle(color: AppTheme.darkGreen, fontWeight: FontWeight.w700)),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.edit_note, color: AppTheme.primaryGreen, size: 22),
+                      tooltip: 'Edit Price',
+                      onPressed: () => _showVariantPriceModal(model, v),
+                    ),
+                  );
+                }),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: SizedBox(

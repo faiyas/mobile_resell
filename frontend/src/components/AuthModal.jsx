@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Lock, Mail, User, Phone, ArrowRight, Smartphone, RefreshCw, KeyRound, Eye, EyeOff } from 'lucide-react';
 import { api, setAuthToken, setCurrentUser } from '../services/api';
@@ -31,6 +31,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
   const [otpChannel, setOtpChannel] = useState('SMS'); // 'SMS' | 'EMAIL'
   const [maskedTarget, setMaskedTarget] = useState('');
   const [countdown, setCountdown] = useState(0);
+  const otpRefs = useRef([]);
 
   // Feedback State
   const [loading, setLoading] = useState(false);
@@ -76,7 +77,8 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
       setOtpChannel(res.channel || 'SMS');
       setMaskedTarget(res.masked_target || identifier);
       setCountdown(res.cooldown_seconds || 45);
-      setInfoMsg(res.message || `Verification code sent to ${res.masked_target}`);
+      setInfoMsg(forceChannel ? 'A fresh 6-digit code has been sent.' : '');
+      setTimeout(() => otpRefs.current[0]?.focus(), 80);
     } catch (err) {
       setError(err.message || 'Failed to dispatch verification code. Please try again.');
     } finally {
@@ -85,9 +87,9 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
   };
 
   // Verify OTP
-  const handleVerifyOtp = async (e) => {
-    e.preventDefault();
-    if (otpCode.trim().length !== 6) {
+  const verifyOtpCode = async (codeToVerify) => {
+    const clean = String(codeToVerify || '').trim();
+    if (clean.length !== 6) {
       setError('Please enter the complete 6-digit verification code.');
       return;
     }
@@ -98,7 +100,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
     try {
       const res = await api.verifyAuthOtp({
         identifier: identifier.trim(),
-        otp: otpCode.trim(),
+        otp: clean,
         full_name: fullName.trim(),
       });
 
@@ -118,6 +120,11 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleVerifyOtp = async (e) => {
+    e.preventDefault();
+    await verifyOtpCode(otpCode);
   };
 
   const verifyOnboardingPincode = async (pin) => {
@@ -297,7 +304,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
               {authMode === 'onboarding'
                 ? 'Set your password, contact & pickup address'
                 : otpSent
-                  ? `Code dispatched to ${maskedTarget}`
+                  ? 'Enter the 6-digit verification code'
                   : 'Instant access using Mobile Number or Email'}
             </p>
           </div>
@@ -373,42 +380,81 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
             ) : (
               // Step 2: 6-Digit OTP Verification
               <form onSubmit={handleVerifyOtp} className="space-y-4">
-                <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    {otpChannel === 'EMAIL' ? (
-                      <Mail className="w-4 h-4 text-[#65A30D]" />
-                    ) : (
-                      <Smartphone className="w-4 h-4 text-[#65A30D]" />
-                    )}
-                    <span className="text-xs font-bold text-slate-800">
-                      Sent via {otpChannel}: {maskedTarget}
-                    </span>
-                  </div>
+                <div className="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-slate-800 truncate">
+                    Sent to {maskedTarget}
+                  </span>
                   <button
                     type="button"
                     onClick={resetOtpFlow}
-                    className="text-[11px] font-bold text-[#65A30D] hover:underline"
+                    className="text-xs font-bold text-[#65A30D] hover:underline shrink-0"
                   >
                     Change
                   </button>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-extrabold text-[#111315] mb-1 text-center">
+                  <label className="block text-xs font-extrabold text-[#111315] mb-2 text-center">
                     Enter 6-Digit Verification Code
                   </label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    maxLength={6}
-                    autoFocus
-                    required
-                    value={otpCode}
-                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                    placeholder="• • • • • •"
-                    className="w-full py-3 text-center tracking-[12px] text-lg sm:text-xl font-mono font-black border border-[#E7EEE9] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#65A30D] bg-white"
-                  />
+                  <div className="grid grid-cols-6 gap-2">
+                    {[0, 1, 2, 3, 4, 5].map((idx) => {
+                      const digit = otpCode[idx] || '';
+                      return (
+                        <input
+                          key={idx}
+                          ref={(el) => (otpRefs.current[idx] = el)}
+                          type="text"
+                          inputMode="numeric"
+                          autoComplete={idx === 0 ? 'one-time-code' : 'off'}
+                          maxLength={6}
+                          value={digit}
+                          onChange={(e) => {
+                            const raw = e.target.value.replace(/\D/g, '');
+                            if (!raw) {
+                              const arr = otpCode.padEnd(6, ' ').split('');
+                              arr[idx] = '';
+                              setOtpCode(arr.join('').replace(/\s/g, ''));
+                              setError('');
+                              return;
+                            }
+                            if (raw.length > 1) {
+                              const pasted = raw.slice(0, 6);
+                              setOtpCode(pasted);
+                              setError('');
+                              const focusIdx = Math.min(pasted.length - 1, 5);
+                              otpRefs.current[focusIdx]?.focus();
+                              if (pasted.length === 6) verifyOtpCode(pasted);
+                              return;
+                            }
+                            const arr = Array.from({ length: 6 }, (_, i) => otpCode[i] || '');
+                            arr[idx] = raw;
+                            const nextCode = arr.join('');
+                            setOtpCode(nextCode);
+                            setError('');
+                            if (idx < 5) {
+                              otpRefs.current[idx + 1]?.focus();
+                            }
+                            if (nextCode.length === 6) {
+                              verifyOtpCode(nextCode);
+                            }
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Backspace' && !digit && idx > 0) {
+                              otpRefs.current[idx - 1]?.focus();
+                            }
+                          }}
+                          className={`h-12 text-center text-lg font-mono font-black rounded-xl border-2 transition focus:outline-none ${
+                            error
+                              ? 'border-rose-400 bg-rose-50/40 text-rose-700'
+                              : digit
+                              ? 'border-[#65A30D]/60 bg-[#F2FCE2]/70 text-[#111315]'
+                              : 'border-slate-200 bg-white text-[#111315] focus:border-[#65A30D] focus:ring-2 focus:ring-[#65A30D]/20'
+                          }`}
+                        />
+                      );
+                    })}
+                  </div>
                 </div>
 
                 <button

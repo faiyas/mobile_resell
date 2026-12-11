@@ -1229,7 +1229,7 @@ return (
           <div className="flex items-center justify-between border-b border-slate-100 pb-4">
             <div>
               <span className="text-[10px] font-black uppercase text-[#65A30D] bg-[#F2FCE2] px-2.5 py-0.5 rounded-full border border-[#65A30D]/20">
-                Step 1 of {Math.max(questionSteps.length, 6) + 1} · Initial Health Check
+                Initial Health Check
               </span>
               <h3 className="text-xl font-black text-[#111315] mt-1.5">
                 {selectedModel?.name} ({selectedVariant?.ram ? `${selectedVariant.ram} / ` : ''}{selectedVariant?.storage})
@@ -1379,7 +1379,7 @@ return (
                 <div className="flex items-center justify-between border-b border-white/80 pb-3">
                   <div>
                     <span className="text-[10px] font-black uppercase text-[#65A30D] bg-[#F2FCE2] px-2.5 py-0.5 rounded-full border border-[#65A30D]/20">
-                      Step {questionStepIndex + (triageQuestions.length > 0 ? 2 : 1)} of {questionSteps.length + (triageQuestions.length > 0 ? 1 : 0)}
+                      Step {questionStepIndex + 1} of {questionSteps.length}
                     </span>
                     <h3 className="text-lg sm:text-xl font-black text-[#111315] mt-1">
                       {selectedModel?.name} — {currentCat.name}
@@ -1387,7 +1387,7 @@ return (
                     <p className="text-xs text-[#64748B]">{currentCat.subtitle || 'Choose device condition'}</p>
                   </div>
                   <span className="text-xs font-black text-[#64748B]">
-                    {questionStepIndex + (triageQuestions.length > 0 ? 2 : 1)}/{questionSteps.length + (triageQuestions.length > 0 ? 1 : 0)}
+                    {questionStepIndex + 1}/{questionSteps.length}
                   </span>
                 </div>
 

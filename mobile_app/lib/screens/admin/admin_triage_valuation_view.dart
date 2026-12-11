@@ -1549,10 +1549,16 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               IconButton(
+                                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                                padding: EdgeInsets.zero,
+                                visualDensity: VisualDensity.compact,
                                 icon: const Icon(Icons.edit, size: 18, color: AppTheme.textSecondary),
                                 onPressed: () => _showOptionModal(step, opt, true),
                               ),
                               IconButton(
+                                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                                padding: EdgeInsets.zero,
+                                visualDensity: VisualDensity.compact,
                                 icon: const Icon(Icons.delete_outline, size: 18, color: Colors.redAccent),
                                 onPressed: () => _confirmDeleteOption(opt),
                               ),
@@ -1698,8 +1704,20 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          IconButton(icon: const Icon(Icons.edit, size: 18, color: AppTheme.textSecondary), onPressed: () => _showOptionModal(step, opt)),
-                          IconButton(icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red), onPressed: () => _confirmDeleteOption(opt)),
+                          IconButton(
+                            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                            padding: EdgeInsets.zero,
+                            visualDensity: VisualDensity.compact,
+                            icon: const Icon(Icons.edit, size: 18, color: AppTheme.textSecondary),
+                            onPressed: () => _showOptionModal(step, opt),
+                          ),
+                          IconButton(
+                            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                            padding: EdgeInsets.zero,
+                            visualDensity: VisualDensity.compact,
+                            icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
+                            onPressed: () => _confirmDeleteOption(opt),
+                          ),
                         ],
                       ),
                     ),

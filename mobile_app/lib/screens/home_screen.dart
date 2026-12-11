@@ -592,7 +592,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     // Strict Role-Based Screens
     Widget body;
-    List<BottomNavigationBarItem> navItems;
+    List<_NavTabItem> navTabs;
 
     if (effectiveMode == 'ADMIN') {
       if (_currentIndex >= 3) _currentIndex = 0;
@@ -604,17 +604,20 @@ class _HomeScreenState extends State<HomeScreen> {
         body = _buildProfileContent(user);
       }
 
-      navItems = const [
-        BottomNavigationBarItem(
-          icon: Icon(Icons.admin_panel_settings),
+      navTabs = const [
+        _NavTabItem(
+          icon: Icons.admin_panel_settings_outlined,
+          activeIcon: Icons.admin_panel_settings,
           label: 'Admin Desk',
         ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.receipt_long),
+        _NavTabItem(
+          icon: Icons.receipt_long_outlined,
+          activeIcon: Icons.receipt_long,
           label: 'Orders Matrix',
         ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.person_outline),
+        _NavTabItem(
+          icon: Icons.person_outline,
+          activeIcon: Icons.person,
           label: 'Profile',
         ),
       ];
@@ -635,17 +638,20 @@ class _HomeScreenState extends State<HomeScreen> {
         body = _buildProfileContent(user);
       }
 
-      navItems = const [
-        BottomNavigationBarItem(
-          icon: Icon(Icons.dashboard_rounded),
+      navTabs = const [
+        _NavTabItem(
+          icon: Icons.dashboard_outlined,
+          activeIcon: Icons.dashboard_rounded,
           label: 'Queue & History',
         ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.fact_check_rounded),
+        _NavTabItem(
+          icon: Icons.fact_check_outlined,
+          activeIcon: Icons.fact_check_rounded,
           label: 'Doorstep QC',
         ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.person_outline),
+        _NavTabItem(
+          icon: Icons.person_outline,
+          activeIcon: Icons.person,
           label: 'Profile',
         ),
       ];
@@ -662,21 +668,25 @@ class _HomeScreenState extends State<HomeScreen> {
         body = _buildProfileContent(user);
       }
 
-      navItems = const [
-        BottomNavigationBarItem(
-          icon: Icon(Icons.home_filled),
+      navTabs = const [
+        _NavTabItem(
+          icon: Icons.home_outlined,
+          activeIcon: Icons.home_filled,
           label: 'Home',
         ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.receipt_long),
+        _NavTabItem(
+          icon: Icons.receipt_long_outlined,
+          activeIcon: Icons.receipt_long,
           label: 'Track',
         ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.sell_outlined),
+        _NavTabItem(
+          icon: Icons.sell_outlined,
+          activeIcon: Icons.sell,
           label: 'Sell Device',
         ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.person_outline),
+        _NavTabItem(
+          icon: Icons.person_outline,
+          activeIcon: Icons.person,
           label: 'Profile',
         ),
       ];
@@ -933,39 +943,109 @@ class _HomeScreenState extends State<HomeScreen> {
       extendBody: true,
       appBar: appBar,
       body: GlassBackgroundMesh(child: body),
-      bottomNavigationBar: SafeArea(
-        top: false,
+      bottomNavigationBar: _buildGlassBottomNav(navTabs),
+    );
+  }
+
+  Widget _buildGlassBottomNav(List<_NavTabItem> items) {
+    final activeIdx = _currentIndex.clamp(0, items.length - 1);
+
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
         child: Container(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          color: Colors.transparent,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(30),
+            boxShadow: [
+              BoxShadow(
+                color: AppTheme.primaryGreen.withValues(alpha: 0.10),
+                blurRadius: 24,
+                offset: const Offset(0, 8),
+              ),
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.06),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(28),
+            borderRadius: BorderRadius.circular(30),
             child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+              filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
               child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 decoration: BoxDecoration(
-                  color: AppTheme.carbonDark.withValues(alpha: 0.96),
-                  borderRadius: BorderRadius.circular(28),
-                  border: Border.all(color: AppTheme.electricLime.withValues(alpha: 0.25), width: 1.2),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppTheme.carbonDark.withValues(alpha: 0.25),
-                      blurRadius: 24,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
+                  borderRadius: BorderRadius.circular(30),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Colors.white.withValues(alpha: 0.85),
+                      Colors.white.withValues(alpha: 0.68),
+                      AppTheme.lightGreen.withValues(alpha: 0.55),
+                    ],
+                    stops: const [0.0, 0.55, 1.0],
+                  ),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.90),
+                    width: 1.4,
+                  ),
                 ),
-                child: BottomNavigationBar(
-                  currentIndex: _currentIndex.clamp(0, navItems.length - 1),
-                  onTap: (index) => setState(() => _currentIndex = index),
-                  backgroundColor: Colors.transparent,
-                  selectedItemColor: AppTheme.electricLime,
-                  unselectedItemColor: Colors.grey.shade400,
-                  selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 10),
-                  unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 10),
-                  type: BottomNavigationBarType.fixed,
-                  elevation: 0,
-                  items: navItems,
+                child: Row(
+                  children: List.generate(items.length, (i) {
+                    final item = items[i];
+                    final isSelected = i == activeIdx;
+
+                    return Expanded(
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () {
+                          AppTheme.triggerHaptic();
+                          setState(() => _currentIndex = i);
+                        },
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOutCubic,
+                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(22),
+                            color: isSelected
+                                ? AppTheme.primaryGreen.withValues(alpha: 0.14)
+                                : Colors.transparent,
+                            border: isSelected
+                                ? Border.all(
+                                    color: AppTheme.primaryGreen.withValues(alpha: 0.30),
+                                    width: 1,
+                                  )
+                                : null,
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                isSelected ? item.activeIcon : item.icon,
+                                size: 21,
+                                color: isSelected ? AppTheme.primaryGreen : AppTheme.textSecondary,
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                item.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
+                                  color: isSelected ? AppTheme.textPrimary : AppTheme.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
                 ),
               ),
             ),
@@ -3036,4 +3116,16 @@ class _ProfileDetailsCardState extends State<_ProfileDetailsCard> {
       ),
     );
   }
+}
+
+class _NavTabItem {
+  final IconData icon;
+  final IconData activeIcon;
+  final String label;
+
+  const _NavTabItem({
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+  });
 }

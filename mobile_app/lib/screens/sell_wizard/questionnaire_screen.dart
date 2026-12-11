@@ -112,7 +112,7 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
       );
       final hasWarrantyTriage = warrantyEntries.isEmpty ||
           warrantyEntries.any((e) => e.value.toUpperCase() == 'YES');
-      final showWarrantyStep = widget.model.hasWarranty && hasWarrantyTriage;
+      final showWarrantyStep = hasWarrantyTriage;
 
       if (!showWarrantyStep) {
         // Collect warranty codes from DB options before hiding so stale selections are cleared
