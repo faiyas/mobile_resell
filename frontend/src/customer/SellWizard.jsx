@@ -1509,7 +1509,9 @@ return (
 
                   <button
                     onClick={() => {
-                      if (currentCat.is_mandatory && currentCat.options?.length > 0) {
+                      const selType = String(currentCat.selection_type || 'SINGLE').toUpperCase();
+                      const isOptionalMulti = selType === 'MULTIPLE' || selType === 'ACCESSORY';
+                      if (!isOptionalMulti && currentCat.is_mandatory && currentCat.options?.length > 0) {
                         const hasSelection = currentCat.options.some(o => selectedOptionCodes.includes(o.code));
                         if (!hasSelection) {
                           alert(`Please complete step: "${currentCat.name}" before proceeding.`);

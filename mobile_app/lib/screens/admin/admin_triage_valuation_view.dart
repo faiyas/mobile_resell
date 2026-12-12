@@ -1267,14 +1267,22 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
                                   decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(6)),
                                   child: Text(s.selectionType, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 10, color: AppTheme.textSecondary)),
                                 ),
-                                if (s.brandName != null) ...[
-                                  const SizedBox(width: 8),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                    decoration: BoxDecoration(color: AppTheme.lightGreen, borderRadius: BorderRadius.circular(6)),
-                                    child: Text(s.brandName!, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 10, color: AppTheme.darkGreen)),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: s.brandName != null ? AppTheme.lightGreen : Colors.grey.shade100,
+                                    borderRadius: BorderRadius.circular(6),
                                   ),
-                                ],
+                                  child: Text(
+                                    s.brandName != null ? '${s.brandName!} Override' : 'Universal',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 10,
+                                      color: s.brandName != null ? AppTheme.darkGreen : AppTheme.textSecondary,
+                                    ),
+                                  ),
+                                ),
                                 const Spacer(),
                                 IconButton(icon: const Icon(Icons.edit, size: 18, color: AppTheme.textSecondary), onPressed: () => _showConditionStepModal(s)),
                                 IconButton(icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red), onPressed: () => _confirmDeleteStep(s)),

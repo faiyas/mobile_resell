@@ -347,8 +347,10 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
 
   void _nextStep() {
     final currentStep = _steps[_currentStepIndex];
+    final selType = currentStep.selectionType.toUpperCase();
+    final isOptionalMulti = selType == 'MULTIPLE' || selType == 'ACCESSORY';
 
-    if (currentStep.isMandatory && currentStep.options.isNotEmpty) {
+    if (!isOptionalMulti && currentStep.isMandatory && currentStep.options.isNotEmpty) {
       final hasSelected = currentStep.options.any((o) => _selectedOptionCodes.contains(o.code));
       if (!hasSelected) {
         AppToast.show(

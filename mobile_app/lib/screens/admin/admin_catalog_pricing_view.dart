@@ -747,6 +747,8 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
     final nameCtrl = TextEditingController(text: existing?.name ?? '');
     final yearCtrl = TextEditingController(text: (existing?.releaseYear ?? DateTime.now().year).toString());
     String? base64Img = existing?.imageBase64;
+    var previewBytes = base64Img != null ? ImageHelper.decodeBase64(base64Img) : null;
+    bool imageChanged = false;
     int? selectedBrandId = existing?.brandId ?? _selectedBrand?.id ?? (widget.brands.isNotEmpty ? widget.brands.first.id : null);
     final initialBrand = widget.brands.where((b) => b.id == selectedBrandId).firstOrNull;
     int? selectedCatId = initialBrand?.categoryId ?? (_categories.isNotEmpty ? _categories.first.id : null);
@@ -922,8 +924,8 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
                     width: 50,
                     height: 50,
                     decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppTheme.border)),
-                    child: base64Img != null && ImageHelper.decodeBase64(base64Img) != null
-                        ? ClipRRect(borderRadius: BorderRadius.circular(11), child: Image.memory(ImageHelper.decodeBase64(base64Img)!, fit: BoxFit.contain))
+                    child: previewBytes != null
+                        ? ClipRRect(borderRadius: BorderRadius.circular(11), child: Image.memory(previewBytes!, fit: BoxFit.contain, gaplessPlayback: true))
                         : const Icon(Icons.phone_android, color: AppTheme.textSecondary),
                   ),
                   const SizedBox(width: 12),
@@ -937,7 +939,12 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
                         final bytes = await xfile.readAsBytes();
                         final pathLower = xfile.path.toLowerCase();
                         final mime = pathLower.endsWith('.png') ? 'image/png' : (pathLower.endsWith('.webp') ? 'image/webp' : 'image/jpeg');
-                        setM(() => base64Img = 'data:$mime;base64,${base64Encode(bytes)}');
+                        final uri = 'data:$mime;base64,${base64Encode(bytes)}';
+                        setM(() {
+                          base64Img = uri;
+                          previewBytes = bytes;
+                          imageChanged = true;
+                        });
                       }
                     },
                   ),
@@ -946,7 +953,11 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
                     IconButton(
                       icon: const Icon(Icons.delete_outline, size: 20, color: Colors.red),
                       tooltip: 'Remove Picture',
-                      onPressed: () => setM(() => base64Img = null),
+                      onPressed: () => setM(() {
+                        base64Img = null;
+                        previewBytes = null;
+                        imageChanged = true;
+                      }),
                     ),
                   ],
                 ],
@@ -960,7 +971,11 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
                 crawlError: crawlError,
                 crawledThumbnails: crawledThumbnails,
                 selectedBase64: base64Img,
-                onSelect: (uri) => setM(() => base64Img = uri),
+                onSelect: (uri) => setM(() {
+                  base64Img = uri;
+                  previewBytes = ImageHelper.decodeBase64(uri);
+                  imageChanged = true;
+                }),
                 onSearch: () async {
                   final q = imgSearchCtrl.text.trim().isNotEmpty
                       ? imgSearchCtrl.text.trim()
@@ -1064,12 +1079,15 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
                                 'brand': effectiveBrandId,
                                 'series': effectiveSeriesValue,
                                 'release_year': yr,
-                                if (base64Img != null) 'image_base64': base64Img,
+                                if (imageChanged) 'image_base64': base64Img ?? '',
                               });
                             }
                             if (ctx.mounted) Navigator.pop(ctx);
                             final targetBrand = widget.brands.where((b) => b.id == effectiveBrandId).firstOrNull ?? _selectedBrand;
-                            if (targetBrand != null) _loadModels(targetBrand, page: 1);
+                            if (targetBrand != null) {
+                              final stayOnPage = existing != null && targetBrand.id == _selectedBrand?.id;
+                              _loadModels(targetBrand, page: stayOnPage ? _currentPage : 1);
+                            }
                           } catch (e) {
                             setM(() => isSaving = false);
                             if (ctx.mounted) AppToast.show(ctx, 'Error: $e');
@@ -1902,7 +1920,7 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
             width: 44,
             height: 44,
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: AppTheme.border)),
-            child: imgBytes != null ? ClipRRect(borderRadius: BorderRadius.circular(9), child: Image.memory(imgBytes, fit: BoxFit.contain)) : const Icon(Icons.phone_android, size: 24, color: AppTheme.primaryGreen),
+            child: imgBytes != null ? ClipRRect(borderRadius: BorderRadius.circular(9), child: Image.memory(imgBytes, fit: BoxFit.contain, gaplessPlayback: true)) : const Icon(Icons.phone_android, size: 24, color: AppTheme.primaryGreen),
           ),
           title: Text(
             model.name,

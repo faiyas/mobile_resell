@@ -843,14 +843,20 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
     e.preventDefault();
     try {
       if (editingBrand) {
-        await api.updateBrand(editingBrand.id, brandForm);
+        const updated = await api.updateBrand(editingBrand.id, brandForm);
+        setBrands((prev) => prev.map((b) => (b.id === editingBrand.id ? { ...b, ...brandForm, ...(updated || {}) } : b)));
         showFeedback('success', `Brand '${brandForm.name}' updated successfully`);
       } else {
-        await api.createBrand(brandForm);
+        const created = await api.createBrand(brandForm);
+        if (created && created.id) {
+          setBrands((prev) => [...prev, created]);
+        } else {
+          const freshBrands = await api.getBrands('', true).catch(() => null);
+          if (Array.isArray(freshBrands)) setBrands(freshBrands);
+        }
         showFeedback('success', `Brand '${brandForm.name}' created successfully`);
       }
       setBrandModalOpen(false);
-      loadAllData();
     } catch (err) {
       alert(err.message || 'Error saving brand');
     }
@@ -858,8 +864,9 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
 
   const handleToggleBrandActive = async (brand) => {
     try {
-      await api.updateBrand(brand.id, { is_active: !brand.is_active });
-      loadAllData();
+      const nextActive = !brand.is_active;
+      await api.updateBrand(brand.id, { is_active: nextActive });
+      setBrands((prev) => prev.map((b) => (b.id === brand.id ? { ...b, is_active: nextActive } : b)));
     } catch (err) {
       alert(err.message);
     }
@@ -919,14 +926,16 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
         has_warranty: modelForm.has_warranty !== false,
       };
       if (editingModel) {
-        await api.updateModel(editingModel.id, payload);
+        const updated = await api.updateModel(editingModel.id, payload);
+        setModels((prev) => prev.map((m) => (m.id === editingModel.id ? { ...m, ...payload, ...(updated || {}) } : m)));
         showFeedback('success', `Model '${modelForm.name}' updated`);
+        setModelModalOpen(false);
       } else {
         await api.createModel(payload);
         showFeedback('success', `Model '${modelForm.name}' created`);
+        setModelModalOpen(false);
+        fetchPaginatedModels(modelsPage, modelsPageSize, filterBrandId, filterSeriesId, searchQuery);
       }
-      setModelModalOpen(false);
-      fetchPaginatedModels(modelsPage, modelsPageSize, filterBrandId, filterSeriesId, searchQuery);
     } catch (err) {
       alert(err.message || 'Error saving model');
     }
@@ -2058,33 +2067,34 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {/* Left Column: Filtered Steps List (10 per page + Search) */}
             <div className="space-y-2">
-              <div className="flex justify-between items-center">
-                <h4 className="text-xs font-black uppercase text-slate-500 tracking-wider">Evaluation Steps</h4>
-                <span className="text-[10px] text-slate-400 font-bold">
-                  {categories.filter(cat => {
-                    if (!selectedBrandQuestionMapping) return true;
-                    if (selectedBrandQuestionMapping === 'universal') return !cat.brand;
-                    return !cat.brand || String(cat.brand) === selectedBrandQuestionMapping;
-                  }).length} steps
-                </span>
-              </div>
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
-                <input
-                  type="text"
-                  value={questionsSearch}
-                  onChange={(e) => {
-                    setQuestionsSearch(e.target.value);
-                    setQuestionsPage(1);
-                  }}
-                  placeholder="Search steps..."
-                  className="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-medium outline-none focus:ring-2 focus:ring-[#65A30D]"
-                />
-              </div>
               {(() => {
-                const filteredSteps = categories.filter(cat => {
-                  if (selectedBrandQuestionMapping === 'universal' && cat.brand) return false;
-                  if (selectedBrandQuestionMapping && selectedBrandQuestionMapping !== 'universal' && cat.brand && String(cat.brand) !== selectedBrandQuestionMapping) return false;
+                // Deduplicate Brand Override + Universal using the same rule as backend
+                let baseSteps = categories;
+                if (selectedBrandQuestionMapping === 'universal') {
+                  baseSteps = categories.filter(cat => !cat.brand);
+                } else if (selectedBrandQuestionMapping) {
+                  const brandOnly = categories.filter(cat => String(cat.brand) === selectedBrandQuestionMapping);
+                  const universalOnly = categories.filter(cat => !cat.brand);
+                  const seenNames = new Set();
+                  const merged = [];
+                  for (const cat of brandOnly) {
+                    const key = String(cat.name || '').trim().toLowerCase();
+                    if (!seenNames.has(key)) {
+                      seenNames.add(key);
+                      merged.push(cat);
+                    }
+                  }
+                  for (const cat of universalOnly) {
+                    const key = String(cat.name || '').trim().toLowerCase();
+                    if (!seenNames.has(key)) {
+                      seenNames.add(key);
+                      merged.push(cat);
+                    }
+                  }
+                  baseSteps = merged.sort((a, b) => (a.step_number || 0) - (b.step_number || 0) || (a.display_order || 0) - (b.display_order || 0));
+                }
+
+                const filteredSteps = baseSteps.filter(cat => {
                   if (questionsSearch.trim()) {
                     const q = questionsSearch.trim().toLowerCase();
                     if (!String(cat.name || '').toLowerCase().includes(q) && !String(cat.brand_name || '').toLowerCase().includes(q)) {
@@ -2098,6 +2108,25 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                 const pageSteps = filteredSteps.slice((safeQPage - 1) * 10, safeQPage * 10);
                 return (
                   <>
+                    <div className="flex justify-between items-center">
+                      <h4 className="text-xs font-black uppercase text-slate-500 tracking-wider">Evaluation Steps</h4>
+                      <span className="text-[10px] text-slate-400 font-bold">
+                        {filteredSteps.length} unique steps
+                      </span>
+                    </div>
+                    <div className="relative">
+                      <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                      <input
+                        type="text"
+                        value={questionsSearch}
+                        onChange={(e) => {
+                          setQuestionsSearch(e.target.value);
+                          setQuestionsPage(1);
+                        }}
+                        placeholder="Search steps..."
+                        className="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-medium outline-none focus:ring-2 focus:ring-[#65A30D]"
+                      />
+                    </div>
                     <div className="space-y-2">
                       {pageSteps.map((cat, idx) => {
                         const isSelected = selectedQuestionStep?.id === cat.id;
