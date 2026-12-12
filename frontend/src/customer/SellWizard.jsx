@@ -1483,12 +1483,13 @@ return (
                   />
                 </div>
 
-                {/* Smart Warning Banner if Invoice Bill not selected in accessories step */}
-                {currentCat?.options?.some(o => String(o?.code || '').toLowerCase().includes('bill')) &&
+                {/* Smart Warning Banner if Invoice Bill not selected and Warranty = YES in Triage */}
+                {isWarrantyAllowed(selectedModel, triageQuestions, triageAnswers) &&
+                  currentCat?.options?.some(o => String(o?.code || '').toLowerCase().includes('bill')) &&
                   !selectedOptionCodes.some(c => String(c || '').toLowerCase().includes('bill')) && (
                     <div className="bg-[#FFFBEB] border border-[#F59E0B]/40 rounded-2xl p-3 flex items-center gap-2 text-xs text-[#92400E]">
                       <AlertTriangle className="w-4 h-4 text-[#F59E0B] shrink-0" />
-                      <span>Invoice Bill not selected. Warranty is set to &quot;No Warranty / Expired&quot;.</span>
+                      <span>Original Invoice Bill is required to verify valid warranty at doorstep pickup.</span>
                     </div>
                   )}
 
