@@ -946,7 +946,7 @@ return (
                   handleSelectCategory(cat);
                   setCurrentScreen(2);
                 }}
-                className="relative cursor-pointer rounded-3xl overflow-hidden min-h-[190px] sm:min-h-[220px] group border border-slate-200/80 hover:border-[#65A30D]/60 shadow-sm hover:shadow-xl transition-all duration-300 flex items-end bg-gradient-to-br from-[#111315] via-[#181B1F] to-[#283612]"
+                className="relative cursor-pointer rounded-3xl overflow-hidden aspect-[4/3] sm:aspect-[16/11] group border border-slate-200/80 hover:border-[#65A30D]/60 shadow-sm hover:shadow-xl transition-all duration-300 flex items-end bg-white"
               >
                 {cat.image_base64 ? (
                   <img
@@ -954,15 +954,15 @@ return (
                     alt={cat.name}
                     loading="lazy"
                     decoding="async"
-                    className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    className="absolute inset-0 w-full h-full object-contain object-center p-3 pb-10 group-hover:scale-105 transition-transform duration-300"
                   />
                 ) : (
-                  <div className="absolute inset-0 flex items-center justify-center text-6xl opacity-90 pb-6">
+                  <div className="absolute inset-0 flex items-center justify-center text-6xl opacity-90 pb-8 bg-gradient-to-br from-[#111315] via-[#181B1F] to-[#283612]">
                     {cat.name === 'Mobile' ? '📱' : cat.name === 'Tablet' ? '📟' : cat.name === 'Laptop' ? '💻' : cat.name === 'Smartwatch' ? '⌚' : cat.name === 'Dead Phone' ? '⚠️' : '🔌'}
                   </div>
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                <h4 className="relative z-10 p-4 font-black text-white text-lg sm:text-xl tracking-tight leading-tight drop-shadow">
+                <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/75 via-black/35 to-transparent" />
+                <h4 className="relative z-10 px-4 py-3 font-black text-white text-base sm:text-lg tracking-tight leading-tight drop-shadow">
                   {cat.name}
                 </h4>
               </div>

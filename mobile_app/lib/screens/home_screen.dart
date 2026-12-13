@@ -1555,10 +1555,17 @@ class _HomeScreenState extends State<HomeScreen> {
                       fit: StackFit.expand,
                       children: [
                         if (catBytes != null)
-                          Image.memory(
-                            catBytes,
-                            fit: BoxFit.cover,
-                            gaplessPlayback: true,
+                          ColoredBox(
+                            color: Colors.white,
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(10, 10, 10, 34),
+                              child: Image.memory(
+                                catBytes,
+                                fit: BoxFit.contain,
+                                alignment: Alignment.center,
+                                gaplessPlayback: true,
+                              ),
+                            ),
                           )
                         else
                           Center(
