@@ -1546,67 +1546,65 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ],
                 ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 56,
-                      height: 56,
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.grey.shade100,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Center(
-                        child: _buildCategoryGraphic(cat, isDark),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: Text(
-                        cat.name,
-                        textAlign: TextAlign.center,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 14,
-                          color: isDark ? Colors.white : AppTheme.carbonDark,
-                        ),
-                      ),
-                    ),
-                    if (cat.subtitle.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Text(
-                          cat.subtitle,
-                          textAlign: TextAlign.center,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 10,
-                            color: isDark ? Colors.grey.shade400 : AppTheme.textSecondary,
+                child: Builder(
+                  builder: (_) {
+                    final catBytes = (cat.imageBase64 != null && cat.imageBase64!.trim().isNotEmpty)
+                        ? ImageHelper.decodeBase64(cat.imageBase64)
+                        : null;
+                    return Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        if (catBytes != null)
+                          Image.memory(
+                            catBytes,
+                            fit: BoxFit.cover,
+                            gaplessPlayback: true,
+                          )
+                        else
+                          Center(
+                            child: Padding(
+                              padding: const EdgeInsets.only(bottom: 24),
+                              child: _buildCategoryGraphic(cat, isDark),
+                            ),
+                          ),
+                        Positioned.fill(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Colors.transparent,
+                                  Colors.black.withValues(alpha: catBytes != null ? 0.18 : 0.05),
+                                  Colors.black.withValues(alpha: catBytes != null ? 0.78 : (isDark ? 0.65 : 0.45)),
+                                ],
+                                stops: const [0.0, 0.5, 1.0],
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                    const SizedBox(height: 8),
-                    Container(
-                      width: 28,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        color: isDark ? AppTheme.primaryGreen : AppTheme.electricLime,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.arrow_forward_rounded,
-                        size: 16,
-                        color: AppTheme.carbonDark,
-                      ),
-                    ),
-                  ],
+                        Positioned(
+                          left: 14,
+                          right: 14,
+                          bottom: 14,
+                          child: Text(
+                            cat.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 16,
+                              color: Colors.white,
+                              letterSpacing: -0.2,
+                              shadows: [
+                                Shadow(color: Colors.black54, blurRadius: 8, offset: Offset(0, 2)),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ),
             );

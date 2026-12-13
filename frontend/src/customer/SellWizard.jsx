@@ -946,22 +946,25 @@ return (
                   handleSelectCategory(cat);
                   setCurrentScreen(2);
                 }}
-                className="cursor-pointer glass-card glass-card-hover rounded-3xl p-5 text-center transition flex flex-col items-center justify-between min-h-[180px] group border border-slate-200/80 hover:border-[#65A30D]/50 hover:shadow-xl"
+                className="relative cursor-pointer rounded-3xl overflow-hidden min-h-[190px] sm:min-h-[220px] group border border-slate-200/80 hover:border-[#65A30D]/60 shadow-sm hover:shadow-xl transition-all duration-300 flex items-end bg-gradient-to-br from-[#111315] via-[#181B1F] to-[#283612]"
               >
-                <div className="w-16 h-16 rounded-2xl bg-[#F2FCE2] text-[#65A30D] flex items-center justify-center text-2xl group-hover:scale-110 transition-transform border border-[#65A30D]/20 overflow-hidden p-2 shadow-sm">
-                  {cat.image_base64 ? (
-                    <img src={formatImageSrc(cat.image_base64)} alt={cat.name} loading="lazy" decoding="async" className="w-full h-full object-contain" />
-                  ) : (
-                    <span>{cat.name === 'Mobile' ? '📱' : cat.name === 'Tablet' ? '📟' : cat.name === 'Laptop' ? '💻' : cat.name === 'Smartwatch' ? '⌚' : cat.name === 'Dead Phone' ? '⚠️' : '🔌'}</span>
-                  )}
-                </div>
-                <div className="my-1">
-                  <h4 className="font-black text-[#111315] text-base group-hover:text-[#65A30D] transition">{cat.name}</h4>
-                  <p className="text-[11px] text-[#64748B] mt-0.5">{cat.subtitle || `Sell your ${cat.name.toLowerCase()}`}</p>
-                </div>
-                <span className="text-[11px] font-black text-white bg-[#111315] group-hover:bg-[#65A30D] px-3.5 py-1.5 rounded-xl shadow-sm transition-all duration-200 flex items-center gap-1 group-hover:gap-1.5">
-                  Sell {cat.name} <ChevronRight className="w-3.5 h-3.5 text-[#A3E635] group-hover:text-white" />
-                </span>
+                {cat.image_base64 ? (
+                  <img
+                    src={formatImageSrc(cat.image_base64)}
+                    alt={cat.name}
+                    loading="lazy"
+                    decoding="async"
+                    className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                ) : (
+                  <div className="absolute inset-0 flex items-center justify-center text-6xl opacity-90 pb-6">
+                    {cat.name === 'Mobile' ? '📱' : cat.name === 'Tablet' ? '📟' : cat.name === 'Laptop' ? '💻' : cat.name === 'Smartwatch' ? '⌚' : cat.name === 'Dead Phone' ? '⚠️' : '🔌'}
+                  </div>
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                <h4 className="relative z-10 p-4 font-black text-white text-lg sm:text-xl tracking-tight leading-tight drop-shadow">
+                  {cat.name}
+                </h4>
               </div>
             ))}
           </div>

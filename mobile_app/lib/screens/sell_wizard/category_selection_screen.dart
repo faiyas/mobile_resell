@@ -612,7 +612,7 @@ class _CategorySelectionScreenState extends State<CategorySelectionScreen> {
                   }
                 },
                 child: Container(
-                  padding: const EdgeInsets.all(16),
+                  clipBehavior: Clip.antiAlias,
                   decoration: BoxDecoration(
                     gradient: isDark
                         ? const LinearGradient(
@@ -641,40 +641,65 @@ class _CategorySelectionScreenState extends State<CategorySelectionScreen> {
                       ),
                     ],
                   ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: isDark
-                              ? Colors.white.withValues(alpha: 0.1)
-                              : AppTheme.lightGreen.withValues(alpha: 0.85),
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                        child: _buildCategoryIcon(cat),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        cat.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 15,
-                          color: isDark ? Colors.white : AppTheme.carbonDark,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Tap to proceed',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          color: isDark ? AppTheme.electricLime : AppTheme.primaryGreen,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
+                  child: Builder(
+                    builder: (_) {
+                      final catBytes = (cat.imageBase64 != null && cat.imageBase64!.trim().isNotEmpty)
+                          ? ImageHelper.decodeBase64(cat.imageBase64)
+                          : null;
+                      return Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          if (catBytes != null)
+                            Image.memory(
+                              catBytes,
+                              fit: BoxFit.cover,
+                              gaplessPlayback: true,
+                            )
+                          else
+                            Center(
+                              child: Padding(
+                                padding: const EdgeInsets.only(bottom: 24),
+                                child: _getCategoryFallbackIcon(cat.name),
+                              ),
+                            ),
+                          Positioned.fill(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Colors.transparent,
+                                    Colors.black.withValues(alpha: catBytes != null ? 0.18 : 0.05),
+                                    Colors.black.withValues(alpha: catBytes != null ? 0.78 : (isDark ? 0.65 : 0.45)),
+                                  ],
+                                  stops: const [0.0, 0.5, 1.0],
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            left: 14,
+                            right: 14,
+                            bottom: 14,
+                            child: Text(
+                              cat.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 16,
+                                color: Colors.white,
+                                letterSpacing: -0.2,
+                                shadows: [
+                                  Shadow(color: Colors.black54, blurRadius: 8, offset: Offset(0, 2)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ),
               );
