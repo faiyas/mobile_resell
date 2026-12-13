@@ -395,6 +395,8 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
   const [seriesModalOpen, setSeriesModalOpen] = useState(false);
   const [editingSeries, setEditingSeries] = useState(null);
   const [seriesForm, setSeriesForm] = useState({ name: '', brand: '', display_order: 0, is_active: true });
+  const [seriesSearch, setSeriesSearch] = useState('');
+  const [seriesBrandFilter, setSeriesBrandFilter] = useState('');
 
   // Selected Brand for Question Mapping
   const [selectedBrandQuestionMapping, setSelectedBrandQuestionMapping] = useState('');
@@ -1160,8 +1162,8 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
     if (!window.confirm(`Are you sure you want to delete series '${s.name}'?`)) return;
     try {
       await api.deleteSeries(s.id);
+      setSeriesList((prev) => prev.filter((item) => item.id !== s.id));
       showFeedback('success', `Series '${s.name}' deleted`);
-      loadAllData();
     } catch (err) {
       alert(err.message || 'Error deleting series');
     }
@@ -1192,14 +1194,25 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
     e.preventDefault();
     try {
       if (editingSeries) {
-        await api.updateSeries(editingSeries.id, seriesForm);
+        const updated = await api.updateSeries(editingSeries.id, seriesForm);
+        const brandName = brands.find((b) => String(b.id) === String(seriesForm.brand))?.name || editingSeries.brand_name || '';
+        setSeriesList((prev) => prev.map((item) => (
+          item.id === editingSeries.id
+            ? { ...item, ...seriesForm, brand_name: brandName, ...(updated || {}) }
+            : item
+        )));
         showFeedback('success', `Series '${seriesForm.name}' updated`);
       } else {
-        await api.createSeries(seriesForm);
+        const created = await api.createSeries(seriesForm);
+        const brandName = brands.find((b) => String(b.id) === String(seriesForm.brand))?.name || '';
+        if (created && created.id) {
+          setSeriesList((prev) => [...prev, { ...created, brand_name: created.brand_name || brandName }]);
+        } else {
+          loadAllData();
+        }
         showFeedback('success', `Series '${seriesForm.name}' created`);
       }
       setSeriesModalOpen(false);
-      loadAllData();
     } catch (err) {
       alert(err.message || 'Error saving series');
     }
@@ -2505,36 +2518,93 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
 
             {/* Brand Series */}
             <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
-              <div className="flex justify-between items-center pb-2 border-b border-slate-100">
-                <h4 className="font-extrabold text-slate-900 text-sm">2. Configured Series ({seriesList.length})</h4>
-                <span className="text-[10px] text-slate-400">Model series grouping</span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[500px] overflow-y-auto pr-1">
-                {seriesList.map((s) => (
-                  <div key={s.id} className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col justify-between">
-                    <div>
-                      <span className="font-bold text-xs text-slate-900 block">{s.name}</span>
-                      <span className="text-[10px] text-indigo-600 font-semibold block">{s.brand_name || 'Brand Series'}</span>
+              {(() => {
+                const q = seriesSearch.trim().toLowerCase();
+                const filteredSeries = seriesList.filter((s) => {
+                  const sBrandId = String(s.brand_id || s.brand || '');
+                  if (seriesBrandFilter && sBrandId !== seriesBrandFilter) return false;
+                  if (q) {
+                    const matchName = String(s.name || '').toLowerCase().includes(q);
+                    const matchBrand = String(s.brand_name || '').toLowerCase().includes(q);
+                    if (!matchName && !matchBrand) return false;
+                  }
+                  return true;
+                });
+                return (
+                  <>
+                    <div className="flex justify-between items-center pb-2 border-b border-slate-100">
+                      <h4 className="font-extrabold text-slate-900 text-sm">
+                        2. Configured Series ({filteredSeries.length}{filteredSeries.length !== seriesList.length ? ` / ${seriesList.length}` : ''})
+                      </h4>
+                      <span className="text-[10px] text-slate-400">Model series grouping</span>
                     </div>
-                    <div className="mt-3 pt-2 border-t border-slate-200 flex items-center justify-between text-[11px]">
-                      <button
-                        type="button"
-                        onClick={() => handleOpenSeriesModal(s)}
-                        className="text-indigo-600 hover:text-indigo-800 font-bold flex items-center gap-1"
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <div className="relative flex-1">
+                        <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                        <input
+                          type="text"
+                          value={seriesSearch}
+                          onChange={(e) => setSeriesSearch(e.target.value)}
+                          placeholder="Search series..."
+                          className="w-full pl-8 pr-7 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium outline-none focus:ring-2 focus:ring-[#65A30D] focus:bg-white"
+                        />
+                        {seriesSearch && (
+                          <button
+                            type="button"
+                            onClick={() => setSeriesSearch('')}
+                            className="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600"
+                            title="Clear search"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                      <select
+                        value={seriesBrandFilter}
+                        onChange={(e) => setSeriesBrandFilter(e.target.value)}
+                        className="sm:w-44 py-1.5 px-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-[#65A30D] focus:bg-white"
                       >
-                        <Edit2 className="w-3 h-3" /> Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteSeries(s)}
-                        className="text-rose-600 hover:text-rose-800 font-bold flex items-center gap-1"
-                      >
-                        <Trash2 className="w-3 h-3" /> Delete
-                      </button>
+                        <option value="">All Brands ({brands.length})</option>
+                        {brands.map((b) => (
+                          <option key={b.id} value={String(b.id)}>{b.name}</option>
+                        ))}
+                      </select>
                     </div>
-                  </div>
-                ))}
-              </div>
+                    {filteredSeries.length === 0 ? (
+                      <div className="py-10 text-center text-xs font-semibold text-slate-400">
+                        No series match your filter.
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[500px] overflow-y-auto pr-1">
+                        {filteredSeries.map((s) => (
+                          <div key={s.id} className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col justify-between">
+                            <div>
+                              <span className="font-bold text-xs text-slate-900 block">{s.name}</span>
+                              <span className="text-[10px] text-indigo-600 font-semibold block">{s.brand_name || 'Brand Series'}</span>
+                            </div>
+                            <div className="mt-3 pt-2 border-t border-slate-200 flex items-center justify-between text-[11px]">
+                              <button
+                                type="button"
+                                onClick={() => handleOpenSeriesModal(s)}
+                                className="text-indigo-600 hover:text-indigo-800 font-bold flex items-center gap-1"
+                              >
+                                <Edit2 className="w-3 h-3" /> Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteSeries(s)}
+                                className="text-rose-600 hover:text-rose-800 font-bold flex items-center gap-1"
+                              >
+                                <Trash2 className="w-3 h-3" /> Delete
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
             </div>
           </div>
         </div>
