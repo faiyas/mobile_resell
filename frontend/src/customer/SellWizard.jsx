@@ -1014,11 +1014,11 @@ return (
                 onClick={() => handleSelectBrand(brand)}
                 className="group cursor-pointer glass-card glass-card-hover rounded-2xl p-4 text-center transition flex flex-col items-center justify-center min-h-[140px]"
               >
-                <div className="w-16 h-12 flex items-center justify-center mb-2 group-hover:scale-105 transition-transform">
+                <div className="w-full h-14 px-2 flex items-center justify-center mb-2 group-hover:scale-105 transition-transform">
                   {brandModelsLoading && selectedBrand?.id === brand.id ? (
                     <div className="w-7 h-7 border-2 border-[#65A30D] border-t-transparent rounded-full animate-spin" />
                   ) : brand.logo_base64 ? (
-                    <img src={formatImageSrc(brand.logo_base64)} alt={brand.name} loading="lazy" decoding="async" className="max-h-10 max-w-full object-contain" />
+                    <img src={formatImageSrc(brand.logo_base64)} alt={brand.name} loading="lazy" decoding="async" className="w-full h-full max-h-11 max-w-[85%] object-contain object-center" />
                   ) : (
                     <Smartphone className="w-8 h-8 text-[#65A30D]" />
                   )}
@@ -1106,9 +1106,9 @@ return (
                       : 'glass-card glass-card-hover'
                       }`}
                   >
-                    <div className="w-16 h-20 bg-white/70 rounded-xl flex items-center justify-center p-1.5 overflow-hidden border border-white/80">
+                    <div className="w-full aspect-square max-w-[100px] mx-auto bg-white rounded-xl flex items-center justify-center p-2 overflow-hidden border border-slate-100">
                       {m.image_base64 ? (
-                        <img src={formatImageSrc(m.image_base64)} alt={m.name} loading="lazy" decoding="async" className="max-h-full object-contain" />
+                        <img src={formatImageSrc(m.image_base64)} alt={m.name} loading="lazy" decoding="async" className="w-full h-full object-contain object-center" />
                       ) : (
                         <Smartphone className="w-8 h-8 text-[#65A30D]" />
                       )}
