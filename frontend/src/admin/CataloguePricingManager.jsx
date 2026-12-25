@@ -3704,6 +3704,8 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
               </>
             );
           })()}
+          </>
+          )}
         </div>
       )}
 
@@ -3763,8 +3765,6 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
               );
             })}
           </div>
-          </>
-          )}
         </div>
       )}
 
