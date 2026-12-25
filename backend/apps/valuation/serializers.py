@@ -1,10 +1,11 @@
 from decimal import Decimal
 from rest_framework import serializers
-from .models import ConditionCategory, ConditionOption, ModelPricingOverride, PriceHistory, EvaluationTriageQuestion
+from .models import ConditionCategory, ConditionOption, BrandPricingOverride, ModelPricingOverride, PriceHistory, EvaluationTriageQuestion
 from apps.catalog.models import StorageVariant
 
 class EvaluationTriageQuestionSerializer(serializers.ModelSerializer):
     brand_name = serializers.ReadOnlyField(source='brand.name')
+    brand_overrides = serializers.SerializerMethodField()
 
     class Meta:
         model = EvaluationTriageQuestion
@@ -12,7 +13,22 @@ class EvaluationTriageQuestionSerializer(serializers.ModelSerializer):
             'id', 'brand', 'brand_name', 'code', 'question_text', 'subtitle', 'is_power_on_gate',
             'skip_to_summary_on_no',
             'deduction_type', 'deduction_value_on_no', 'disables_question_codes',
-            'display_order', 'is_active'
+            'display_order', 'is_active', 'brand_overrides'
+        ]
+
+    def get_brand_overrides(self, obj):
+        if hasattr(obj, '_prefetched_objects_cache') and 'brand_overrides' in obj._prefetched_objects_cache:
+            rows = [bo for bo in obj.brand_overrides.all() if bo.is_active]
+        else:
+            rows = obj.brand_overrides.filter(is_active=True).select_related('brand')
+        return [
+            {
+                'brand': bo.brand_id,
+                'brand_name': bo.brand.name if bo.brand else '',
+                'deduction_type': bo.override_deduction_type,
+                'deduction_value': float(bo.override_deduction_value),
+            }
+            for bo in rows
         ]
 
 class ConditionOptionSerializer(serializers.ModelSerializer):

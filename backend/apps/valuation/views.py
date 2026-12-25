@@ -586,6 +586,35 @@ def _normalize_triage_data(raw_data):
     return data
 
 
+def _sync_triage_brand_overrides(triage_question, brand_overrides_data):
+    """Syncs inline BrandPricingOverride rows submitted with a triage question."""
+    if not isinstance(brand_overrides_data, list):
+        return
+    keep_brand_ids = set()
+    with transaction.atomic():
+        for item in brand_overrides_data:
+            if not isinstance(item, dict) or not str(item.get('brand', '')).isdigit():
+                continue
+            raw_val = item.get('deduction_value')
+            if raw_val is None or str(raw_val).strip() == '':
+                continue
+            bid = int(item['brand'])
+            dtype = 'FLAT' if str(item.get('deduction_type', '')).upper() in ('FLAT', 'FIXED') else 'PERCENTAGE'
+            val = Decimal(str(raw_val))
+            BrandPricingOverride.objects.update_or_create(
+                brand_id=bid,
+                triage_question=triage_question,
+                defaults={
+                    'option': None,
+                    'override_deduction_type': dtype,
+                    'override_deduction_value': val,
+                    'is_active': True,
+                },
+            )
+            keep_brand_ids.add(bid)
+        BrandPricingOverride.objects.filter(triage_question=triage_question).exclude(brand_id__in=keep_brand_ids).delete()
+
+
 @api_view(['GET', 'POST'])
 @permission_classes([AllowAny])
 def triage_questions_view(request):
@@ -594,7 +623,12 @@ def triage_questions_view(request):
         include_all = request.GET.get('all', 'false').lower() == 'true'
         brand_param = request.GET.get('brand')
         if include_all:
-            questions = EvaluationTriageQuestion.objects.all().select_related('brand').order_by('display_order', 'id')
+            questions = (
+                EvaluationTriageQuestion.objects.all()
+                .select_related('brand')
+                .prefetch_related('brand_overrides__brand')
+                .order_by('display_order', 'id')
+            )
             if brand_param:
                 if str(brand_param).isdigit():
                     questions = questions.filter(Q(brand_id=int(brand_param)) | Q(brand__isnull=True))
@@ -611,8 +645,11 @@ def triage_questions_view(request):
     serializer = EvaluationTriageQuestionSerializer(data=_normalize_triage_data(request.data))
     if serializer.is_valid():
         q = serializer.save()
+        if isinstance(request.data, dict) and 'brand_overrides' in request.data:
+            _sync_triage_brand_overrides(q, request.data.get('brand_overrides'))
         from apps.catalog.views import bump_catalog_version
         bump_catalog_version('triage')
+        bump_catalog_version('deductions')
         return Response(EvaluationTriageQuestionSerializer(q).data, status=status.HTTP_201_CREATED)
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -633,10 +670,13 @@ def triage_question_detail_view(request, pk):
     if request.method in ['PUT', 'PATCH']:
         serializer = EvaluationTriageQuestionSerializer(q, data=_normalize_triage_data(request.data), partial=True)
         if serializer.is_valid():
-            serializer.save()
+            q = serializer.save()
+            if isinstance(request.data, dict) and 'brand_overrides' in request.data:
+                _sync_triage_brand_overrides(q, request.data.get('brand_overrides'))
             from apps.catalog.views import bump_catalog_version
             bump_catalog_version('triage')
-            return Response(serializer.data)
+            bump_catalog_version('deductions')
+            return Response(EvaluationTriageQuestionSerializer(q).data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     elif request.method == 'DELETE':

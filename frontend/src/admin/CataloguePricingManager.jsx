@@ -119,6 +119,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
   const [triageModalOpen, setTriageModalOpen] = useState(false);
   const [editingTriage, setEditingTriage] = useState(null);
   const [triageBrandFilter, setTriageBrandFilter] = useState('all');
+  const [newTriageOverrideBrandId, setNewTriageOverrideBrandId] = useState('');
   const [triageForm, setTriageForm] = useState({
     brand: '',
     code: '',
@@ -128,6 +129,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
     deduction_type: 'PERCENTAGE',
     deduction_value_on_no: 10,
     disables_question_codes: [],
+    brand_overrides: [],
     display_order: 1,
     is_active: true
   });
@@ -538,6 +540,19 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
   };
 
   const handleOpenTriageModal = (q = null) => {
+    const existingOverrides = Array.isArray(q?.brand_overrides)
+      ? q.brand_overrides.map((bo) => ({
+          brand: String(bo.brand),
+          brand_name: bo.brand_name || brands.find((b) => String(b.id) === String(bo.brand))?.name || '',
+          deduction_type: bo.deduction_type === 'FLAT' ? 'FLAT' : 'PERCENTAGE',
+          deduction_value: bo.deduction_value !== undefined ? String(bo.deduction_value) : '',
+        }))
+      : [];
+    const usedIds = new Set(existingOverrides.map((o) => String(o.brand)));
+    const appleBrand = brands.find((b) => String(b.name || '').toLowerCase() === 'apple' && !usedIds.has(String(b.id)));
+    const firstAvail = appleBrand || brands.find((b) => !usedIds.has(String(b.id)));
+    setNewTriageOverrideBrandId(firstAvail ? String(firstAvail.id) : '');
+
     if (q) {
       setEditingTriage(q);
       setTriageForm({
@@ -549,6 +564,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
         deduction_type: q.deduction_type === 'FIXED' ? 'FLAT' : (q.deduction_type || 'PERCENTAGE'),
         deduction_value_on_no: q.deduction_value_on_no !== undefined ? q.deduction_value_on_no : 10,
         disables_question_codes: Array.isArray(q.disables_question_codes) ? q.disables_question_codes : [],
+        brand_overrides: existingOverrides,
         display_order: q.display_order || 1,
         is_active: q.is_active !== undefined ? q.is_active : true
       });
@@ -563,6 +579,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
         deduction_type: 'PERCENTAGE',
         deduction_value_on_no: 10,
         disables_question_codes: [],
+        brand_overrides: [],
         display_order: triageQuestions.length + 1,
         is_active: true
       });
@@ -2079,9 +2096,16 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                         </span>
                       )}
                     </div>
-                    <span className="font-extrabold text-rose-600">
-                      Deduct on "No": {tq.deduction_type === 'PERCENTAGE' ? `${tq.deduction_value_on_no}%` : `₹${tq.deduction_value_on_no}`}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5 justify-end">
+                      {Array.isArray(tq.brand_overrides) && tq.brand_overrides.map((bo) => (
+                        <span key={bo.brand} className="bg-amber-100 text-amber-900 font-extrabold px-2 py-0.5 rounded-full">
+                          {bo.brand_name}: -{bo.deduction_type === 'PERCENTAGE' ? `${bo.deduction_value}%` : `₹${bo.deduction_value}`}
+                        </span>
+                      ))}
+                      <span className="font-extrabold text-rose-600">
+                        Default: {tq.deduction_type === 'PERCENTAGE' ? `${tq.deduction_value_on_no}%` : `₹${tq.deduction_value_on_no}`}
+                      </span>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -5160,7 +5184,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
         <form onSubmit={handleSaveTriageQuestion} className="space-y-4 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block font-bold text-slate-700 mb-1">Brand Scope</label>
+              <label className="block font-bold text-slate-700 mb-1">Question Wording Scope</label>
               <select
                 value={triageForm.brand || ''}
                 onChange={(e) => setTriageForm({ ...triageForm, brand: e.target.value })}
@@ -5168,7 +5192,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
               >
                 <option value="">🌐 Universal (App + Web)</option>
                 {brands.map(b => (
-                  <option key={b.id} value={String(b.id)}>{b.name} (Web Override)</option>
+                  <option key={b.id} value={String(b.id)}>{b.name} (Web Wording Only)</option>
                 ))}
               </select>
             </div>
@@ -5228,7 +5252,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
             </div>
             <div>
               <label className="block font-bold text-slate-700 mb-1">
-                Deduct on "No" {triageForm.deduction_type === 'PERCENTAGE' ? '(%)' : '(₹)'} *
+                Default Deduct on "No" (Other / Android) {triageForm.deduction_type === 'PERCENTAGE' ? '(%)' : '(₹)'} *
               </label>
               <input
                 type="number"
@@ -5240,6 +5264,118 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                 className="w-full p-2.5 border border-slate-300 rounded-xl font-bold text-slate-900 focus:outline-none"
               />
             </div>
+          </div>
+
+          {/* Brand-Wise % Overrides (Applies to BOTH Mobile App & Web) */}
+          <div className="p-3 bg-amber-50/70 rounded-2xl border border-amber-200 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <label className="block font-extrabold text-xs text-amber-950">
+                  Brand-Wise % Overrides (Applies to App + Web)
+                </label>
+                <p className="text-[11px] text-amber-800/80">
+                  Default above applies to all Android / other brands. Add Apple (or any brand) here to use a separate deduction on both Mobile App &amp; Web.
+                </p>
+              </div>
+            </div>
+
+            {(triageForm.brand_overrides || []).length > 0 && (
+              <div className="space-y-1.5">
+                {triageForm.brand_overrides.map((bo) => (
+                  <div key={bo.brand} className="flex items-center gap-2 bg-white p-2 rounded-xl border border-amber-200">
+                    <span className="font-extrabold text-slate-900 flex-1 truncate">{bo.brand_name}</span>
+                    <select
+                      value={bo.deduction_type}
+                      onChange={(e) =>
+                        setTriageForm((p) => ({
+                          ...p,
+                          brand_overrides: p.brand_overrides.map((x) =>
+                            x.brand === bo.brand ? { ...x, deduction_type: e.target.value } : x
+                          ),
+                        }))
+                      }
+                      className="border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold bg-white"
+                    >
+                      <option value="PERCENTAGE">%</option>
+                      <option value="FLAT">₹</option>
+                    </select>
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      required
+                      value={bo.deduction_value}
+                      onChange={(e) =>
+                        setTriageForm((p) => ({
+                          ...p,
+                          brand_overrides: p.brand_overrides.map((x) =>
+                            x.brand === bo.brand ? { ...x, deduction_value: e.target.value } : x
+                          ),
+                        }))
+                      }
+                      placeholder="Value"
+                      className="w-20 border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold text-slate-900"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setTriageForm((p) => ({
+                          ...p,
+                          brand_overrides: p.brand_overrides.filter((x) => x.brand !== bo.brand),
+                        }))
+                      }
+                      className="text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-lg font-bold"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {brands.some((b) => !(triageForm.brand_overrides || []).some((o) => String(o.brand) === String(b.id))) && (
+              <div className="flex items-center gap-2 pt-1">
+                <select
+                  value={newTriageOverrideBrandId}
+                  onChange={(e) => setNewTriageOverrideBrandId(e.target.value)}
+                  className="flex-1 bg-white border border-amber-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-800"
+                >
+                  {brands
+                    .filter((b) => !(triageForm.brand_overrides || []).some((o) => String(o.brand) === String(b.id)))
+                    .map((b) => (
+                      <option key={b.id} value={String(b.id)}>
+                        {b.name}
+                      </option>
+                    ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const targetId = newTriageOverrideBrandId || String(
+                      brands.find((b) => !(triageForm.brand_overrides || []).some((o) => String(o.brand) === String(b.id)))?.id || ''
+                    );
+                    const bObj = brands.find((b) => String(b.id) === String(targetId));
+                    if (!bObj) return;
+                    const nextOverrides = [
+                      ...(triageForm.brand_overrides || []),
+                      {
+                        brand: String(bObj.id),
+                        brand_name: bObj.name,
+                        deduction_type: triageForm.deduction_type || 'PERCENTAGE',
+                        deduction_value: String(triageForm.deduction_value_on_no ?? 10),
+                      },
+                    ];
+                    const nextUsed = new Set(nextOverrides.map((x) => String(x.brand)));
+                    const nextAvail = brands.find((b) => !nextUsed.has(String(b.id)));
+                    setTriageForm((p) => ({ ...p, brand_overrides: nextOverrides }));
+                    setNewTriageOverrideBrandId(nextAvail ? String(nextAvail.id) : '');
+                  }}
+                  className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs px-3 py-1.5 rounded-xl transition shrink-0"
+                >
+                  + Add Brand %
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Dynamic Gating: Turn off other questions if user answers NO */}
