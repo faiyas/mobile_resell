@@ -474,10 +474,11 @@ def _search_candidate_image_urls(query: str, limit: int = 6, kind: str = 'model'
 
     # 2. Source 2: Bing Images with Strict SafeSearch (&adlt=strict)
     try:
+        phone_ctx = '' if any(w in clean_q.lower() for w in ('phone', 'mobile', 'smartphone', 'iphone', 'android')) else 'smartphone '
         bing_suffix = (
             'official brand logo png transparent'
             if is_logo
-            else ('vector icon illustration png transparent' if is_condition else 'smartphone phone official product')
+            else (f'{phone_ctx}vector icon illustration png transparent' if is_condition else 'smartphone phone official product')
         )
         q = urllib.parse.quote_plus(f"{clean_q} {bing_suffix}")
         r = requests.get(
@@ -495,10 +496,11 @@ def _search_candidate_image_urls(query: str, limit: int = 6, kind: str = 'model'
 
     # 3. Source 3: DuckDuckGo Images with Strict SafeSearch (p=1)
     try:
+        phone_ctx_ddg = '' if any(w in clean_q.lower() for w in ('phone', 'mobile', 'smartphone', 'iphone', 'android')) else 'smartphone '
         ddg_q = (
             f"{clean_q} brand logo png"
             if is_logo
-            else (f"{clean_q} icon illustration png" if is_condition else f"{clean_q} phone product")
+            else (f"{clean_q} {phone_ctx_ddg}icon illustration png" if is_condition else f"{clean_q} phone product")
         )
         r0 = requests.get(
             'https://duckduckgo.com/',

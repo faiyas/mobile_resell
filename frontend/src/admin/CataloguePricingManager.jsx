@@ -314,10 +314,15 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
 
   const handleCrawlModelImages = async (customQuery = '', kind = 'model') => {
     const brandObj = brands.find((b) => String(b.id) === String(modelForm.brand || ''));
+    const optStepName = optionModalOpen
+      ? (categories.find((c) => String(c.id) === String(optionForm.category || ''))?.name || '')
+      : '';
     const fallbackQ = kind === 'logo'
       ? (brandForm.name ? `${brandForm.name} logo` : '')
       : kind === 'condition'
-        ? (optionModalOpen ? optionForm.title : categoryForm.name) || ''
+        ? (optionModalOpen
+            ? [optionForm.title, optStepName, 'mobile phone'].filter(Boolean).join(' ')
+            : [categoryForm.name, 'mobile phone'].filter(Boolean).join(' '))
         : [brandObj?.name || '', modelForm.name || ''].filter(Boolean).join(' ').trim();
     const q = String(customQuery || crawlQuery || fallbackQ).trim();
     if (q.length < 2) {
@@ -4947,7 +4952,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                 <button
                   type="button"
                   disabled={crawlLoading}
-                  onClick={() => handleCrawlModelImages(crawlQuery || categoryForm.name || '', 'condition')}
+                  onClick={() => handleCrawlModelImages(crawlQuery || [categoryForm.name, 'mobile phone'].filter(Boolean).join(' '), 'condition')}
                   className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition disabled:opacity-60"
                 >
                   <RefreshCw className={`w-3 h-3 ${crawlLoading ? 'animate-spin' : ''}`} />
@@ -5194,13 +5199,21 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                   type="text"
                   value={crawlQuery}
                   onChange={(e) => setCrawlQuery(e.target.value)}
-                  placeholder={optionForm.title || 'e.g. phone dent scratch icon'}
+                  placeholder={
+                    [optionForm.title, categories.find((c) => String(c.id) === String(optionForm.category || ''))?.name, 'mobile phone']
+                      .filter(Boolean)
+                      .join(' ') || 'e.g. no spot display mobile phone'
+                  }
                   className="flex-1 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium outline-none focus:ring-2 focus:ring-emerald-500"
                 />
                 <button
                   type="button"
                   disabled={crawlLoading}
-                  onClick={() => handleCrawlModelImages(crawlQuery || optionForm.title || '', 'condition')}
+                  onClick={() => {
+                    const stepName = categories.find((c) => String(c.id) === String(optionForm.category || ''))?.name || '';
+                    const smartQ = crawlQuery || [optionForm.title, stepName, 'mobile phone'].filter(Boolean).join(' ');
+                    handleCrawlModelImages(smartQ, 'condition');
+                  }}
                   className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition disabled:opacity-60"
                 >
                   <RefreshCw className={`w-3 h-3 ${crawlLoading ? 'animate-spin' : ''}`} />
@@ -5412,7 +5425,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                 <button
                   type="button"
                   disabled={crawlLoading}
-                  onClick={() => handleCrawlModelImages(crawlQuery || categoryForm.name || '', 'condition')}
+                  onClick={() => handleCrawlModelImages(crawlQuery || [categoryForm.name, 'mobile phone'].filter(Boolean).join(' '), 'condition')}
                   className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition disabled:opacity-60"
                 >
                   <RefreshCw className={`w-3 h-3 ${crawlLoading ? 'animate-spin' : ''}`} />

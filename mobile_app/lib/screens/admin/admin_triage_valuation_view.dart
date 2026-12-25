@@ -760,7 +760,7 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
                         icon: const Icon(Icons.travel_explore_rounded, size: 15),
                         label: const Text('Crawl', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                         onPressed: () => _openConditionImageCrawlPicker(
-                          nameCtrl.text,
+                          '${nameCtrl.text.trim()} mobile phone'.trim(),
                           (uri) => setM(() => base64Img = uri),
                         ),
                       ),
@@ -1089,7 +1089,7 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
                         icon: const Icon(Icons.travel_explore_rounded, size: 15),
                         label: const Text('Crawl', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                         onPressed: () => _openConditionImageCrawlPicker(
-                          titleCtrl.text,
+                          '${titleCtrl.text.trim()} ${step.name} mobile phone'.trim(),
                           (uri) => setM(() => base64Img = uri),
                         ),
                       ),
