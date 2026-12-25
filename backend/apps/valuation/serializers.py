@@ -4,10 +4,12 @@ from .models import ConditionCategory, ConditionOption, ModelPricingOverride, Pr
 from apps.catalog.models import StorageVariant
 
 class EvaluationTriageQuestionSerializer(serializers.ModelSerializer):
+    brand_name = serializers.ReadOnlyField(source='brand.name')
+
     class Meta:
         model = EvaluationTriageQuestion
         fields = [
-            'id', 'code', 'question_text', 'subtitle', 'is_power_on_gate',
+            'id', 'brand', 'brand_name', 'code', 'question_text', 'subtitle', 'is_power_on_gate',
             'skip_to_summary_on_no',
             'deduction_type', 'deduction_value_on_no', 'disables_question_codes',
             'display_order', 'is_active'

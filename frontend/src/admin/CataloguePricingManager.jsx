@@ -118,7 +118,9 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
   const [triageQuestions, setTriageQuestions] = useState([]);
   const [triageModalOpen, setTriageModalOpen] = useState(false);
   const [editingTriage, setEditingTriage] = useState(null);
+  const [triageBrandFilter, setTriageBrandFilter] = useState('all');
   const [triageForm, setTriageForm] = useState({
+    brand: '',
     code: '',
     question_text: '',
     subtitle: '',
@@ -192,43 +194,51 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
   const [rulesTypeFilter, setRulesTypeFilter] = useState('');
   const [rulesPage, setRulesPage] = useState(1);
 
-  // Model-Wise Deduction Overrides Modal
+  // Model-Wise & Brand-Wise Deduction Overrides Modal
   const [overrideModalOpen, setOverrideModalOpen] = useState(false);
   const [overrideLoading, setOverrideLoading] = useState(false);
   const [overrideSaving, setOverrideSaving] = useState(false);
+  const [overrideScope, setOverrideScope] = useState('model'); // 'model' | 'brand'
   const [overrideModel, setOverrideModel] = useState(null);
+  const [overrideBrand, setOverrideBrand] = useState(null);
   const [overrideData, setOverrideData] = useState(null);
   const [overrideTab, setOverrideTab] = useState('triage');
   const [overrideTriageEdits, setOverrideTriageEdits] = useState({});
   const [overrideOptionEdits, setOverrideOptionEdits] = useState({});
 
+  const _populateOverrideEdits = (res) => {
+    setOverrideData(res);
+    const tEdits = {};
+    (res.triage_questions || []).forEach((tq) => {
+      tEdits[tq.id] = {
+        deduction_type: tq.override?.deduction_type || tq.default_type || 'PERCENTAGE',
+        deduction_value: tq.override != null ? String(tq.override.deduction_value) : '',
+      };
+    });
+    const oEdits = {};
+    (res.categories || []).forEach((cat) => {
+      (cat.options || []).forEach((opt) => {
+        oEdits[opt.id] = {
+          deduction_type: opt.override?.deduction_type || opt.default_type || 'PERCENTAGE',
+          deduction_value: opt.override != null ? String(opt.override.deduction_value) : '',
+        };
+      });
+    });
+    setOverrideTriageEdits(tEdits);
+    setOverrideOptionEdits(oEdits);
+  };
+
   const handleOpenModelOverrides = async (modelObj) => {
     if (!modelObj?.id) return;
+    setOverrideScope('model');
     setOverrideModel(modelObj);
+    setOverrideBrand(null);
     setOverrideTab('triage');
     setOverrideModalOpen(true);
     setOverrideLoading(true);
     try {
       const res = await api.getModelOverrides(modelObj.id);
-      setOverrideData(res);
-      const tEdits = {};
-      (res.triage_questions || []).forEach((tq) => {
-        tEdits[tq.id] = {
-          deduction_type: tq.override?.deduction_type || tq.default_type || 'PERCENTAGE',
-          deduction_value: tq.override != null ? String(tq.override.deduction_value) : '',
-        };
-      });
-      const oEdits = {};
-      (res.categories || []).forEach((cat) => {
-        (cat.options || []).forEach((opt) => {
-          oEdits[opt.id] = {
-            deduction_type: opt.override?.deduction_type || opt.default_type || 'PERCENTAGE',
-            deduction_value: opt.override != null ? String(opt.override.deduction_value) : '',
-          };
-        });
-      });
-      setOverrideTriageEdits(tEdits);
-      setOverrideOptionEdits(oEdits);
+      _populateOverrideEdits(res);
     } catch (err) {
       showFeedback('error', err.message || 'Failed to load model overrides.');
       setOverrideModalOpen(false);
@@ -237,8 +247,28 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
     }
   };
 
+  const handleOpenBrandOverrides = async (brandObj) => {
+    if (!brandObj?.id) return;
+    setOverrideScope('brand');
+    setOverrideBrand(brandObj);
+    setOverrideModel(null);
+    setOverrideTab('triage');
+    setOverrideModalOpen(true);
+    setOverrideLoading(true);
+    try {
+      const res = await api.getBrandOverrides(brandObj.id);
+      _populateOverrideEdits(res);
+    } catch (err) {
+      showFeedback('error', err.message || 'Failed to load brand overrides.');
+      setOverrideModalOpen(false);
+    } finally {
+      setOverrideLoading(false);
+    }
+  };
+
   const handleSaveModelOverrides = async () => {
-    if (!overrideModel?.id) return;
+    if (overrideScope === 'model' && !overrideModel?.id) return;
+    if (overrideScope === 'brand' && !overrideBrand?.id) return;
     setOverrideSaving(true);
     try {
       const triage_overrides = Object.entries(overrideTriageEdits).map(([tid, v]) => ({
@@ -251,15 +281,25 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
         deduction_type: v.deduction_type,
         deduction_value: v.deduction_value === '' ? null : Number(v.deduction_value),
       }));
-      await api.saveModelOverrides({
-        model_id: overrideModel.id,
-        triage_overrides,
-        option_overrides,
-      });
-      setOverrideModalOpen(false);
-      showFeedback('success', `Saved model-wise deduction overrides for ${overrideModel.name}.`);
+      if (overrideScope === 'brand') {
+        await api.saveBrandOverrides({
+          brand_id: overrideBrand.id,
+          triage_overrides,
+          option_overrides,
+        });
+        setOverrideModalOpen(false);
+        showFeedback('success', `Saved brand-wise deduction overrides for ${overrideBrand.name} (applies to all models).`);
+      } else {
+        await api.saveModelOverrides({
+          model_id: overrideModel.id,
+          triage_overrides,
+          option_overrides,
+        });
+        setOverrideModalOpen(false);
+        showFeedback('success', `Saved model-wise deduction overrides for ${overrideModel.name}.`);
+      }
     } catch (err) {
-      showFeedback('error', err.message || 'Failed to save model overrides.');
+      showFeedback('error', err.message || 'Failed to save deduction overrides.');
     } finally {
       setOverrideSaving(false);
     }
@@ -501,11 +541,12 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
     if (q) {
       setEditingTriage(q);
       setTriageForm({
+        brand: q.brand ? String(q.brand) : '',
         code: q.code || '',
         question_text: q.question_text || '',
         subtitle: q.subtitle || '',
         is_power_on_gate: false,
-        deduction_type: q.deduction_type || 'PERCENTAGE',
+        deduction_type: q.deduction_type === 'FIXED' ? 'FLAT' : (q.deduction_type || 'PERCENTAGE'),
         deduction_value_on_no: q.deduction_value_on_no !== undefined ? q.deduction_value_on_no : 10,
         disables_question_codes: Array.isArray(q.disables_question_codes) ? q.disables_question_codes : [],
         display_order: q.display_order || 1,
@@ -514,6 +555,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
     } else {
       setEditingTriage(null);
       setTriageForm({
+        brand: triageBrandFilter !== 'all' && triageBrandFilter !== 'universal' ? String(triageBrandFilter) : '',
         code: `TRIAGE_${Date.now()}`,
         question_text: '',
         subtitle: '',
@@ -1934,22 +1976,67 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                   Customers answer these Yes/No screening questions first on the mobile app. If Question 1 is answered "No", the app immediately locks to Dead Phone valuation.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => handleOpenTriageModal()}
-                className="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-3.5 py-2 rounded-xl shadow transition flex items-center gap-1.5 shrink-0"
-              >
-                <Plus className="w-3.5 h-3.5" /> Add Triage Question
-              </button>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <select
+                  value={triageBrandFilter}
+                  onChange={(e) => setTriageBrandFilter(e.target.value)}
+                  className="bg-white border border-rose-200 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-700 focus:outline-none"
+                >
+                  <option value="all">All Triage ({triageQuestions.length})</option>
+                  <option value="universal">🌐 Universal ({triageQuestions.filter(q => !q.brand).length})</option>
+                  {brands.map(b => (
+                    <option key={b.id} value={String(b.id)}>
+                      {b.name} ({triageQuestions.filter(q => String(q.brand || '') === String(b.id)).length})
+                    </option>
+                  ))}
+                </select>
+                {triageBrandFilter !== 'all' && triageBrandFilter !== 'universal' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const bObj = brands.find(b => String(b.id) === String(triageBrandFilter));
+                      if (bObj) handleOpenBrandOverrides(bObj);
+                    }}
+                    className="bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs px-3 py-2 rounded-xl transition flex items-center gap-1"
+                  >
+                    <Sliders className="w-3.5 h-3.5" /> Brand % Overrides
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => handleOpenTriageModal()}
+                  className="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-3.5 py-2 rounded-xl shadow transition flex items-center gap-1.5"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add Triage Question
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-              {triageQuestions.map((tq, idx) => (
+              {triageQuestions
+                .filter((tq) => {
+                  if (triageBrandFilter === 'all') return true;
+                  if (triageBrandFilter === 'universal') return !tq.brand;
+                  return !tq.brand || String(tq.brand) === String(triageBrandFilter);
+                })
+                .map((tq, idx) => (
                 <div
                   key={tq.id || idx}
                   className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs hover:border-rose-300 transition flex flex-col justify-between"
                 >
                   <div>
+                    <div className="flex items-center gap-1.5 mb-1.5">
+                      {tq.brand ? (
+                        <span className="text-[10px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full font-extrabold">
+                          {tq.brand_name || brands.find(b => b.id === tq.brand)?.name || 'Brand'} (Web)
+                        </span>
+                      ) : (
+                        <span className="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-extrabold">
+                          🌐 Universal (App + Web)
+                        </span>
+                      )}
+                      <span className="text-[10px] font-mono text-slate-400">{tq.code}</span>
+                    </div>
                     <div className="flex items-start justify-between gap-2">
                       <span className="text-xs font-black text-slate-900 leading-snug">
                         {idx + 1}. {tq.question_text}
@@ -2682,6 +2769,13 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                 </div>
 
                 <div className="flex gap-2 pt-4 border-t border-slate-100 mt-4">
+                  <button
+                    onClick={() => handleOpenBrandOverrides(b)}
+                    className="flex-1 border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold py-1.5 rounded-lg text-xs flex items-center justify-center gap-1"
+                    title="Set brand-wise % deductions for all models of this brand"
+                  >
+                    <Sliders className="w-3.5 h-3.5" /> % Rules
+                  </button>
                   <button
                     onClick={() => handleOpenBrandModal(b)}
                     className="flex-1 border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold py-1.5 rounded-lg text-xs flex items-center justify-center gap-1"
@@ -5064,6 +5158,38 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
         title={editingTriage ? `Edit Health Check Question` : 'Add Health Check Question'}
       >
         <form onSubmit={handleSaveTriageQuestion} className="space-y-4 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Brand Scope</label>
+              <select
+                value={triageForm.brand || ''}
+                onChange={(e) => setTriageForm({ ...triageForm, brand: e.target.value })}
+                className="w-full p-2.5 border border-slate-300 rounded-xl font-bold bg-white text-slate-900 focus:outline-none"
+              >
+                <option value="">🌐 Universal (App + Web)</option>
+                {brands.map(b => (
+                  <option key={b.id} value={String(b.id)}>{b.name} (Web Override)</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Question Code *</label>
+              <input
+                type="text"
+                required
+                value={triageForm.code}
+                onChange={(e) => setTriageForm({ ...triageForm, code: e.target.value.toUpperCase().replace(/\s+/g, '_') })}
+                placeholder="e.g. WORKING_CONDITION"
+                className="w-full p-2.5 border border-slate-300 rounded-xl font-mono font-bold text-slate-900 focus:outline-none"
+              />
+            </div>
+          </div>
+          {triageForm.brand && (
+            <p className="text-[11px] text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-xl px-3 py-2">
+              Use the same <strong>Question Code</strong> as a Universal question (e.g. <code>WORKING_CONDITION</code>) to override its wording on Web for this brand while keeping Mobile App unaffected.
+            </p>
+          )}
+
           <div>
             <label className="block font-black text-slate-800 mb-1">Question Text *</label>
             <input
@@ -5097,7 +5223,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                 className="w-full p-2.5 border border-slate-300 rounded-xl font-bold bg-white focus:outline-none"
               >
                 <option value="PERCENTAGE">Percentage (%)</option>
-                <option value="FIXED">Flat Rupee (₹)</option>
+                <option value="FLAT">Flat Rupee (₹)</option>
               </select>
             </div>
             <div>
@@ -5199,19 +5325,33 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
         </form>
       </ResponsiveModal>
 
-      {/* ================= MODAL: MODEL-WISE DEDUCTION OVERRIDES ================= */}
+      {/* ================= MODAL: MODEL-WISE & BRAND-WISE DEDUCTION OVERRIDES ================= */}
       <ResponsiveModal
         isOpen={overrideModalOpen}
         onClose={() => !overrideSaving && setOverrideModalOpen(false)}
-        title={`Model Deductions · ${overrideModel?.brand_name || ''} ${overrideModel?.name || ''}`}
+        title={
+          overrideScope === 'brand'
+            ? `Brand Deductions · ${overrideBrand?.name || ''} (All Models)`
+            : `Model Deductions · ${overrideModel?.brand_name || ''} ${overrideModel?.name || ''}`
+        }
         maxWidth="max-w-3xl"
       >
         {overrideLoading || !overrideData ? (
-          <div className="py-10 text-center text-xs font-bold text-slate-500">Loading model deduction rules...</div>
+          <div className="py-10 text-center text-xs font-bold text-slate-500">
+            Loading {overrideScope === 'brand' ? 'brand' : 'model'} deduction rules...
+          </div>
         ) : (
           <div className="space-y-4">
             <p className="text-xs text-slate-500">
-              Leave blank to use the Global/Brand default. Enter a custom <strong>%</strong> or <strong>₹</strong> value to override only for <strong>{overrideModel?.name}</strong>.
+              {overrideScope === 'brand' ? (
+                <>
+                  Leave blank to use the Global default. Custom <strong>%</strong> or <strong>₹</strong> values here apply to <strong>all {overrideBrand?.name} models</strong> on both Mobile &amp; Web (unless overridden per model).
+                </>
+              ) : (
+                <>
+                  Leave blank to use the Brand/Global default. Enter a custom <strong>%</strong> or <strong>₹</strong> value to override only for <strong>{overrideModel?.name}</strong>.
+                </>
+              )}
             </p>
             <div className="flex gap-2 border-b border-slate-200 pb-2">
               {[
@@ -5341,7 +5481,11 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                 onClick={handleSaveModelOverrides}
                 className="w-2/3 bg-[#65A30D] hover:bg-slate-900 disabled:opacity-50 text-white py-2.5 rounded-xl font-bold text-xs shadow-md transition"
               >
-                {overrideSaving ? 'Saving Overrides...' : 'Save Model Overrides'}
+                {overrideSaving
+                  ? 'Saving Overrides...'
+                  : overrideScope === 'brand'
+                    ? 'Save Brand Overrides'
+                    : 'Save Model Overrides'}
               </button>
             </div>
           </div>

@@ -272,7 +272,7 @@ export const api = {
 
   // Valuation & Dynamic Pricing
   // Initial Health Check (4 Yes/No Triage Questions)
-  getTriageQuestions: (all = true) => request(`/valuation/triage-questions/?all=${all}`),
+  getTriageQuestions: (all = true, brandId = '') => request(`/valuation/triage-questions/?all=${all}${brandId ? `&brand=${brandId}` : ''}`),
   createTriageQuestion: (data) => request('/valuation/triage-questions/', { method: 'POST', body: JSON.stringify(data) }),
   updateTriageQuestion: (id, data) => request(`/valuation/triage-questions/${id}/`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteTriageQuestion: (id, permanent = false) => request(`/valuation/triage-questions/${id}/?permanent=${permanent}`, { method: 'DELETE' }),
@@ -298,6 +298,8 @@ export const api = {
   deleteConditionOption: (id) => request(`/valuation/options/${id}/`, { method: 'DELETE' }),
   getModelOverrides: (modelId) => request(`/valuation/model-overrides/?model_id=${modelId}`),
   saveModelOverrides: (payload) => request('/valuation/model-overrides/save/', { method: 'POST', body: JSON.stringify(payload) }),
+  getBrandOverrides: (brandId) => request(`/valuation/brand-overrides/?brand_id=${brandId}`),
+  saveBrandOverrides: (payload) => request('/valuation/brand-overrides/save/', { method: 'POST', body: JSON.stringify(payload) }),
 
   calculateEstimate: (variantId, selectedCodes, triageAnswers = {}) =>
     request('/valuation/estimate/', {

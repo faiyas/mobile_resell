@@ -65,6 +65,22 @@ class ConditionOption(models.Model):
     def __str__(self):
         return f"[{self.category.name}] {self.title} ({self.deduction_type} {self.default_deduction_value})"
 
+class BrandPricingOverride(models.Model):
+    """Allows admin to override triage, questionnaire, or warranty deductions for an entire Brand."""
+    DEDUCTION_TYPE_CHOICES = (
+        ('FLAT', 'Flat Amount (₹)'),
+        ('PERCENTAGE', 'Percentage of Base (%)'),
+    )
+    brand = models.ForeignKey('catalog.Brand', on_delete=models.CASCADE, related_name='pricing_overrides')
+    option = models.ForeignKey(ConditionOption, on_delete=models.CASCADE, related_name='brand_overrides', null=True, blank=True)
+    triage_question = models.ForeignKey('EvaluationTriageQuestion', on_delete=models.CASCADE, related_name='brand_overrides', null=True, blank=True)
+    override_deduction_type = models.CharField(max_length=20, choices=DEDUCTION_TYPE_CHOICES, default='PERCENTAGE')
+    override_deduction_value = models.DecimalField(max_digits=10, decimal_places=2)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        unique_together = (('brand', 'option'), ('brand', 'triage_question'))
+
 class ModelPricingOverride(models.Model):
     """Allows admin to override triage, questionnaire, or warranty deductions for specific phone models."""
     DEDUCTION_TYPE_CHOICES = (
@@ -106,7 +122,11 @@ class EvaluationTriageQuestion(models.Model):
         ('PERCENTAGE', 'Percentage of Base (%)'),
     )
 
-    code = models.CharField(max_length=50, unique=True, help_text="e.g. WORKING_CONDITION, TOUCH_WORKING, DISPLAY_ORIGINAL, VALID_WARRANTY")
+    brand = models.ForeignKey(
+        'catalog.Brand', on_delete=models.CASCADE, related_name='brand_triage_questions',
+        null=True, blank=True, help_text="Specific brand (e.g. Apple) or null for all brands"
+    )
+    code = models.CharField(max_length=50, help_text="e.g. WORKING_CONDITION, TOUCH_WORKING, DISPLAY_ORIGINAL, VALID_WARRANTY")
     question_text = models.CharField(max_length=255, help_text="Main question asked to user")
     subtitle = models.CharField(max_length=255, blank=True, default='', help_text="Explanatory hint below question")
     is_power_on_gate = models.BooleanField(
@@ -132,7 +152,12 @@ class EvaluationTriageQuestion(models.Model):
 
     class Meta:
         ordering = ['display_order']
+        constraints = [
+            models.UniqueConstraint(fields=['brand', 'code'], condition=models.Q(brand__isnull=False), name='uniq_brand_triage_code'),
+            models.UniqueConstraint(fields=['code'], condition=models.Q(brand__isnull=True), name='uniq_universal_triage_code'),
+        ]
 
     def __str__(self):
         sign = '%' if self.deduction_type == 'PERCENTAGE' else '₹'
-        return f"Q{self.display_order}: {self.question_text} (No = -{self.deduction_value_on_no}{sign})"
+        brand_prefix = f"[{self.brand.name}] " if self.brand else "[Universal] "
+        return f"{brand_prefix}Q{self.display_order}: {self.question_text} (No = -{self.deduction_value_on_no}{sign})"

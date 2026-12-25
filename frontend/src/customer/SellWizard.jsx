@@ -1189,7 +1189,7 @@ return (
                       setQuestionSteps(buildFilteredQuestionSteps(sourceSteps, selectedModel, [], {}));
                       setTriageLoading(true);
                       try {
-                        const tqs = await api.getTriageQuestions(false);
+                        const tqs = await api.getTriageQuestions(false, selectedBrand?.id || '');
                         let safeTqs = Array.isArray(tqs) ? tqs : (tqs?.results || []);
                         if (selectedModel?.has_warranty === false) {
                           safeTqs = safeTqs.filter(q => !String(q.code || '').toUpperCase().includes('WARRANTY'));

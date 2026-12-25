@@ -654,7 +654,7 @@ def catalog_sync_bundle_view(request):
 
     from apps.valuation.models import EvaluationTriageQuestion
     from apps.valuation.serializers import EvaluationTriageQuestionSerializer
-    triage_qs = EvaluationTriageQuestion.objects.filter(is_active=True).order_by('display_order')
+    triage_qs = EvaluationTriageQuestion.objects.filter(is_active=True, brand__isnull=True).order_by('display_order')
     triage_data = EvaluationTriageQuestionSerializer(triage_qs, many=True).data
 
     return Response({

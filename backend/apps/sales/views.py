@@ -176,7 +176,8 @@ def sales_list_create_view(request):
             overrides = {}
 
         triage_answers = data.get('triage_answers', {})
-        quote = evaluate_device_quote(base_price, min_price, selected_codes, triage_answers, overrides)
+        brand_id = variant.model.brand_id if variant else None
+        quote = evaluate_device_quote(base_price, min_price, selected_codes, triage_answers, overrides, brand_id=brand_id)
         if quote['is_rejected']:
             return Response(
                 {'detail': 'Device cannot be accepted for buyback due to safety hazards or ownership lock.'},

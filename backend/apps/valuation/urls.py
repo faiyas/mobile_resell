@@ -6,6 +6,7 @@ from .views import (
     copy_questions_from_brand_view, valuation_bulk_delete_view,
     triage_questions_view, triage_question_detail_view,
     model_overrides_view, model_overrides_save_view,
+    brand_overrides_view, brand_overrides_save_view,
 )
 
 urlpatterns = [
@@ -30,9 +31,11 @@ urlpatterns = [
     # Price History & Audit Log
     path('pricing/history/', price_history_list_view, name='valuation-price-history'),
 
-    # Model-Wise Deduction Overrides
+    # Model-Wise & Brand-Wise Deduction Overrides
     path('model-overrides/', model_overrides_view, name='valuation-model-overrides'),
     path('model-overrides/save/', model_overrides_save_view, name='valuation-model-overrides-save'),
+    path('brand-overrides/', brand_overrides_view, name='valuation-brand-overrides'),
+    path('brand-overrides/save/', brand_overrides_save_view, name='valuation-brand-overrides-save'),
 
     # Bulk Delete
     path('bulk-delete/', valuation_bulk_delete_view, name='valuation-bulk-delete'),
