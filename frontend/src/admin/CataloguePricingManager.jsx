@@ -77,15 +77,17 @@ function BulkActionBar({ totalCount, selectedIds, onToggleSelectAll, onDeleteSel
             <span>Delete Selected ({selectedIds.length})</span>
           </button>
         )}
-        <button
-          type="button"
-          disabled={totalCount === 0 || loading}
-          onClick={onDeleteAll}
-          className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs rounded-xl transition flex items-center gap-1.5 disabled:opacity-50"
-        >
-          <Trash2 className="w-3.5 h-3.5" />
-          <span>Delete All {itemName}</span>
-        </button>
+        {onDeleteAll && (
+          <button
+            type="button"
+            disabled={totalCount === 0 || loading}
+            onClick={onDeleteAll}
+            className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs rounded-xl transition flex items-center gap-1.5 disabled:opacity-50"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Delete All {itemName}</span>
+          </button>
+        )}
       </div>
     </div>
   );
@@ -118,7 +120,10 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
   const [triageQuestions, setTriageQuestions] = useState([]);
   const [triageModalOpen, setTriageModalOpen] = useState(false);
   const [editingTriage, setEditingTriage] = useState(null);
-  const [triageBrandFilter, setTriageBrandFilter] = useState('all');
+  const [questionnaireSubTab, setQuestionnaireSubTab] = useState('triage'); // 'triage' | 'steps'
+  const [triageQuickEditMode, setTriageQuickEditMode] = useState(false);
+  const [triageQuickEdits, setTriageQuickEdits] = useState({});
+  const [triageQuickSaving, setTriageQuickSaving] = useState(false);
   const [newTriageOverrideBrandId, setNewTriageOverrideBrandId] = useState('');
   const [triageForm, setTriageForm] = useState({
     brand: '',
@@ -571,7 +576,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
     } else {
       setEditingTriage(null);
       setTriageForm({
-        brand: triageBrandFilter !== 'all' && triageBrandFilter !== 'universal' ? String(triageBrandFilter) : '',
+        brand: selectedBrandQuestionMapping && selectedBrandQuestionMapping !== 'universal' ? String(selectedBrandQuestionMapping) : '',
         code: `TRIAGE_${Date.now()}`,
         question_text: '',
         subtitle: '',
@@ -585,6 +590,71 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
       });
     }
     setTriageModalOpen(true);
+  };
+
+  const _getQuickEditTargetBrand = () => {
+    if (selectedBrandQuestionMapping && selectedBrandQuestionMapping !== 'universal') {
+      return brands.find((b) => String(b.id) === String(selectedBrandQuestionMapping)) || null;
+    }
+    return brands.find((b) => String(b.name || '').toLowerCase() === 'apple') || null;
+  };
+
+  const handleToggleTriageQuickEdit = () => {
+    if (triageQuickEditMode) {
+      setTriageQuickEditMode(false);
+      return;
+    }
+    const targetBrand = _getQuickEditTargetBrand();
+    const initial = {};
+    triageQuestions.forEach((tq) => {
+      const existingOv = targetBrand
+        ? (tq.brand_overrides || []).find((bo) => String(bo.brand) === String(targetBrand.id))
+        : null;
+      initial[tq.id] = {
+        default_type: tq.deduction_type === 'FIXED' ? 'FLAT' : (tq.deduction_type || 'PERCENTAGE'),
+        default_val: tq.deduction_value_on_no !== undefined ? String(tq.deduction_value_on_no) : '0',
+        brand_type: existingOv ? existingOv.deduction_type : (tq.deduction_type === 'FIXED' ? 'FLAT' : (tq.deduction_type || 'PERCENTAGE')),
+        brand_val: existingOv ? String(existingOv.deduction_value) : '',
+      };
+    });
+    setTriageQuickEdits(initial);
+    setTriageQuickEditMode(true);
+  };
+
+  const handleSaveTriageQuickEdit = async () => {
+    const targetBrand = _getQuickEditTargetBrand();
+    setTriageQuickSaving(true);
+    try {
+      for (const tq of triageQuestions) {
+        const row = triageQuickEdits[tq.id];
+        if (!row) continue;
+        let nextBrandOverrides = Array.isArray(tq.brand_overrides) ? [...tq.brand_overrides] : [];
+        if (targetBrand) {
+          nextBrandOverrides = nextBrandOverrides.filter((bo) => String(bo.brand) !== String(targetBrand.id));
+          if (row.brand_val !== '' && !Number.isNaN(Number(row.brand_val))) {
+            nextBrandOverrides.push({
+              brand: targetBrand.id,
+              brand_name: targetBrand.name,
+              deduction_type: row.brand_type,
+              deduction_value: Number(row.brand_val),
+            });
+          }
+        }
+        await api.updateTriageQuestion(tq.id, {
+          deduction_type: row.default_type,
+          deduction_value_on_no: Number(row.default_val) || 0,
+          brand_overrides: nextBrandOverrides,
+        });
+      }
+      const updated = await api.getTriageQuestions(true);
+      setTriageQuestions(updated);
+      setTriageQuickEditMode(false);
+      showFeedback('success', 'Saved all health check percentages.');
+    } catch (err) {
+      showFeedback('error', err.message || 'Failed to save quick-edit percentages.');
+    } finally {
+      setTriageQuickSaving(false);
+    }
   };
 
   const handleSaveTriageQuestion = async (e) => {
@@ -1950,91 +2020,288 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
 
       {/* ================= QUESTIONNAIRE BUILDER (11 Evaluation Steps) ================= */}
       {subTab === 'questionnaire' && (
-        <div className="space-y-6 animate-fade-in">
+        <div className="space-y-5 animate-fade-in">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
             <div>
               <h3 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
-                <span>📋 Questionnaire Evaluation Builder ({categories.length} Steps)</span>
-                <span className="text-[10px] bg-[#F2FCE2] text-[#111315] px-2 py-0.5 rounded-full font-bold">Configured in DB</span>
+                <span>📋 Questionnaire Builder</span>
+                <span className="text-[10px] bg-[#F2FCE2] text-[#111315] px-2 py-0.5 rounded-full font-bold">
+                  {triageQuestions.length} Health Checks · {categories.length} Steps
+                </span>
               </h3>
-              <p className="text-xs text-slate-500">Every step and defect question is dynamically fetched from the database, customizable per brand (e.g. Apple iCloud & Battery Health vs Android FRP).</p>
+              <p className="text-xs text-slate-500">
+                Manage Yes/No health checks, brand-wise deduction percentages (App + Web), and condition steps from one place.
+              </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setCopyModalOpen(true)}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-md transition flex items-center gap-1.5"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3.5 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5"
               >
-                <Sparkles className="w-4 h-4" /> Copy Questions from Brand
+                <Sparkles className="w-3.5 h-3.5" /> Copy from Brand
               </button>
               <button
-                onClick={() => handleOpenCategoryModal()}
-                className="bg-[#65A30D] hover:bg-[#111315] text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-md transition flex items-center gap-1.5"
+                type="button"
+                onClick={() => questionnaireSubTab === 'triage' ? handleOpenTriageModal() : handleOpenCategoryModal()}
+                className="bg-[#65A30D] hover:bg-[#111315] text-white font-bold text-xs px-3.5 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5"
               >
-                <Plus className="w-4 h-4" /> Add Questionnaire Step
+                <Plus className="w-3.5 h-3.5" /> {questionnaireSubTab === 'triage' ? 'Add Health Check' : 'Add Condition Step'}
               </button>
             </div>
           </div>
 
+          {/* Unified Brand Context Bar (Filters BOTH Health Checks & Condition Steps) */}
+          <div className="bg-white rounded-2xl p-3 border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-xs font-black text-slate-500 uppercase tracking-wider mr-1 flex items-center gap-1">
+                <Filter className="w-3.5 h-3.5 text-[#65A30D]" /> Brand:
+              </span>
+              <button
+                type="button"
+                onClick={() => setSelectedBrandQuestionMapping('')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                  selectedBrandQuestionMapping === ''
+                    ? 'bg-[#65A30D] text-white shadow-xs'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                All
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedBrandQuestionMapping('universal')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                  selectedBrandQuestionMapping === 'universal'
+                    ? 'bg-[#65A30D] text-white shadow-xs'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                🌐 Universal (Default)
+              </button>
+              {brands
+                .filter((b) => ['apple', 'samsung', 'oneplus', 'xiaomi'].includes(String(b.name || '').toLowerCase()))
+                .map((b) => {
+                  const isSelected = selectedBrandQuestionMapping === String(b.id);
+                  return (
+                    <button
+                      key={b.id}
+                      type="button"
+                      onClick={() => setSelectedBrandQuestionMapping(String(b.id))}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                        isSelected
+                          ? 'bg-[#65A30D] text-white shadow-xs'
+                          : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      }`}
+                    >
+                      {b.name}
+                    </button>
+                  );
+                })}
+              <select
+                value={
+                  selectedBrandQuestionMapping && selectedBrandQuestionMapping !== 'universal'
+                    ? selectedBrandQuestionMapping
+                    : ''
+                }
+                onChange={(e) => setSelectedBrandQuestionMapping(e.target.value)}
+                className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-700 focus:outline-none"
+              >
+                <option value="">All Brands ({brands.length})...</option>
+                {brands.map((b) => (
+                  <option key={b.id} value={String(b.id)}>
+                    {b.name} ({categories.filter(c => c.brand === b.id).length} custom steps)
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {selectedBrandQuestionMapping && selectedBrandQuestionMapping !== 'universal' && (
+              <button
+                type="button"
+                onClick={() => {
+                  const bObj = brands.find(b => String(b.id) === String(selectedBrandQuestionMapping));
+                  if (bObj) handleOpenBrandOverrides(bObj);
+                }}
+                className="bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 shrink-0"
+              >
+                <Sliders className="w-3.5 h-3.5" />
+                {brands.find(b => String(b.id) === String(selectedBrandQuestionMapping))?.name || 'Brand'} % Overrides
+              </button>
+            )}
+          </div>
+
+          {/* Sub-Tabs: Health Check (Step 0) vs Condition Steps (Steps 1-7) */}
+          <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
+            <button
+              type="button"
+              onClick={() => setQuestionnaireSubTab('triage')}
+              className={`px-4 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-2 ${
+                questionnaireSubTab === 'triage'
+                  ? 'bg-rose-600 text-white shadow-sm'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }`}
+            >
+              <span>🩺 Step 0 · Health Check ({triageQuestions.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setQuestionnaireSubTab('steps')}
+              className={`px-4 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-2 ${
+                questionnaireSubTab === 'steps'
+                  ? 'bg-[#111315] text-white shadow-sm'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }`}
+            >
+              <span>📋 Steps 1–7 · Condition Questions ({categories.length})</span>
+            </button>
+          </div>
+
           {/* ================= 0. INITIAL HEALTH CHECK YES/NO TRIAGE GATE ================= */}
+          {questionnaireSubTab === 'triage' && (
           <div className="bg-gradient-to-r from-rose-50 via-white to-red-50/40 rounded-2xl p-5 border border-rose-200/80 shadow-sm space-y-4">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
               <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xl">🩺</span>
-                  <h4 className="text-sm font-black text-slate-900 tracking-tight">
-                    Initial Health Check Gate ({triageQuestions.length} Questions)
-                  </h4>
+                <h4 className="text-sm font-black text-slate-900 tracking-tight flex items-center gap-2">
+                  <span>🩺 Initial Health Check Gate</span>
                   <span className="text-[10px] bg-rose-100 text-rose-700 px-2.5 py-0.5 rounded-full font-bold">
-                    Step 0 · Screen Before Defect Questions
+                    App + Web · Asked First
                   </span>
-                </div>
+                </h4>
                 <p className="text-xs text-slate-500 mt-1">
-                  Customers answer these Yes/No screening questions first on the mobile app. If Question 1 is answered "No", the app immediately locks to Dead Phone valuation.
+                  If Question 1 is answered &ldquo;No&rdquo;, valuation locks to Dead Phone. Use <strong>Quick Edit %</strong> to adjust Default (Android) and Apple percentages together.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2 shrink-0">
-                <select
-                  value={triageBrandFilter}
-                  onChange={(e) => setTriageBrandFilter(e.target.value)}
-                  className="bg-white border border-rose-200 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-700 focus:outline-none"
+                <button
+                  type="button"
+                  onClick={handleToggleTriageQuickEdit}
+                  className={`font-bold text-xs px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 ${
+                    triageQuickEditMode
+                      ? 'bg-slate-200 text-slate-800 hover:bg-slate-300'
+                      : 'bg-amber-100 hover:bg-amber-200 text-amber-900'
+                  }`}
                 >
-                  <option value="all">All Triage ({triageQuestions.length})</option>
-                  <option value="universal">🌐 Universal ({triageQuestions.filter(q => !q.brand).length})</option>
-                  {brands.map(b => (
-                    <option key={b.id} value={String(b.id)}>
-                      {b.name} ({triageQuestions.filter(q => String(q.brand || '') === String(b.id)).length})
-                    </option>
-                  ))}
-                </select>
-                {triageBrandFilter !== 'all' && triageBrandFilter !== 'universal' && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const bObj = brands.find(b => String(b.id) === String(triageBrandFilter));
-                      if (bObj) handleOpenBrandOverrides(bObj);
-                    }}
-                    className="bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs px-3 py-2 rounded-xl transition flex items-center gap-1"
-                  >
-                    <Sliders className="w-3.5 h-3.5" /> Brand % Overrides
-                  </button>
-                )}
+                  <Sliders className="w-3.5 h-3.5" /> {triageQuickEditMode ? 'Exit Quick Edit' : 'Quick Edit %'}
+                </button>
                 <button
                   type="button"
                   onClick={() => handleOpenTriageModal()}
                   className="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-3.5 py-2 rounded-xl shadow transition flex items-center gap-1.5"
                 >
-                  <Plus className="w-3.5 h-3.5" /> Add Triage Question
+                  <Plus className="w-3.5 h-3.5" /> Add Health Check
                 </button>
               </div>
             </div>
 
+            {triageQuickEditMode ? (
+              <div className="bg-white rounded-2xl border border-rose-200 overflow-hidden">
+                {(() => {
+                  const targetBrand = _getQuickEditTargetBrand();
+                  return (
+                    <>
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs">
+                          <thead className="bg-slate-50 border-b border-slate-200 text-[11px] uppercase text-slate-500 font-black">
+                            <tr>
+                              <th className="px-4 py-3">Health Check Question</th>
+                              <th className="px-4 py-3">Default (Android / Other)</th>
+                              <th className="px-4 py-3">{targetBrand ? `${targetBrand.name} Override` : 'Brand Override'}</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {triageQuestions.map((tq, idx) => {
+                              const edit = triageQuickEdits[tq.id] || {
+                                default_type: 'PERCENTAGE',
+                                default_val: '0',
+                                brand_type: 'PERCENTAGE',
+                                brand_val: '',
+                              };
+                              return (
+                                <tr key={tq.id} className="hover:bg-slate-50/60">
+                                  <td className="px-4 py-3 font-bold text-slate-900">
+                                    {idx + 1}. {tq.question_text}
+                                  </td>
+                                  <td className="px-4 py-3">
+                                    <div className="flex items-center gap-1.5">
+                                      <select
+                                        value={edit.default_type}
+                                        onChange={(e) => setTriageQuickEdits((p) => ({ ...p, [tq.id]: { ...edit, default_type: e.target.value } }))}
+                                        className="border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold bg-white"
+                                      >
+                                        <option value="PERCENTAGE">%</option>
+                                        <option value="FLAT">₹</option>
+                                      </select>
+                                      <input
+                                        type="number"
+                                        step="any"
+                                        min="0"
+                                        value={edit.default_val}
+                                        onChange={(e) => setTriageQuickEdits((p) => ({ ...p, [tq.id]: { ...edit, default_val: e.target.value } }))}
+                                        className="w-24 border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-900"
+                                      />
+                                    </div>
+                                  </td>
+                                  <td className="px-4 py-3">
+                                    {targetBrand ? (
+                                      <div className="flex items-center gap-1.5">
+                                        <select
+                                          value={edit.brand_type}
+                                          onChange={(e) => setTriageQuickEdits((p) => ({ ...p, [tq.id]: { ...edit, brand_type: e.target.value } }))}
+                                          className="border border-amber-300 rounded-lg px-2 py-1 text-xs font-bold bg-white"
+                                        >
+                                          <option value="PERCENTAGE">%</option>
+                                          <option value="FLAT">₹</option>
+                                        </select>
+                                        <input
+                                          type="number"
+                                          step="any"
+                                          min="0"
+                                          placeholder="Same as Default"
+                                          value={edit.brand_val}
+                                          onChange={(e) => setTriageQuickEdits((p) => ({ ...p, [tq.id]: { ...edit, brand_val: e.target.value } }))}
+                                          className="w-28 border border-amber-300 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-900"
+                                        />
+                                      </div>
+                                    ) : (
+                                      <span className="text-slate-400 italic">Select a brand above</span>
+                                    )}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                      <div className="px-4 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+                        <button
+                          type="button"
+                          disabled={triageQuickSaving}
+                          onClick={() => setTriageQuickEditMode(false)}
+                          className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-white"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          disabled={triageQuickSaving}
+                          onClick={handleSaveTriageQuickEdit}
+                          className="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-extrabold shadow-sm"
+                        >
+                          {triageQuickSaving ? 'Saving...' : 'Save All %'}
+                        </button>
+                      </div>
+                    </>
+                  );
+                })()}
+              </div>
+            ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
               {triageQuestions
                 .filter((tq) => {
-                  if (triageBrandFilter === 'all') return true;
-                  if (triageBrandFilter === 'universal') return !tq.brand;
-                  return !tq.brand || String(tq.brand) === String(triageBrandFilter);
+                  if (!selectedBrandQuestionMapping) return true;
+                  if (selectedBrandQuestionMapping === 'universal') return !tq.brand;
+                  return !tq.brand || String(tq.brand) === String(selectedBrandQuestionMapping);
                 })
                 .map((tq, idx) => (
                 <div
@@ -2045,14 +2312,13 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                     <div className="flex items-center gap-1.5 mb-1.5">
                       {tq.brand ? (
                         <span className="text-[10px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full font-extrabold">
-                          {tq.brand_name || brands.find(b => b.id === tq.brand)?.name || 'Brand'} (Web)
+                          {tq.brand_name || brands.find(b => b.id === tq.brand)?.name || 'Brand'} (Web Wording)
                         </span>
                       ) : (
                         <span className="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-extrabold">
                           🌐 Universal (App + Web)
                         </span>
                       )}
-                      <span className="text-[10px] font-mono text-slate-400">{tq.code}</span>
                     </div>
                     <div className="flex items-start justify-between gap-2">
                       <span className="text-xs font-black text-slate-900 leading-snug">
@@ -2084,15 +2350,15 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                     )}
                   </div>
 
-                  <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                    <div className="flex items-center gap-1.5">
+                  <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px]">
+                    <div className="flex items-center gap-1.5 shrink-0">
                       {Array.isArray(tq.disables_question_codes) && tq.disables_question_codes.length > 0 ? (
-                        <span className="bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
-                          🔗 Dynamic Gate ({tq.disables_question_codes.length})
+                        <span className="bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">
+                          If &ldquo;No&rdquo; → skips {tq.disables_question_codes.length} {tq.disables_question_codes.length === 1 ? 'question' : 'questions'}
                         </span>
                       ) : (
                         <span className="bg-slate-100 text-slate-600 font-semibold px-2 py-0.5 rounded-full">
-                          Progressive Reveal
+                          Standard Yes/No
                         </span>
                       )}
                     </div>
@@ -2103,70 +2369,19 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                         </span>
                       ))}
                       <span className="font-extrabold text-rose-600">
-                        Default: {tq.deduction_type === 'PERCENTAGE' ? `${tq.deduction_value_on_no}%` : `₹${tq.deduction_value_on_no}`}
+                        Default: -{tq.deduction_type === 'PERCENTAGE' ? `${tq.deduction_value_on_no}%` : `₹${tq.deduction_value_on_no}`}
                       </span>
                     </div>
                   </div>
                 </div>
               ))}
             </div>
+            )}
           </div>
+          )}
 
-          {/* Brand-Specific Question Filter Bar */}
-          <div className="bg-white rounded-2xl p-3 border border-slate-200 shadow-sm flex items-center gap-2 overflow-x-auto">
-            <span className="text-xs font-black text-slate-500 uppercase tracking-wider shrink-0 mr-1 flex items-center gap-1">
-              <Filter className="w-3.5 h-3.5 text-[#65A30D]" /> Brand Questions:
-            </span>
-            <button
-              type="button"
-              onClick={() => setSelectedBrandQuestionMapping('')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition shrink-0 flex items-center gap-1.5 ${
-                selectedBrandQuestionMapping === ''
-                  ? 'bg-[#65A30D] text-white shadow-sm'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-              }`}
-            >
-              <span>🌐 All Questions</span>
-              <span className="text-[10px] bg-black/10 px-1.5 py-0.5 rounded-full">{categories.length}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedBrandQuestionMapping('universal')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition shrink-0 flex items-center gap-1.5 ${
-                selectedBrandQuestionMapping === 'universal'
-                  ? 'bg-[#65A30D] text-white shadow-sm'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-              }`}
-            >
-              <span>🌐 Universal Only</span>
-              <span className="text-[10px] bg-black/10 px-1.5 py-0.5 rounded-full">
-                {categories.filter(c => !c.brand).length}
-              </span>
-            </button>
-            {brands.map(b => {
-              const brandCatCount = categories.filter(c => !c.brand || c.brand === b.id).length;
-              const exclusiveCount = categories.filter(c => c.brand === b.id).length;
-              const isSelected = selectedBrandQuestionMapping === String(b.id);
-              return (
-                <button
-                  key={b.id}
-                  type="button"
-                  onClick={() => setSelectedBrandQuestionMapping(String(b.id))}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition shrink-0 flex items-center gap-1.5 ${
-                    isSelected
-                      ? 'bg-[#65A30D] text-white shadow-sm'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                  }`}
-                >
-                  <span>{b.name}</span>
-                  <span className="text-[10px] bg-black/10 px-1.5 py-0.5 rounded-full">
-                    {brandCatCount} {exclusiveCount > 0 && `(${exclusiveCount} exclusive)`}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
+          {questionnaireSubTab === 'steps' && (
+          <>
           <BulkActionBar
             totalCount={categories.filter(cat => {
               if (!selectedBrandQuestionMapping) return true;
@@ -2185,7 +2400,7 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
               setSelectedIds(selectedIds.length === filteredIds.length ? [] : filteredIds);
             }}
             onDeleteSelected={() => handleBulkDelete('valuation', 'categories', false, selectedIds, 'Deleting steps will also delete all attached deduction options.')}
-            onDeleteAll={() => handleBulkDelete('valuation', 'categories', true, [], 'This will delete ALL questionnaire steps and their options!')}
+            onDeleteAll={null}
           />
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -3548,6 +3763,8 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
               );
             })}
           </div>
+          </>
+          )}
         </div>
       )}
 
