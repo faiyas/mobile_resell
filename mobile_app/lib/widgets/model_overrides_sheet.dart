@@ -21,18 +21,39 @@ class ModelOverridesSheet {
       ),
     );
   }
+
+  static Future<void> showBrand(
+    BuildContext context, {
+    required int brandId,
+    required String brandName,
+  }) async {
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _ModelOverridesSheetBody(
+        brandId: brandId,
+        modelName: '',
+        brandName: brandName,
+      ),
+    );
+  }
 }
 
 class _ModelOverridesSheetBody extends StatefulWidget {
-  final int modelId;
+  final int? modelId;
+  final int? brandId;
   final String modelName;
   final String brandName;
 
   const _ModelOverridesSheetBody({
-    required this.modelId,
+    this.modelId,
+    this.brandId,
     required this.modelName,
     required this.brandName,
   });
+
+  bool get isBrandScope => brandId != null;
 
   @override
   State<_ModelOverridesSheetBody> createState() => _ModelOverridesSheetBodyState();
@@ -76,7 +97,9 @@ class _ModelOverridesSheetBodyState extends State<_ModelOverridesSheetBody> {
       _error = null;
     });
     try {
-      final res = await _api.getModelOverrides(widget.modelId);
+      final res = widget.isBrandScope
+          ? await _api.getBrandOverrides(widget.brandId!)
+          : await _api.getModelOverrides(widget.modelId!);
       final tList = (res['triage_questions'] as List? ?? [])
           .map((e) => Map<String, dynamic>.from(e as Map))
           .toList();
@@ -143,15 +166,29 @@ class _ModelOverridesSheetBodyState extends State<_ModelOverridesSheetBody> {
         };
       }).toList();
 
-      await _api.saveModelOverrides({
-        'model_id': widget.modelId,
-        'triage_overrides': triageOverrides,
-        'option_overrides': optionOverrides,
-      });
+      if (widget.isBrandScope) {
+        await _api.saveBrandOverrides({
+          'brand_id': widget.brandId,
+          'triage_overrides': triageOverrides,
+          'option_overrides': optionOverrides,
+        });
+      } else {
+        await _api.saveModelOverrides({
+          'model_id': widget.modelId,
+          'triage_overrides': triageOverrides,
+          'option_overrides': optionOverrides,
+        });
+      }
 
       if (mounted) {
         Navigator.pop(context);
-        AppToast.show(context, 'Saved model deductions for ${widget.modelName}', backgroundColor: AppTheme.darkGreen);
+        AppToast.show(
+          context,
+          widget.isBrandScope
+              ? 'Saved brand deductions for ${widget.brandName} (all models)'
+              : 'Saved model deductions for ${widget.modelName}',
+          backgroundColor: AppTheme.darkGreen,
+        );
       }
     } catch (e) {
       if (mounted) {
@@ -246,10 +283,18 @@ class _ModelOverridesSheetBodyState extends State<_ModelOverridesSheetBody> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Model Deductions · ${widget.brandName} ${widget.modelName}'.trim(),
-                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
-                      const Text('Override % or ₹ rate for this model only',
-                          style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary)),
+                      Text(
+                        widget.isBrandScope
+                            ? 'Brand Deductions · ${widget.brandName} (All Models)'
+                            : 'Model Deductions · ${widget.brandName} ${widget.modelName}'.trim(),
+                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15),
+                      ),
+                      Text(
+                        widget.isBrandScope
+                            ? 'Applies to all ${widget.brandName} models on App & Web'
+                            : 'Override % or ₹ rate for this model only',
+                        style: const TextStyle(fontSize: 11.5, color: AppTheme.textSecondary),
+                      ),
                     ],
                   ),
                 ),

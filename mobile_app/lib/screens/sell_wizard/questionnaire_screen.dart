@@ -295,14 +295,23 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(16),
                   child: Container(
-                    height: 180,
+                    height: 220,
                     width: double.infinity,
-                    color: Colors.black12,
-                    child: Image.memory(
-                      base64Decode(opt.imageBase64!.contains(',') ? opt.imageBase64!.split(',').last : opt.imageBase64!),
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => const Center(
-                        child: Icon(Icons.broken_image_rounded, size: 40, color: AppTheme.textSecondary),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      border: Border.all(color: AppTheme.border),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: InteractiveViewer(
+                      minScale: 1.0,
+                      maxScale: 4.0,
+                      child: Image.memory(
+                        base64Decode(opt.imageBase64!.contains(',') ? opt.imageBase64!.split(',').last : opt.imageBase64!),
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => const Center(
+                          child: Icon(Icons.broken_image_rounded, size: 40, color: AppTheme.textSecondary),
+                        ),
                       ),
                     ),
                   ),
@@ -832,11 +841,20 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
       try {
         final clean = opt.imageBase64!.contains(',') ? opt.imageBase64!.split(',').last : opt.imageBase64!;
         final bytes = base64Decode(clean);
-        return Image.memory(
-          bytes,
-          height: 44,
-          fit: BoxFit.contain,
-          errorBuilder: (_, _, _) => _buildDynamicCategoryIcon(opt, step.iconName, isSelected),
+        return Container(
+          height: 74,
+          width: double.infinity,
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppTheme.border.withValues(alpha: 0.6)),
+          ),
+          child: Image.memory(
+            bytes,
+            fit: BoxFit.contain,
+            errorBuilder: (_, _, _) => _buildDynamicCategoryIcon(opt, step.iconName, isSelected),
+          ),
         );
       } catch (_) {
         return _buildDynamicCategoryIcon(opt, step.iconName, isSelected);

@@ -316,10 +316,18 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
     const brandObj = brands.find((b) => String(b.id) === String(modelForm.brand || ''));
     const fallbackQ = kind === 'logo'
       ? (brandForm.name ? `${brandForm.name} logo` : '')
-      : [brandObj?.name || '', modelForm.name || ''].filter(Boolean).join(' ').trim();
+      : kind === 'condition'
+        ? (optionModalOpen ? optionForm.title : categoryForm.name) || ''
+        : [brandObj?.name || '', modelForm.name || ''].filter(Boolean).join(' ').trim();
     const q = String(customQuery || crawlQuery || fallbackQ).trim();
     if (q.length < 2) {
-      setCrawlError(kind === 'logo' ? 'Enter a brand name to search logo.' : 'Enter a brand/model name to search images.');
+      setCrawlError(
+        kind === 'logo'
+          ? 'Enter a brand name to search logo.'
+          : kind === 'condition'
+            ? 'Enter a keyword to search illustration.'
+            : 'Enter a brand/model name to search images.'
+      );
       return;
     }
     setCrawlQuery(q);
@@ -4922,6 +4930,51 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                 <span className="text-[9px] text-slate-400">Rendered in Mobile App and Web Buyback Home</span>
               </label>
             </div>
+            <div className="mt-2.5 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-extrabold text-emerald-900 flex items-center gap-1">
+                  <Sparkles className="w-3.5 h-3.5 text-emerald-600" /> Search &amp; Crawl Illustration (Works on App + Web)
+                </span>
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={crawlQuery}
+                  onChange={(e) => setCrawlQuery(e.target.value)}
+                  placeholder={categoryForm.name ? `${categoryForm.name} smartphone` : 'e.g. phone screen crack icon'}
+                  className="flex-1 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+                <button
+                  type="button"
+                  disabled={crawlLoading}
+                  onClick={() => handleCrawlModelImages(crawlQuery || categoryForm.name || '', 'condition')}
+                  className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition disabled:opacity-60"
+                >
+                  <RefreshCw className={`w-3 h-3 ${crawlLoading ? 'animate-spin' : ''}`} />
+                  <span>{crawlLoading ? 'Crawling...' : 'Search'}</span>
+                </button>
+              </div>
+              {crawlError && <p className="text-[11px] font-bold text-rose-700">{crawlError}</p>}
+              {crawledImages.length > 0 && (
+                <div className="grid grid-cols-6 gap-2">
+                  {crawledImages.map((item, idx) => {
+                    const selected = categoryForm.image_base64 === item.image_base64;
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setCategoryForm((prev) => ({ ...prev, image_base64: item.image_base64 }))}
+                        className={`h-14 rounded-lg bg-white p-1 border-2 flex items-center justify-center transition ${
+                          selected ? 'border-[#65A30D] ring-2 ring-[#65A30D]/30' : 'border-slate-200 hover:border-slate-400'
+                        }`}
+                      >
+                        <img src={item.image_base64} alt="" className="max-h-full max-w-full object-contain" />
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="flex items-center gap-2 p-2.5 bg-slate-50 rounded-xl border border-slate-200">
@@ -5130,6 +5183,51 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                 <span className="text-[9px] text-slate-400">Displayed to customer on condition quiz card</span>
               </label>
             </div>
+            <div className="mt-2.5 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-extrabold text-emerald-900 flex items-center gap-1">
+                  <Sparkles className="w-3.5 h-3.5 text-emerald-600" /> Search &amp; Crawl Defect Icon (Works on App + Web)
+                </span>
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={crawlQuery}
+                  onChange={(e) => setCrawlQuery(e.target.value)}
+                  placeholder={optionForm.title || 'e.g. phone dent scratch icon'}
+                  className="flex-1 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+                <button
+                  type="button"
+                  disabled={crawlLoading}
+                  onClick={() => handleCrawlModelImages(crawlQuery || optionForm.title || '', 'condition')}
+                  className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition disabled:opacity-60"
+                >
+                  <RefreshCw className={`w-3 h-3 ${crawlLoading ? 'animate-spin' : ''}`} />
+                  <span>{crawlLoading ? 'Crawling...' : 'Search'}</span>
+                </button>
+              </div>
+              {crawlError && <p className="text-[11px] font-bold text-rose-700">{crawlError}</p>}
+              {crawledImages.length > 0 && (
+                <div className="grid grid-cols-6 gap-2">
+                  {crawledImages.map((item, idx) => {
+                    const selected = optionForm.image_base64 === item.image_base64;
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setOptionForm((prev) => ({ ...prev, image_base64: item.image_base64 }))}
+                        className={`h-14 rounded-lg bg-white p-1 border-2 flex items-center justify-center transition ${
+                          selected ? 'border-[#65A30D] ring-2 ring-[#65A30D]/30' : 'border-slate-200 hover:border-slate-400'
+                        }`}
+                      >
+                        <img src={item.image_base64} alt="" className="max-h-full max-w-full object-contain" />
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -5296,6 +5394,51 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
                 </span>
                 <span className="text-[9px] text-slate-400">Rendered in Mobile App and Web Buyback Home</span>
               </label>
+            </div>
+            <div className="mt-2.5 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-extrabold text-emerald-900 flex items-center gap-1">
+                  <Sparkles className="w-3.5 h-3.5 text-emerald-600" /> Search &amp; Crawl Illustration (Works on App + Web)
+                </span>
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={crawlQuery}
+                  onChange={(e) => setCrawlQuery(e.target.value)}
+                  placeholder={categoryForm.name ? `${categoryForm.name} smartphone` : 'e.g. phone screen crack icon'}
+                  className="flex-1 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+                <button
+                  type="button"
+                  disabled={crawlLoading}
+                  onClick={() => handleCrawlModelImages(crawlQuery || categoryForm.name || '', 'condition')}
+                  className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition disabled:opacity-60"
+                >
+                  <RefreshCw className={`w-3 h-3 ${crawlLoading ? 'animate-spin' : ''}`} />
+                  <span>{crawlLoading ? 'Crawling...' : 'Search'}</span>
+                </button>
+              </div>
+              {crawlError && <p className="text-[11px] font-bold text-rose-700">{crawlError}</p>}
+              {crawledImages.length > 0 && (
+                <div className="grid grid-cols-6 gap-2">
+                  {crawledImages.map((item, idx) => {
+                    const selected = categoryForm.image_base64 === item.image_base64;
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setCategoryForm((prev) => ({ ...prev, image_base64: item.image_base64 }))}
+                        className={`h-14 rounded-lg bg-white p-1 border-2 flex items-center justify-center transition ${
+                          selected ? 'border-[#65A30D] ring-2 ring-[#65A30D]/30' : 'border-slate-200 hover:border-slate-400'
+                        }`}
+                      >
+                        <img src={item.image_base64} alt="" className="max-h-full max-w-full object-contain" />
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
 

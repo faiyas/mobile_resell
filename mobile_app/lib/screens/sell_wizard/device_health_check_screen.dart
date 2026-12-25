@@ -63,7 +63,7 @@ class _DeviceHealthCheckScreenState extends State<DeviceHealthCheckScreen> {
         q.code.toUpperCase().contains('WARRANTY');
 
     try {
-      final remote = await _api.getTriageQuestions(throwOnError: true);
+      final remote = await _api.getTriageQuestions(brandId: widget.brand.id, throwOnError: true);
       final filtered = widget.model.hasWarranty
           ? remote
           : remote.where((q) => !isWarrantyQuestion(q)).toList();

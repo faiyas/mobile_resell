@@ -263,6 +263,8 @@ class StorageVariantModel {
 
 class EvaluationTriageQuestionModel {
   final int id;
+  final int? brand;
+  final String? brandName;
   final String code;
   final String questionText;
   final String subtitle;
@@ -270,11 +272,14 @@ class EvaluationTriageQuestionModel {
   final String deductionType;
   final double deductionValueOnNo;
   final List<String> disablesQuestionCodes;
+  final List<Map<String, dynamic>> brandOverrides;
   final int displayOrder;
   final bool isActive;
 
   EvaluationTriageQuestionModel({
     required this.id,
+    this.brand,
+    this.brandName,
     required this.code,
     required this.questionText,
     required this.subtitle,
@@ -282,6 +287,7 @@ class EvaluationTriageQuestionModel {
     this.deductionType = 'PERCENTAGE',
     this.deductionValueOnNo = 0.0,
     this.disablesQuestionCodes = const [],
+    this.brandOverrides = const [],
     this.displayOrder = 1,
     this.isActive = true,
   });
@@ -295,8 +301,18 @@ class EvaluationTriageQuestionModel {
           .toList();
     }
 
+    List<Map<String, dynamic>> brandOvList = [];
+    if (json['brand_overrides'] is List) {
+      brandOvList = (json['brand_overrides'] as List)
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    }
+
     return EvaluationTriageQuestionModel(
       id: int.tryParse(json['id']?.toString() ?? '') ?? 0,
+      brand: int.tryParse(json['brand']?.toString() ?? ''),
+      brandName: json['brand_name']?.toString(),
       code: json['code']?.toString() ?? '',
       questionText: json['question_text']?.toString() ?? '',
       subtitle: json['subtitle']?.toString() ?? '',
@@ -304,6 +320,7 @@ class EvaluationTriageQuestionModel {
       deductionType: json['deduction_type']?.toString() ?? 'PERCENTAGE',
       deductionValueOnNo: double.tryParse(json['deduction_value_on_no']?.toString() ?? '') ?? 0.0,
       disablesQuestionCodes: disabledList,
+      brandOverrides: brandOvList,
       displayOrder: int.tryParse(json['display_order']?.toString() ?? '') ?? 1,
       isActive: json['is_active'] != false,
     );
@@ -311,6 +328,8 @@ class EvaluationTriageQuestionModel {
 
   Map<String, dynamic> toJson() => {
     'id': id,
+    'brand': brand,
+    'brand_name': brandName,
     'code': code,
     'question_text': questionText,
     'subtitle': subtitle,
@@ -318,6 +337,7 @@ class EvaluationTriageQuestionModel {
     'deduction_type': deductionType,
     'deduction_value_on_no': deductionValueOnNo,
     'disables_question_codes': disablesQuestionCodes,
+    'brand_overrides': brandOverrides,
     'display_order': displayOrder,
     'is_active': isActive,
   };

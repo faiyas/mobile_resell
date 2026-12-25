@@ -1013,8 +1013,14 @@ class ApiService {
     }
   }
 
-  Future<List<EvaluationTriageQuestionModel>> getTriageQuestions({bool throwOnError = false}) async {
-    final url = Uri.parse('${ApiConfig.baseUrl}/valuation/triage-questions/');
+  Future<List<EvaluationTriageQuestionModel>> getTriageQuestions({
+    bool all = false,
+    int? brandId,
+    bool throwOnError = false,
+  }) async {
+    final query = <String>['all=$all'];
+    if (brandId != null) query.add('brand=$brandId');
+    final url = Uri.parse('${ApiConfig.baseUrl}/valuation/triage-questions/?${query.join('&')}');
     try {
       final res = await http.get(url, headers: _headers);
       if (res.statusCode == 200) {
@@ -1821,6 +1827,25 @@ class ApiService {
     if (res.statusCode != 200 && res.statusCode != 204) {
       throw Exception('Failed to delete triage question');
     }
+  }
+
+  Future<Map<String, dynamic>> getBrandOverrides(int brandId) async {
+    final url = Uri.parse('${ApiConfig.baseUrl}/valuation/brand-overrides/?brand_id=$brandId');
+    final res = await http.get(url, headers: _headers);
+    if (res.statusCode == 200) {
+      return Map<String, dynamic>.from(jsonDecode(res.body));
+    }
+    throw Exception('Failed to load brand overrides (${res.statusCode})');
+  }
+
+  Future<Map<String, dynamic>> saveBrandOverrides(Map<String, dynamic> payload) async {
+    final url = Uri.parse('${ApiConfig.baseUrl}/valuation/brand-overrides/save/');
+    final res = await http.post(url, headers: _headers, body: jsonEncode(payload));
+    if (res.statusCode == 200) {
+      return Map<String, dynamic>.from(jsonDecode(res.body));
+    }
+    final err = jsonDecode(res.body);
+    throw Exception(err['detail'] ?? 'Failed to save brand overrides');
   }
 
   Future<Map<String, dynamic>> saveCMSSection(Map<String, dynamic> payload) async {

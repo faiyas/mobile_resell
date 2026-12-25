@@ -420,7 +420,9 @@ def _search_candidate_image_urls(query: str, limit: int = 6, kind: str = 'model'
     clean_q = re.sub(r'[\x00-\x1f\x7f]', ' ', str(query or '')).strip()[:80]
     if not clean_q:
         return []
-    is_logo = str(kind or 'model').strip().lower() == 'logo'
+    clean_kind = str(kind or 'model').strip().lower()
+    is_logo = clean_kind == 'logo'
+    is_condition = clean_kind == 'condition'
     headers = {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
         'Accept-Language': 'en-US,en;q=0.9',
@@ -439,7 +441,7 @@ def _search_candidate_image_urls(query: str, limit: int = 6, kind: str = 'model'
         urls.append(u)
 
     # 1. Source 1: GSMArena official studio product photos (models only)
-    if not is_logo:
+    if not is_logo and not is_condition:
         try:
             slug_base = re.sub(r'[^a-z0-9]+', '-', clean_q.lower()).strip('-')
             for cand_slug in dict.fromkeys([
@@ -472,7 +474,11 @@ def _search_candidate_image_urls(query: str, limit: int = 6, kind: str = 'model'
 
     # 2. Source 2: Bing Images with Strict SafeSearch (&adlt=strict)
     try:
-        bing_suffix = 'official brand logo png transparent' if is_logo else 'smartphone phone official product'
+        bing_suffix = (
+            'official brand logo png transparent'
+            if is_logo
+            else ('vector icon illustration png transparent' if is_condition else 'smartphone phone official product')
+        )
         q = urllib.parse.quote_plus(f"{clean_q} {bing_suffix}")
         r = requests.get(
             f"https://www.bing.com/images/search?q={q}&form=HDRSC2&adlt=strict",
@@ -489,7 +495,11 @@ def _search_candidate_image_urls(query: str, limit: int = 6, kind: str = 'model'
 
     # 3. Source 3: DuckDuckGo Images with Strict SafeSearch (p=1)
     try:
-        ddg_q = f"{clean_q} brand logo png" if is_logo else f"{clean_q} phone product"
+        ddg_q = (
+            f"{clean_q} brand logo png"
+            if is_logo
+            else (f"{clean_q} icon illustration png" if is_condition else f"{clean_q} phone product")
+        )
         r0 = requests.get(
             'https://duckduckgo.com/',
             params={'q': ddg_q, 'iax': 'images', 'ia': 'images'},
@@ -532,7 +542,8 @@ def ai_search_model_images(query: str, limit: int = 6, kind: str = 'model') -> d
     clean_q = re.sub(r'[\x00-\x1f\x7f]', ' ', str(query or '')).strip()[:80]
     if len(clean_q) < 2:
         raise ValueError('Enter a valid name to search images.')
-    clean_kind = 'logo' if str(kind or '').strip().lower() == 'logo' else 'model'
+    raw_kind = str(kind or '').strip().lower()
+    clean_kind = raw_kind if raw_kind in ('logo', 'condition') else 'model'
     safe_limit = max(1, min(int(limit or 6), 8))
     candidates = _search_candidate_image_urls(clean_q, limit=safe_limit + 2, kind=clean_kind)
     results = []

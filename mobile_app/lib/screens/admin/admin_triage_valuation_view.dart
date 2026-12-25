@@ -50,7 +50,7 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
   Future<void> _loadAllValuationData() async {
     setState(() => _isLoading = true);
     try {
-      final triage = await _api.getTriageQuestions();
+      final triage = await _api.getTriageQuestions(all: true);
       final brands = await _api.getBrands();
       final steps = await _api.getConditionCategories(brandId: _selectedBrandFilter?.id, forceRefresh: true);
 
@@ -74,7 +74,30 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
     final orderCtrl = TextEditingController(text: (existing?.displayOrder ?? (_triageQuestions.length + 1)).toString());
     final deductionCtrl = TextEditingController(text: (existing?.deductionValueOnNo ?? 0.0).toStringAsFixed(0));
     final List<String> selectedDisabledCodes = List<String>.from(existing?.disablesQuestionCodes ?? []);
-    String deductionType = existing?.deductionType ?? 'PERCENTAGE';
+    int? selectedBrandId = existing?.brand;
+    if (selectedBrandId != null && !_brands.any((b) => b.id == selectedBrandId)) {
+      selectedBrandId = null;
+    }
+    String deductionType = (existing?.deductionType == 'FLAT' || existing?.deductionType == 'FIXED')
+        ? 'FLAT'
+        : 'PERCENTAGE';
+
+    final List<Map<String, dynamic>> brandOverrides = (existing?.brandOverrides ?? []).map((bo) {
+      final bId = int.tryParse(bo['brand']?.toString() ?? '');
+      final matchedBrand = _brands.where((b) => b.id == bId).firstOrNull;
+      return {
+        'brand': bId,
+        'brand_name': bo['brand_name']?.toString() ?? matchedBrand?.name ?? 'Brand',
+        'deduction_type': bo['deduction_type'] == 'FLAT' ? 'FLAT' : 'PERCENTAGE',
+        'deduction_value': double.tryParse(bo['deduction_value']?.toString() ?? '') ?? 0.0,
+      };
+    }).where((bo) => bo['brand'] != null).toList();
+
+    final usedBrandIds = brandOverrides.map((e) => e['brand'] as int).toSet();
+    final appleBrand = _brands.where((b) => b.name.toLowerCase() == 'apple' && !usedBrandIds.contains(b.id)).firstOrNull;
+    final firstAvailBrand = appleBrand ?? _brands.where((b) => !usedBrandIds.contains(b.id)).firstOrNull;
+    int? newOverrideBrandId = firstAvailBrand?.id;
+
     bool isSaving = false;
 
     final otherQuestions = _triageQuestions.where((q) => q.code != existing?.code).toList();
@@ -96,6 +119,25 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
                 Text(existing == null ? 'Add Triage Health Check' : 'Edit Triage Gate #${existing.displayOrder}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
                 const Text('Initial pre-qualification Yes/No question for device valuation', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
                 const SizedBox(height: 16),
+                DropdownButtonFormField<int?>(
+                  value: selectedBrandId,
+                  decoration: InputDecoration(
+                    labelText: 'Question Wording Scope',
+                    filled: true,
+                    fillColor: Colors.grey.shade100,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  ),
+                  items: [
+                    const DropdownMenuItem<int?>(value: null, child: Text('🌐 Universal (App + Web)', style: TextStyle(fontSize: 13))),
+                    ..._brands.map((b) => DropdownMenuItem<int?>(
+                          value: b.id,
+                          child: Text('${b.name} (Brand Wording)', style: const TextStyle(fontSize: 13)),
+                        )),
+                  ],
+                  onChanged: (val) => setM(() => selectedBrandId = val),
+                ),
+                const SizedBox(height: 12),
                 const Text('Question Text', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
                 const SizedBox(height: 6),
                 TextField(
@@ -138,7 +180,7 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
                             ),
                             items: const [
                               DropdownMenuItem(value: 'PERCENTAGE', child: Text('Percentage (%)', style: TextStyle(fontSize: 13))),
-                              DropdownMenuItem(value: 'FIXED', child: Text('Flat Rupee (₹)', style: TextStyle(fontSize: 13))),
+                              DropdownMenuItem(value: 'FLAT', child: Text('Flat Rupee (₹)', style: TextStyle(fontSize: 13))),
                             ],
                             onChanged: (val) {
                               if (val != null) setM(() => deductionType = val);
@@ -153,7 +195,7 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            deductionType == 'PERCENTAGE' ? 'Deduct on "NO" (%)' : 'Deduct on "NO" (₹)',
+                            deductionType == 'PERCENTAGE' ? 'Default (Android/Other) %' : 'Default (Android/Other) ₹',
                             style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
                           ),
                           const SizedBox(height: 6),
@@ -171,6 +213,131 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
                       ),
                     ),
                   ],
+                ),
+                const SizedBox(height: 12),
+                // Brand-Wise % Overrides (Applies to App + Web)
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.amber.shade50,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Colors.amber.shade200),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Brand-Wise % Overrides (App + Web)',
+                        style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12),
+                      ),
+                      const SizedBox(height: 2),
+                      const Text(
+                        'Default above applies to Android/other brands. Add Apple (or any brand) here for a separate rate.',
+                        style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
+                      ),
+                      const SizedBox(height: 8),
+                      ...brandOverrides.asMap().entries.map((entry) {
+                        final idx = entry.key;
+                        final bo = entry.value;
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 6),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: Colors.amber.shade200),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(bo['brand_name']?.toString() ?? 'Brand',
+                                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+                              ),
+                              DropdownButton<String>(
+                                value: bo['deduction_type'] == 'FLAT' ? 'FLAT' : 'PERCENTAGE',
+                                underline: const SizedBox.shrink(),
+                                items: const [
+                                  DropdownMenuItem(value: 'PERCENTAGE', child: Text('%', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold))),
+                                  DropdownMenuItem(value: 'FLAT', child: Text('₹', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold))),
+                                ],
+                                onChanged: (v) {
+                                  if (v != null) setM(() => brandOverrides[idx]['deduction_type'] = v);
+                                },
+                              ),
+                              const SizedBox(width: 6),
+                              SizedBox(
+                                width: 68,
+                                child: TextFormField(
+                                  initialValue: (bo['deduction_value'] ?? 0).toString(),
+                                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                  decoration: InputDecoration(
+                                    isDense: true,
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                                  ),
+                                  onChanged: (v) => brandOverrides[idx]['deduction_value'] = double.tryParse(v) ?? 0.0,
+                                ),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.close, size: 16, color: Colors.red),
+                                onPressed: () => setM(() {
+                                  brandOverrides.removeAt(idx);
+                                  final used = brandOverrides.map((e) => e['brand'] as int).toSet();
+                                  newOverrideBrandId = _brands.where((b) => !used.contains(b.id)).firstOrNull?.id;
+                                }),
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
+                      if (_brands.any((b) => !brandOverrides.any((bo) => bo['brand'] == b.id)))
+                        Row(
+                          children: [
+                            Expanded(
+                              child: DropdownButtonFormField<int>(
+                                value: newOverrideBrandId,
+                                decoration: InputDecoration(
+                                  isDense: true,
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+                                ),
+                                items: _brands
+                                    .where((b) => !brandOverrides.any((bo) => bo['brand'] == b.id))
+                                    .map((b) => DropdownMenuItem<int>(value: b.id, child: Text(b.name, style: const TextStyle(fontSize: 12))))
+                                    .toList(),
+                                onChanged: (v) => setM(() => newOverrideBrandId = v),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.amber.shade700,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                              ),
+                              onPressed: () {
+                                final bObj = _brands.where((b) => b.id == newOverrideBrandId).firstOrNull;
+                                if (bObj == null) return;
+                                setM(() {
+                                  brandOverrides.add({
+                                    'brand': bObj.id,
+                                    'brand_name': bObj.name,
+                                    'deduction_type': deductionType,
+                                    'deduction_value': double.tryParse(deductionCtrl.text) ?? 0.0,
+                                  });
+                                  final used = brandOverrides.map((e) => e['brand'] as int).toSet();
+                                  newOverrideBrandId = _brands.where((b) => !used.contains(b.id)).firstOrNull?.id;
+                                });
+                              },
+                              child: const Text('+ Add Brand %', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 12),
                 const Text('Gate Order', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
@@ -248,6 +415,7 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
                             setM(() => isSaving = true);
                             try {
                               final payload = {
+                                'brand': selectedBrandId,
                                 'question_text': qText,
                                 'subtitle': subCtrl.text.trim(),
                                 'display_order': order,
@@ -255,6 +423,7 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
                                 'deduction_type': deductionType,
                                 'is_power_on_gate': false,
                                 'disables_question_codes': selectedDisabledCodes,
+                                'brand_overrides': brandOverrides,
                                 'is_active': true,
                               };
                               if (existing == null) {
@@ -305,6 +474,123 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
             child: const Text('Delete', style: TextStyle(color: Colors.white)),
           ),
         ],
+      ),
+    );
+  }
+
+  Future<void> _openConditionImageCrawlPicker(String initialQuery, ValueChanged<String> onSelected) async {
+    final qCtrl = TextEditingController(text: initialQuery.trim());
+    bool loading = false;
+    String? errorMsg;
+    List<String> images = [];
+
+    Future<void> runSearch(StateSetter setS) async {
+      final q = qCtrl.text.trim();
+      if (q.length < 2) {
+        setS(() => errorMsg = 'Enter at least 2 characters');
+        return;
+      }
+      setS(() {
+        loading = true;
+        errorMsg = null;
+      });
+      try {
+        final res = await _api.aiSearchModelImages(q, limit: 6, kind: 'condition');
+        final raw = (res['images'] as List? ?? []);
+        final list = raw
+            .map((e) => (e is Map ? e['image_base64']?.toString() : null) ?? '')
+            .where((s) => s.isNotEmpty)
+            .toList();
+        setS(() {
+          images = list;
+          loading = false;
+          if (list.isEmpty) errorMsg = 'No images found.';
+        });
+      } catch (e) {
+        setS(() {
+          loading = false;
+          errorMsg = e.toString().replaceFirst('Exception: ', '');
+        });
+      }
+    }
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setS) => Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom + 20, left: 20, right: 20, top: 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Crawl Defect / Step Illustration', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+              const Text('Returns WebP/PNG icons compatible with both Web & Play Store 1.0.0', style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary)),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: qCtrl,
+                      decoration: InputDecoration(
+                        hintText: 'e.g. cracked phone screen icon',
+                        isDense: true,
+                        filled: true,
+                        fillColor: Colors.grey.shade100,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primaryGreen, foregroundColor: Colors.white),
+                    onPressed: loading ? null : () => runSearch(setS),
+                    child: Text(loading ? '...' : 'Search', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  ),
+                ],
+              ),
+              if (errorMsg != null) ...[
+                const SizedBox(height: 8),
+                Text(errorMsg!, style: const TextStyle(color: Colors.red, fontSize: 12, fontWeight: FontWeight.bold)),
+              ],
+              const SizedBox(height: 12),
+              if (loading)
+                const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator()))
+              else if (images.isNotEmpty)
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3,
+                    crossAxisSpacing: 8,
+                    mainAxisSpacing: 8,
+                  ),
+                  itemCount: images.length,
+                  itemBuilder: (_, idx) {
+                    final uri = images[idx];
+                    final bytes = ImageHelper.decodeBase64(uri);
+                    return InkWell(
+                      onTap: () {
+                        onSelected(uri);
+                        Navigator.pop(ctx);
+                      },
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppTheme.border),
+                        ),
+                        child: bytes != null ? Image.memory(bytes, fit: BoxFit.contain) : const Icon(Icons.broken_image),
+                      ),
+                    );
+                  },
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -447,15 +733,36 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
                       const SizedBox(width: 12),
                       ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(backgroundColor: Colors.grey.shade200, foregroundColor: Colors.black87),
-                        icon: const Icon(Icons.upload, size: 16),
-                        label: Text(base64Img != null ? 'Change Icon' : 'Pick Icon', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                        icon: const Icon(Icons.photo_library_outlined, size: 16),
+                        label: Text(base64Img != null ? 'Gallery' : 'Pick Icon', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                         onPressed: () async {
-                          final xfile = await _picker.pickImage(source: ImageSource.gallery, maxWidth: 400);
+                          final xfile = await _picker.pickImage(source: ImageSource.gallery, maxWidth: 600, imageQuality: 85);
                           if (xfile != null) {
                             final bytes = await xfile.readAsBytes();
                             setM(() => base64Img = base64Encode(bytes));
                           }
                         },
+                      ),
+                      const SizedBox(width: 6),
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.camera_alt_outlined, size: 15),
+                        label: const Text('Camera', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                        onPressed: () async {
+                          final xfile = await _picker.pickImage(source: ImageSource.camera, maxWidth: 600, imageQuality: 85);
+                          if (xfile != null) {
+                            final bytes = await xfile.readAsBytes();
+                            setM(() => base64Img = base64Encode(bytes));
+                          }
+                        },
+                      ),
+                      const SizedBox(width: 6),
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.travel_explore_rounded, size: 15),
+                        label: const Text('Crawl', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                        onPressed: () => _openConditionImageCrawlPicker(
+                          nameCtrl.text,
+                          (uri) => setM(() => base64Img = uri),
+                        ),
                       ),
                       if (base64Img != null) ...[
                         const SizedBox(width: 8),
@@ -488,7 +795,7 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
                                   'selection_type': selType,
                                   'brand': brandId,
                                   'is_mandatory': isMandatory,
-                                  if (base64Img != null) 'image_base64': base64Img,
+                                  'image_base64': base64Img ?? '',
                                   'is_active': true,
                                 };
                                 if (existing == null) {
@@ -755,15 +1062,36 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
                       const SizedBox(width: 12),
                       ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(backgroundColor: Colors.grey.shade200, foregroundColor: Colors.black87),
-                        icon: const Icon(Icons.upload, size: 16),
-                        label: Text(base64Img != null ? 'Change Photo' : 'Pick Photo', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                        icon: const Icon(Icons.photo_library_outlined, size: 16),
+                        label: Text(base64Img != null ? 'Gallery' : 'Pick Photo', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                         onPressed: () async {
-                          final xfile = await _picker.pickImage(source: ImageSource.gallery, maxWidth: 500);
+                          final xfile = await _picker.pickImage(source: ImageSource.gallery, maxWidth: 600, imageQuality: 85);
                           if (xfile != null) {
                             final bytes = await xfile.readAsBytes();
                             setM(() => base64Img = base64Encode(bytes));
                           }
                         },
+                      ),
+                      const SizedBox(width: 6),
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.camera_alt_outlined, size: 15),
+                        label: const Text('Camera', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                        onPressed: () async {
+                          final xfile = await _picker.pickImage(source: ImageSource.camera, maxWidth: 600, imageQuality: 85);
+                          if (xfile != null) {
+                            final bytes = await xfile.readAsBytes();
+                            setM(() => base64Img = base64Encode(bytes));
+                          }
+                        },
+                      ),
+                      const SizedBox(width: 6),
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.travel_explore_rounded, size: 15),
+                        label: const Text('Crawl', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                        onPressed: () => _openConditionImageCrawlPicker(
+                          titleCtrl.text,
+                          (uri) => setM(() => base64Img = uri),
+                        ),
                       ),
                       if (base64Img != null) ...[
                         const SizedBox(width: 8),
@@ -799,7 +1127,7 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
                                   'is_rejection': isRejection,
                                   'is_accessory_bonus': isBonus,
                                   'is_warranty': isWarranty,
-                                  if (base64Img != null) 'image_base64': base64Img,
+                                  'image_base64': base64Img ?? '',
                                   'is_active': true,
                                 };
                                 if (existing == null) {
@@ -986,14 +1314,22 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
                                   decoration: BoxDecoration(color: AppTheme.lightGreen, borderRadius: BorderRadius.circular(6)),
                                   child: Text('Gate #${q.displayOrder}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 10, color: AppTheme.darkGreen)),
                                 ),
-                                if (q.isPowerOnGate) ...[
-                                  const SizedBox(width: 8),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                    decoration: BoxDecoration(color: Colors.red.shade50, borderRadius: BorderRadius.circular(6)),
-                                    child: const Text('POWER-ON GATE', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 10, color: Colors.red)),
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: q.brand != null ? Colors.indigo.shade50 : Colors.grey.shade100,
+                                    borderRadius: BorderRadius.circular(6),
                                   ),
-                                ],
+                                  child: Text(
+                                    q.brand != null ? '${q.brandName ?? "Brand"} (Web)' : 'Universal',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 10,
+                                      color: q.brand != null ? Colors.indigo.shade800 : AppTheme.textSecondary,
+                                    ),
+                                  ),
+                                ),
                                 const Spacer(),
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -1002,7 +1338,7 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: Text(
-                                    'No: -${q.deductionValueOnNo.toStringAsFixed(0)}%',
+                                    'Default: -${q.deductionValueOnNo.toStringAsFixed(0)}${q.deductionType == 'PERCENTAGE' ? '%' : '₹'}',
                                     style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11, color: q.deductionValueOnNo > 30 ? Colors.red.shade700 : Colors.amber.shade900),
                                   ),
                                 ),
@@ -1010,6 +1346,24 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
                                 IconButton(icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red), onPressed: () => _confirmDeleteTriage(q)),
                               ],
                             ),
+                            if (q.brandOverrides.isNotEmpty) ...[
+                              const SizedBox(height: 6),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                children: q.brandOverrides.map((bo) {
+                                  final sym = bo['deduction_type'] == 'FLAT' ? '₹' : '%';
+                                  return Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                    decoration: BoxDecoration(color: Colors.amber.shade100, borderRadius: BorderRadius.circular(6)),
+                                    child: Text(
+                                      '${bo['brand_name']}: -${bo['deduction_value']}$sym',
+                                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.amber.shade900),
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
+                            ],
                             const SizedBox(height: 8),
                             Text(q.questionText, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
                             if (q.subtitle.isNotEmpty)
@@ -1026,6 +1380,63 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
         ),
       ],
     );
+  }
+
+  Future<void> _showBrandOverridePicker() async {
+    if (_brands.isEmpty) {
+      AppToast.show(context, 'No brands loaded yet.');
+      return;
+    }
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Brand-Wise % Overrides', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+            const Text('Select a brand to set % deductions for all its models (App + Web)',
+                style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
+            const SizedBox(height: 12),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 320),
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: _brands.length,
+                itemBuilder: (_, idx) {
+                  final b = _brands[idx];
+                  return ListTile(
+                    dense: true,
+                    leading: const Icon(Icons.tune_rounded, color: AppTheme.primaryGreen),
+                    title: Text(b.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                    trailing: const Icon(Icons.chevron_right, size: 18),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      ModelOverridesSheet.showBrand(context, brandId: b.id, brandName: b.name);
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickAndSaveStepImage(ConditionCategoryModel step) async {
+    final xfile = await _picker.pickImage(source: ImageSource.gallery, maxWidth: 600, imageQuality: 85);
+    if (xfile == null) return;
+    try {
+      final bytes = await xfile.readAsBytes();
+      await _api.updateConditionCategory(step.id, {'image_base64': base64Encode(bytes)});
+      if (mounted) AppToast.show(context, 'Updated image for ${step.name}', backgroundColor: AppTheme.darkGreen);
+      _loadAllValuationData();
+    } catch (e) {
+      if (mounted) AppToast.show(context, 'Failed to update image: $e');
+    }
   }
 
   Future<void> _showModelOverridePicker() async {
@@ -1176,13 +1587,25 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
                   const SizedBox(width: 6),
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.amber.shade900,
+                      side: BorderSide(color: Colors.amber.shade700),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    icon: const Icon(Icons.layers_rounded, size: 14),
+                    label: const Text('Brand %', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                    onPressed: _showBrandOverridePicker,
+                  ),
+                  const SizedBox(width: 6),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
                       foregroundColor: AppTheme.darkGreen,
                       side: const BorderSide(color: AppTheme.primaryGreen),
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
                     icon: const Icon(Icons.tune_rounded, size: 14),
-                    label: const Text('Model Rules', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                    label: const Text('Model %', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                     onPressed: _showModelOverridePicker,
                   ),
                   const Spacer(),
@@ -1284,6 +1707,11 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
                                   ),
                                 ),
                                 const Spacer(),
+                                IconButton(
+                                  icon: const Icon(Icons.image_outlined, size: 18, color: Colors.indigo),
+                                  tooltip: 'Change Step Image',
+                                  onPressed: () => _pickAndSaveStepImage(s),
+                                ),
                                 IconButton(icon: const Icon(Icons.edit, size: 18, color: AppTheme.textSecondary), onPressed: () => _showConditionStepModal(s)),
                                 IconButton(icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red), onPressed: () => _confirmDeleteStep(s)),
                               ],
