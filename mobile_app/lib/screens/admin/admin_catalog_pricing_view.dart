@@ -1660,6 +1660,23 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
                 ),
                 const Spacer(),
                 TextButton.icon(
+                  onPressed: () => ModelOverridesSheet.showBrand(
+                    context,
+                    brandId: _selectedBrand!.id,
+                    brandName: _selectedBrand!.name,
+                  ),
+                  icon: Icon(Icons.tune_rounded, size: 15, color: Colors.amber.shade900),
+                  label: Text('Brand %', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.amber.shade900)),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    backgroundColor: Colors.amber.shade100,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                TextButton.icon(
                   onPressed: () => _showBrandModal(_selectedBrand!),
                   icon: const Icon(Icons.edit_rounded, size: 15, color: AppTheme.darkGreen),
                   label: const Text('Edit Brand', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AppTheme.darkGreen)),

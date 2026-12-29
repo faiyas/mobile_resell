@@ -201,10 +201,16 @@ class _ModelOverridesSheetBodyState extends State<_ModelOverridesSheetBody> {
   Widget _buildRowEditor({
     required String title,
     required String defaultText,
+    Map? brandOverride,
     required String typeValue,
     required TextEditingController ctrl,
     required ValueChanged<String> onTypeChanged,
   }) {
+    final brandText = brandOverride != null
+        ? (brandOverride['deduction_type'] == 'PERCENTAGE'
+            ? '${brandOverride['deduction_value']}%'
+            : '₹${brandOverride['deduction_value']}')
+        : null;
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(10),
@@ -218,7 +224,22 @@ class _ModelOverridesSheetBodyState extends State<_ModelOverridesSheetBody> {
         children: [
           Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5)),
           const SizedBox(height: 2),
-          Text('Default: $defaultText', style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              Text('Global: $defaultText', style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
+              if (brandText != null && !widget.isBrandScope)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                  decoration: BoxDecoration(color: Colors.amber.shade100, borderRadius: BorderRadius.circular(5)),
+                  child: Text(
+                    '${widget.brandName.isNotEmpty ? widget.brandName : "Brand"}: $brandText',
+                    style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Colors.amber.shade900),
+                  ),
+                ),
+            ],
+          ),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -339,6 +360,7 @@ class _ModelOverridesSheetBodyState extends State<_ModelOverridesSheetBody> {
                               return _buildRowEditor(
                                 title: tq['question_text'].toString(),
                                 defaultText: defText,
+                                brandOverride: tq['brand_override'] as Map?,
                                 typeValue: _triageTypes[id] ?? 'PERCENTAGE',
                                 ctrl: _triageCtrls[id]!,
                                 onTypeChanged: (v) => setState(() => _triageTypes[id] = v),
@@ -374,6 +396,7 @@ class _ModelOverridesSheetBodyState extends State<_ModelOverridesSheetBody> {
                                     return _buildRowEditor(
                                       title: opt['title'].toString(),
                                       defaultText: defText,
+                                      brandOverride: opt['brand_override'] as Map?,
                                       typeValue: _optTypes[id] ?? 'PERCENTAGE',
                                       ctrl: _optCtrls[id]!,
                                       onTypeChanged: (v) => setState(() => _optTypes[id] = v),

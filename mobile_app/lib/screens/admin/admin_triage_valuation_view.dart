@@ -27,6 +27,7 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
   List<ConditionCategoryModel> _conditionSteps = [];
   List<BrandModel> _brands = [];
   BrandModel? _selectedBrandFilter;
+  Map<int, Map<String, dynamic>> _brandOptionOverrides = {};
   final Set<int> _expandedStepIds = {};
   bool _isLoading = true;
   String _stepsSearch = '';
@@ -53,12 +54,29 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
       final triage = await _api.getTriageQuestions(all: true);
       final brands = await _api.getBrands();
       final steps = await _api.getConditionCategories(brandId: _selectedBrandFilter?.id, forceRefresh: true);
+      final Map<int, Map<String, dynamic>> bOptMap = {};
+      if (_selectedBrandFilter != null) {
+        try {
+          final boRes = await _api.getBrandOverrides(_selectedBrandFilter!.id);
+          for (final rawCat in (boRes['categories'] as List? ?? [])) {
+            for (final rawOpt in ((rawCat as Map)['options'] as List? ?? [])) {
+              final opt = Map<String, dynamic>.from(rawOpt as Map);
+              final ov = opt['override'] as Map?;
+              final oid = int.tryParse(opt['id']?.toString() ?? '');
+              if (oid != null && ov != null) {
+                bOptMap[oid] = Map<String, dynamic>.from(ov);
+              }
+            }
+          }
+        } catch (_) {}
+      }
 
       if (mounted) {
         setState(() {
           _triageQuestions = triage;
           _brands = brands;
           _conditionSteps = steps;
+          _brandOptionOverrides = bOptMap;
           _isLoading = false;
         });
       }
@@ -1763,15 +1781,22 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
                                 )
                               else
                                 ...s.options.map((opt) {
-                                  final valLabel = opt.deductionType == 'PERCENTAGE'
-                                      ? '${opt.defaultDeductionValue.toStringAsFixed(opt.defaultDeductionValue % 1 == 0 ? 0 : 1)}%'
-                                      : '₹${opt.defaultDeductionValue.toStringAsFixed(0)}';
+                                  final brandOv = _selectedBrandFilter != null ? _brandOptionOverrides[opt.id] : null;
+                                  final effType = brandOv?['deduction_type']?.toString() ?? opt.deductionType;
+                                  final effVal = brandOv != null
+                                      ? (double.tryParse(brandOv['deduction_value']?.toString() ?? '') ?? opt.defaultDeductionValue)
+                                      : opt.defaultDeductionValue;
+                                  final valLabel = effType == 'PERCENTAGE'
+                                      ? '${effVal.toStringAsFixed(effVal % 1 == 0 ? 0 : 1)}%'
+                                      : '₹${effVal.toStringAsFixed(0)}';
                                   final badgeText = opt.isAccessoryBonus
                                       ? '+$valLabel Bonus'
-                                      : (opt.defaultDeductionValue > 0 ? '-$valLabel' : '₹0');
-                                  final badgeColor = opt.isAccessoryBonus
-                                      ? AppTheme.primaryGreen
-                                      : (opt.defaultDeductionValue > 0 ? Colors.red.shade700 : Colors.grey.shade600);
+                                      : (effVal > 0 ? (brandOv != null ? '${_selectedBrandFilter!.name}: -$valLabel' : '-$valLabel') : '₹0');
+                                  final badgeColor = brandOv != null
+                                      ? Colors.amber.shade900
+                                      : (opt.isAccessoryBonus
+                                          ? AppTheme.primaryGreen
+                                          : (effVal > 0 ? Colors.red.shade700 : Colors.grey.shade600));
                                   return Container(
                                     margin: const EdgeInsets.only(bottom: 6),
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -1897,7 +1922,33 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
                             ),
                           ],
                         ),
-                        subtitle: q.subtitle.isNotEmpty ? Text(q.subtitle, style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary)) : null,
+                        subtitle: (q.subtitle.isNotEmpty || q.brandOverrides.isNotEmpty)
+                            ? Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (q.subtitle.isNotEmpty)
+                                    Text(q.subtitle, style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
+                                  if (q.brandOverrides.isNotEmpty) ...[
+                                    const SizedBox(height: 4),
+                                    Wrap(
+                                      spacing: 6,
+                                      runSpacing: 4,
+                                      children: q.brandOverrides.map((bo) {
+                                        final sym = bo['deduction_type'] == 'FLAT' ? '₹' : '%';
+                                        return Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                          decoration: BoxDecoration(color: Colors.amber.shade100, borderRadius: BorderRadius.circular(5)),
+                                          child: Text(
+                                            '${bo['brand_name']}: -${bo['deduction_value']}$sym',
+                                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.amber.shade900),
+                                          ),
+                                        );
+                                      }).toList(),
+                                    ),
+                                  ],
+                                ],
+                              )
+                            : null,
                         trailing: IconButton(
                           icon: const Icon(Icons.edit, size: 18, color: AppTheme.textSecondary),
                           tooltip: 'Edit Gate Deduction',
@@ -2113,27 +2164,40 @@ class _AdminTriageValuationViewState extends State<AdminTriageValuationView> wit
                       title: Row(
                         children: [
                           Expanded(child: Text(opt.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13))),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: opt.isRejection ? Colors.red.shade50 : (opt.isAccessoryBonus ? AppTheme.lightGreen : Colors.grey.shade100),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              opt.isRejection
-                                  ? 'REJECT'
-                                  : (opt.isAccessoryBonus
-                                      ? '+₹${opt.defaultDeductionValue.toStringAsFixed(0)}'
-                                      : (opt.deductionType == 'PERCENTAGE'
-                                          ? '-${opt.defaultDeductionValue.toStringAsFixed(0)}%'
-                                          : '-₹${opt.defaultDeductionValue.toStringAsFixed(0)}')),
-                              style: TextStyle(
-                                fontWeight: FontWeight.w900,
-                                fontSize: 11,
-                                color: opt.isRejection ? Colors.red : (opt.isAccessoryBonus ? AppTheme.darkGreen : Colors.black87),
+                          Builder(builder: (_) {
+                            final brandOv = _selectedBrandFilter != null ? _brandOptionOverrides[opt.id] : null;
+                            final effType = brandOv?['deduction_type']?.toString() ?? opt.deductionType;
+                            final effVal = brandOv != null
+                                ? (double.tryParse(brandOv['deduction_value']?.toString() ?? '') ?? opt.defaultDeductionValue)
+                                : opt.defaultDeductionValue;
+                            return Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: brandOv != null
+                                    ? Colors.amber.shade100
+                                    : (opt.isRejection ? Colors.red.shade50 : (opt.isAccessoryBonus ? AppTheme.lightGreen : Colors.grey.shade100)),
+                                borderRadius: BorderRadius.circular(6),
                               ),
-                            ),
-                          ),
+                              child: Text(
+                                opt.isRejection
+                                    ? 'REJECT'
+                                    : (opt.isAccessoryBonus
+                                        ? '+₹${effVal.toStringAsFixed(0)}'
+                                        : (brandOv != null
+                                            ? '${_selectedBrandFilter!.name}: -${effVal.toStringAsFixed(0)}${effType == 'PERCENTAGE' ? '%' : '₹'}'
+                                            : (effType == 'PERCENTAGE'
+                                                ? '-${effVal.toStringAsFixed(0)}%'
+                                                : '-₹${effVal.toStringAsFixed(0)}'))),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 11,
+                                  color: brandOv != null
+                                      ? Colors.amber.shade900
+                                      : (opt.isRejection ? Colors.red : (opt.isAccessoryBonus ? AppTheme.darkGreen : Colors.black87)),
+                                ),
+                              ),
+                            );
+                          }),
                         ],
                       ),
                       subtitle: Text('Step #${step.stepNumber}: ${step.name}', style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary)),

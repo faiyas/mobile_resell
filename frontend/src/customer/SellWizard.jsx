@@ -273,9 +273,10 @@ const isWarrantyCategory = (cat) => {
 };
 
 const isWarrantyAllowed = (modelObj, tqs, answers) => {
-  const warrantyQs = Array.isArray(tqs)
-    ? tqs.filter(q => String(q?.code || '').toUpperCase().includes('WARRANTY'))
-    : [];
+  const safeTqs = Array.isArray(tqs) ? tqs : [];
+  const hasAnyNo = safeTqs.some(q => String(answers?.[q?.code] || '').toUpperCase() === 'NO');
+  if (hasAnyNo) return false;
+  const warrantyQs = safeTqs.filter(q => String(q?.code || '').toUpperCase().includes('WARRANTY'));
   return warrantyQs.length === 0 || warrantyQs.some(q => String(answers?.[q.code] || '').toUpperCase() === 'YES');
 };
 
@@ -581,9 +582,17 @@ const handleTriageAnswer = (code, val) => {
     const updated = { ...prev, [code]: val };
     // If answered NO, find disabled questions and clear them
     const qObj = triageQuestions.find(q => q.code === code);
-    if (val === 'NO' && qObj && Array.isArray(qObj.disables_question_codes)) {
-      for (const dc of qObj.disables_question_codes) {
-        delete updated[dc];
+    if (val === 'NO') {
+      if (qObj && Array.isArray(qObj.disables_question_codes)) {
+        for (const dc of qObj.disables_question_codes) {
+          delete updated[dc];
+        }
+      }
+      // If any earlier question is NO, device is ineligible for warranty — clear any warranty answer
+      for (const q of triageQuestions) {
+        if (String(q?.code || '').toUpperCase().includes('WARRANTY')) {
+          delete updated[q.code];
+        }
       }
     }
     return updated;
@@ -593,10 +602,21 @@ const handleTriageAnswer = (code, val) => {
 // Compute disabled triage question codes based on current answers
 const getDisabledTriageCodes = () => {
   const disabled = new Set();
+  let anyNo = false;
   for (const q of triageQuestions) {
-    if (triageAnswers[q.code] === 'NO' && Array.isArray(q.disables_question_codes)) {
-      for (const dc of q.disables_question_codes) {
-        disabled.add(dc);
+    if (triageAnswers[q.code] === 'NO') {
+      anyNo = true;
+      if (Array.isArray(q.disables_question_codes)) {
+        for (const dc of q.disables_question_codes) {
+          disabled.add(dc);
+        }
+      }
+    }
+  }
+  if (anyNo) {
+    for (const q of triageQuestions) {
+      if (String(q?.code || '').toUpperCase().includes('WARRANTY')) {
+        disabled.add(q.code);
       }
     }
   }

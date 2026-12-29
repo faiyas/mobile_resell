@@ -107,11 +107,15 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
     setState(() => _loading = true);
     try {
       var data = await _api.getConditionCategories(brandId: widget.brand.id);
+      final anyTriageNo = (widget.triageAnswers ?? {}).values.any(
+        (v) => v.toUpperCase() == 'NO',
+      );
       final warrantyEntries = (widget.triageAnswers ?? {}).entries.where(
         (e) => e.key.toUpperCase().contains('WARRANTY'),
       );
-      final hasWarrantyTriage = warrantyEntries.isEmpty ||
-          warrantyEntries.any((e) => e.value.toUpperCase() == 'YES');
+      final hasWarrantyTriage = !anyTriageNo &&
+          (warrantyEntries.isEmpty ||
+              warrantyEntries.any((e) => e.value.toUpperCase() == 'YES'));
       final showWarrantyStep = hasWarrantyTriage;
 
       if (!showWarrantyStep) {

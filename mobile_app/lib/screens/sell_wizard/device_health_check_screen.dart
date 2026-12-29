@@ -92,9 +92,17 @@ class _DeviceHealthCheckScreenState extends State<DeviceHealthCheckScreen> {
 
       // Dynamically clear answers for any downstream question disabled by DB disablesQuestionCodes
       final qObj = _questions.firstWhere((q) => q.code == code, orElse: () => _questions.first);
-      if (value == 'NO' && qObj.disablesQuestionCodes.isNotEmpty) {
-        for (final disabledCode in qObj.disablesQuestionCodes) {
-          _answers.remove(disabledCode);
+      if (value == 'NO') {
+        if (qObj.disablesQuestionCodes.isNotEmpty) {
+          for (final disabledCode in qObj.disablesQuestionCodes) {
+            _answers.remove(disabledCode);
+          }
+        }
+        // Any NO in earlier questions makes device ineligible for warranty
+        for (final q in _questions) {
+          if (q.code.toUpperCase().contains('WARRANTY')) {
+            _answers.remove(q.code);
+          }
         }
       }
     });
@@ -111,9 +119,18 @@ class _DeviceHealthCheckScreenState extends State<DeviceHealthCheckScreen> {
 
   Set<String> get _disabledQuestionCodes {
     final Set<String> disabled = {};
+    bool anyNo = false;
     for (final q in _questions) {
       if (_answers[q.code] == 'NO') {
+        anyNo = true;
         disabled.addAll(q.disablesQuestionCodes);
+      }
+    }
+    if (anyNo) {
+      for (final q in _questions) {
+        if (q.code.toUpperCase().contains('WARRANTY')) {
+          disabled.add(q.code);
+        }
       }
     }
     return disabled;

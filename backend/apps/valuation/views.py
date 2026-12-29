@@ -399,10 +399,17 @@ def evaluate_device_quote(base_price: Decimal, min_price: Decimal, selected_code
             })
 
     # 2. Condition Options (Defects + Accessory Bonuses)
-    warranty_no_in_triage = any(
-        'WARRANTY' in str(k).upper() and str(v).strip().upper() == 'NO'
-        for k, v in (triage_answers or {}).items()
+    # Warranty is disabled if ANY triage question was answered NO, or if a WARRANTY triage gate exists and wasn't answered YES
+    any_triage_no = any(
+        str(v).strip().upper() == 'NO'
+        for v in (triage_answers or {}).values()
     )
+    warranty_tqs = [tq for tq in triage_questions if 'WARRANTY' in str(tq.code or '').upper()]
+    warranty_not_yes = bool(warranty_tqs) and not any(
+        str((triage_answers or {}).get(tq.code, '')).strip().upper() == 'YES'
+        for tq in warranty_tqs
+    )
+    warranty_no_in_triage = any_triage_no or warranty_not_yes
     bonus_options = []
     for opt in options:
         if warranty_no_in_triage and opt.is_warranty:
@@ -847,7 +854,7 @@ def valuation_bulk_delete_view(request):
     return Response({'deleted': count, 'target': target, 'message': f'Successfully deleted {count} {target}'})
 
 
-def _build_overrides_payload(brand_id, existing_qs):
+def _build_overrides_payload(brand_id, existing_qs, brand_overrides_qs=None):
     """Builds shared triage + questionnaire + warranty items payload for Model or Brand override UIs."""
     opt_ov_map = {
         ov.option_id: {'deduction_type': ov.override_deduction_type, 'deduction_value': float(ov.override_deduction_value)}
@@ -858,8 +865,22 @@ def _build_overrides_payload(brand_id, existing_qs):
         for ov in existing_qs if ov.triage_question_id
     }
 
+    brand_opt_map = {}
+    brand_tq_map = {}
+    brand_tq_code_map = {}
+    if brand_overrides_qs is not None:
+        for bo in brand_overrides_qs:
+            ov_dict = {'deduction_type': bo.override_deduction_type, 'deduction_value': float(bo.override_deduction_value)}
+            if bo.option_id:
+                brand_opt_map[bo.option_id] = ov_dict
+            elif bo.triage_question_id:
+                brand_tq_map[bo.triage_question_id] = ov_dict
+                if getattr(bo, 'triage_question', None) and bo.triage_question.code:
+                    brand_tq_code_map[bo.triage_question.code.strip().upper()] = ov_dict
+
     triage_list = []
     for tq in _resolve_triage_questions(brand_param=brand_id):
+        b_ov = brand_tq_map.get(tq.id) or brand_tq_code_map.get(str(tq.code or '').strip().upper())
         triage_list.append({
             'id': tq.id,
             'code': tq.code,
@@ -867,15 +888,28 @@ def _build_overrides_payload(brand_id, existing_qs):
             'question_text': tq.question_text,
             'default_type': tq.deduction_type,
             'default_value': float(tq.deduction_value_on_no),
+            'brand_override': b_ov,
             'override': tq_ov_map.get(tq.id),
         })
 
-    cats_qs = ConditionCategory.objects.filter(is_active=True).filter(
+    cats_qs = list(ConditionCategory.objects.filter(is_active=True).filter(
         Q(brand__isnull=True) | Q(brand_id=brand_id)
-    ).prefetch_related('options').order_by('display_order', 'step_number')
+    ).prefetch_related('options').order_by('step_number', 'display_order'))
+
+    # Deduplicate Brand-specific vs Universal steps by normalized name (Brand wins)
+    brand_specific_cats = [c for c in cats_qs if c.brand_id]
+    universal_cats = [c for c in cats_qs if not c.brand_id]
+    dedup_cats = []
+    seen_cat_names = set()
+    for cat in brand_specific_cats + universal_cats:
+        key = cat.name.strip().lower()
+        if key not in seen_cat_names:
+            seen_cat_names.add(key)
+            dedup_cats.append(cat)
+    dedup_cats.sort(key=lambda c: (c.step_number, c.display_order))
 
     cat_list = []
-    for cat in cats_qs:
+    for cat in dedup_cats:
         opts = []
         for opt in cat.options.filter(is_active=True).order_by('display_order'):
             opts.append({
@@ -886,6 +920,7 @@ def _build_overrides_payload(brand_id, existing_qs):
                 'is_accessory_bonus': bool(opt.is_accessory_bonus),
                 'default_type': opt.deduction_type,
                 'default_value': float(opt.default_deduction_value),
+                'brand_override': brand_opt_map.get(opt.id),
                 'override': opt_ov_map.get(opt.id),
             })
         cat_list.append({
@@ -970,7 +1005,8 @@ def model_overrides_view(request):
         return Response({'detail': 'Phone model not found'}, status=status.HTTP_404_NOT_FOUND)
 
     existing_qs = ModelPricingOverride.objects.filter(phone_model=phone_model, is_active=True)
-    triage_list, cat_list = _build_overrides_payload(phone_model.brand_id, existing_qs)
+    brand_qs = BrandPricingOverride.objects.filter(brand_id=phone_model.brand_id, is_active=True).select_related('triage_question') if phone_model.brand_id else []
+    triage_list, cat_list = _build_overrides_payload(phone_model.brand_id, existing_qs, brand_overrides_qs=brand_qs)
 
     return Response({
         'model': {
