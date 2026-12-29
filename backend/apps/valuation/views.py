@@ -393,18 +393,24 @@ def evaluate_device_quote(base_price: Decimal, min_price: Decimal, selected_code
             })
 
     def _resolve_option_deduction(opt):
+        if opt.is_accessory_bonus:
+            label = "Missing Accessory"
+        elif opt.is_warranty:
+            label = "Warranty Adjustment"
+        else:
+            label = "Condition Adjustment"
+
         if opt.id in option_overrides:
             ov = option_overrides[opt.id]
             if isinstance(ov, tuple):
                 ov_type, override_val = ov
             else:
                 ov_type, override_val = opt.deduction_type, ov
-            if ov_type == 'PERCENTAGE':
-                return (base_price * override_val) / Decimal('100.00'), f"Override ({override_val}% of Base)"
-            return override_val, f"Override (Flat ₹{override_val})"
+            amt = (base_price * override_val) / Decimal('100.00') if ov_type == 'PERCENTAGE' else override_val
+            return amt, label
         if opt.deduction_type == 'PERCENTAGE':
-            return (base_price * opt.default_deduction_value) / Decimal('100.00'), f"{opt.default_deduction_value}% of Base"
-        return opt.default_deduction_value, f"Standard Flat ₹{opt.default_deduction_value}"
+            return (base_price * opt.default_deduction_value) / Decimal('100.00'), label
+        return opt.default_deduction_value, label
 
     # 2. Condition Options (Defects + Missing Accessories)
     # Warranty is disabled if ANY triage question was answered NO, or if a WARRANTY triage gate exists and wasn't answered YES

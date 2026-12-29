@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../config/theme.dart';
@@ -55,7 +56,22 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
   final Set<String> _selectedOptionCodes = {};
   final Map<String, TextEditingController> _stepControllers = {};
   final Map<String, String> _stepCustomNotes = {};
+  final Map<String, Uint8List?> _decodedImageCache = {};
   final ScrollController _scrollController = ScrollController();
+
+  Uint8List? _decodeBase64Image(String? raw) {
+    if (raw == null || raw.trim().isEmpty || raw.contains('svg')) return null;
+    if (_decodedImageCache.containsKey(raw)) return _decodedImageCache[raw];
+    try {
+      final clean = raw.contains(',') ? raw.split(',').last : raw;
+      final bytes = base64Decode(clean);
+      _decodedImageCache[raw] = bytes;
+      return bytes;
+    } catch (_) {
+      _decodedImageCache[raw] = null;
+      return null;
+    }
+  }
 
   void _scrollToTop() {
     if (_scrollController.hasClients) {
@@ -106,7 +122,10 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
   Future<void> _loadQuestionnaire() async {
     setState(() => _loading = true);
     try {
-      var data = await _api.getConditionCategories(brandId: widget.brand.id);
+      var data = await _api.getConditionCategories(
+        brandId: widget.brand.id,
+        forceRefresh: true,
+      );
       final anyTriageNo = (widget.triageAnswers ?? {}).values.any(
         (v) => v.toUpperCase() == 'NO',
       );
@@ -539,34 +558,26 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  if (currentStep.imageBase64 != null &&
-                      currentStep.imageBase64!.trim().isNotEmpty &&
-                      !currentStep.imageBase64!.contains('svg')) ...[
-                    Builder(builder: (_) {
-                      try {
-                        final raw = currentStep.imageBase64!;
-                        final clean = raw.contains(',') ? raw.split(',').last : raw;
-                        final bytes = base64Decode(clean);
-                        return Container(
-                          width: 44,
-                          height: 44,
-                          margin: const EdgeInsets.only(right: 12),
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: AppTheme.border.withValues(alpha: 0.7)),
-                          ),
-                          child: Image.memory(
-                            bytes,
-                            fit: BoxFit.contain,
-                            errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                          ),
-                        );
-                      } catch (_) {
-                        return const SizedBox.shrink();
-                      }
-                    }),
+                  if (_decodeBase64Image(currentStep.imageBase64) case final stepBytes?) ...[
+                    Container(
+                      key: ValueKey('step_header_${currentStep.id}'),
+                      width: 44,
+                      height: 44,
+                      margin: const EdgeInsets.only(right: 12),
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppTheme.border.withValues(alpha: 0.7)),
+                      ),
+                      child: Image.memory(
+                        stepBytes,
+                        key: ValueKey('step_header_img_${currentStep.id}'),
+                        fit: BoxFit.contain,
+                        gaplessPlayback: true,
+                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                      ),
+                    ),
                   ],
                   Expanded(
                     child: Column(
@@ -596,6 +607,7 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
 
               // Visual Option Cards Grid
               GridView.builder(
+                key: ValueKey('step_grid_${currentStep.id}'),
                 padding: EdgeInsets.zero,
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
@@ -603,7 +615,7 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
                   crossAxisCount: 2,
                   crossAxisSpacing: 10,
                   mainAxisSpacing: 10,
-                  childAspectRatio: 0.96,
+                  childAspectRatio: 0.88,
                 ),
                 itemCount: currentStep.options.length,
                 itemBuilder: (context, idx) {
@@ -611,6 +623,7 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
                   final isSelected = _selectedOptionCodes.contains(opt.code);
 
                   return GlassContainer(
+                    key: ValueKey('opt_${currentStep.id}_${opt.id}'),
                     borderRadius: 20,
                     padding: const EdgeInsets.all(12),
                     border: Border.all(
@@ -882,28 +895,25 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
   }
 
   Widget _buildOptionVisual(ConditionOptionModel opt, ConditionCategoryModel step, bool isSelected) {
-    if (opt.imageBase64 != null && opt.imageBase64!.trim().isNotEmpty && !opt.imageBase64!.contains('svg')) {
-      try {
-        final clean = opt.imageBase64!.contains(',') ? opt.imageBase64!.split(',').last : opt.imageBase64!;
-        final bytes = base64Decode(clean);
-        return Container(
-          height: 74,
-          width: double.infinity,
-          padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppTheme.border.withValues(alpha: 0.6)),
-          ),
-          child: Image.memory(
-            bytes,
-            fit: BoxFit.contain,
-            errorBuilder: (_, _, _) => _buildDynamicCategoryIcon(opt, step.iconName, isSelected),
-          ),
-        );
-      } catch (_) {
-        return _buildDynamicCategoryIcon(opt, step.iconName, isSelected);
-      }
+    final bytes = _decodeBase64Image(opt.imageBase64);
+    if (bytes != null) {
+      return Container(
+        key: ValueKey('opt_img_${step.id}_${opt.id}'),
+        height: 96,
+        width: double.infinity,
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppTheme.border.withValues(alpha: 0.6)),
+        ),
+        child: Image.memory(
+          bytes,
+          fit: BoxFit.contain,
+          gaplessPlayback: true,
+          errorBuilder: (_, _, _) => _buildDynamicCategoryIcon(opt, step.iconName, isSelected),
+        ),
+      );
     }
     return _buildDynamicCategoryIcon(opt, step.iconName, isSelected);
   }
