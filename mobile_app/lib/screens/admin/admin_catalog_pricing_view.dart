@@ -1279,6 +1279,36 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
     );
   }
 
+  void _confirmDeleteVariant(PhoneModelItem model, StorageVariantModel variant) {
+    final variantLabel = (variant.ram != null && variant.ram!.trim().isNotEmpty)
+        ? '${variant.ram!.trim()} / ${variant.storage}'
+        : variant.storage;
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Delete $variantLabel?'),
+        content: Text('Delete "$variantLabel" variant from ${model.name}?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () async {
+              Navigator.pop(ctx);
+              try {
+                await _api.deleteVariant(variant.id);
+                if (_selectedBrand != null) _loadModels(_selectedBrand!, page: _currentPage);
+                if (mounted) AppToast.show(context, 'Variant deleted', backgroundColor: AppTheme.darkGreen);
+              } catch (e) {
+                if (mounted) AppToast.show(context, 'Error: $e');
+              }
+            },
+            child: const Text('Delete', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _showVariantPriceModal(PhoneModelItem model, StorageVariantModel variant) {
     final mintController = TextEditingController(text: variant.basePrice.toStringAsFixed(0));
     final minController = TextEditingController(text: variant.minPrice.toStringAsFixed(0));
@@ -1318,14 +1348,9 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
                   IconButton(
                     icon: const Icon(Icons.delete_outline, color: Colors.red),
                     tooltip: 'Delete Variant',
-                    onPressed: () async {
+                    onPressed: () {
                       Navigator.pop(ctx);
-                      try {
-                        await _api.deleteVariant(variant.id);
-                        if (_selectedBrand != null) _loadModels(_selectedBrand!, page: _currentPage);
-                      } catch (e) {
-                        if (mounted) AppToast.show(context, 'Error: $e');
-                      }
+                      _confirmDeleteVariant(model, variant);
                     },
                   ),
                 ],
@@ -2037,10 +2062,26 @@ class _AdminCatalogPricingViewState extends State<AdminCatalogPricingView> {
                     dense: true,
                     title: Text(variantLabel, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
                     subtitle: Text('Mint: ₹${v.basePrice.toStringAsFixed(0)} · Min: ₹${v.minPrice.toStringAsFixed(0)}', style: const TextStyle(color: AppTheme.darkGreen, fontWeight: FontWeight.w700)),
-                    trailing: IconButton(
-                      icon: const Icon(Icons.edit_note, color: AppTheme.primaryGreen, size: 22),
-                      tooltip: 'Edit Price',
-                      onPressed: () => _showVariantPriceModal(model, v),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                          padding: EdgeInsets.zero,
+                          visualDensity: VisualDensity.compact,
+                          icon: const Icon(Icons.edit_note, color: AppTheme.primaryGreen, size: 22),
+                          tooltip: 'Edit Price',
+                          onPressed: () => _showVariantPriceModal(model, v),
+                        ),
+                        IconButton(
+                          constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                          padding: EdgeInsets.zero,
+                          visualDensity: VisualDensity.compact,
+                          icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 19),
+                          tooltip: 'Delete Variant',
+                          onPressed: () => _confirmDeleteVariant(model, v),
+                        ),
+                      ],
                     ),
                   );
                 }),
