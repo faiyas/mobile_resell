@@ -375,18 +375,12 @@ def evaluate_device_quote(base_price: Decimal, min_price: Decimal, selected_code
             t_ov = triage_overrides.get(tq.id) or triage_code_overrides.get(str(tq.code or '').strip().upper())
             if t_ov:
                 ov_type, ov_val = t_ov
-                if ov_type == 'PERCENTAGE':
-                    amt = (base_price * ov_val) / Decimal('100.00')
-                    rtype = f"Override ({ov_val}% of Base)"
-                else:
-                    amt = ov_val
-                    rtype = f"Override (Flat ₹{ov_val})"
+                amt = (base_price * ov_val) / Decimal('100.00') if ov_type == 'PERCENTAGE' else ov_val
             elif tq.deduction_type == 'PERCENTAGE':
                 amt = (base_price * tq.deduction_value_on_no) / Decimal('100.00')
-                rtype = f"{tq.deduction_value_on_no}% of Base"
             else:
                 amt = tq.deduction_value_on_no
-                rtype = f"Flat ₹{tq.deduction_value_on_no}"
+            rtype = "Health Check"
 
             standalone_items.append({
                 'opt': None,
@@ -427,19 +421,13 @@ def evaluate_device_quote(base_price: Decimal, min_price: Decimal, selected_code
                 ov_type, override_val = ov
             else:
                 ov_type, override_val = opt.deduction_type, ov
-            if ov_type == 'PERCENTAGE':
-                amt = (base_price * override_val) / Decimal('100.00')
-                rule_type = f"Model Override ({override_val}% of Base)"
-            else:
-                amt = override_val
-                rule_type = f"Model Override (Flat ₹{override_val})"
+            amt = (base_price * override_val) / Decimal('100.00') if ov_type == 'PERCENTAGE' else override_val
         else:
             if opt.deduction_type == 'PERCENTAGE':
                 amt = (base_price * opt.default_deduction_value) / Decimal('100.00')
-                rule_type = f"{opt.default_deduction_value}% of Base"
             else:
                 amt = opt.default_deduction_value
-                rule_type = f"Standard Flat ₹{opt.default_deduction_value}"
+        rule_type = "Warranty Adjustment" if opt.is_warranty else "Condition Adjustment"
 
         item = {
             'opt': opt,
@@ -475,7 +463,7 @@ def evaluate_device_quote(base_price: Decimal, min_price: Decimal, selected_code
             'title': f"{chosen['title']} ({grp_name.replace('_', ' ').title()})",
             'category': chosen['category'],
             'deduction_amount': float(chosen['amt']),
-            'rule_type': f"{chosen['rule_type']} [Max group rule applied]",
+            'rule_type': chosen['rule_type'],
         })
         answer_records.append((chosen['opt'], chosen['amt'], chosen['note']))
 
