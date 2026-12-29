@@ -535,22 +535,63 @@ class _QuestionnaireScreenState extends State<QuestionnaireScreen> {
               ),
               const SizedBox(height: 10),
 
-              // Step Title & Subtitle
-              Text(
-                currentStep.name,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w900,
-                  color: AppTheme.textPrimary,
-                ),
+              // Step Title, Subtitle & Optional Step Header Image
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  if (currentStep.imageBase64 != null &&
+                      currentStep.imageBase64!.trim().isNotEmpty &&
+                      !currentStep.imageBase64!.contains('svg')) ...[
+                    Builder(builder: (_) {
+                      try {
+                        final raw = currentStep.imageBase64!;
+                        final clean = raw.contains(',') ? raw.split(',').last : raw;
+                        final bytes = base64Decode(clean);
+                        return Container(
+                          width: 44,
+                          height: 44,
+                          margin: const EdgeInsets.only(right: 12),
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppTheme.border.withValues(alpha: 0.7)),
+                          ),
+                          child: Image.memory(
+                            bytes,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                          ),
+                        );
+                      } catch (_) {
+                        return const SizedBox.shrink();
+                      }
+                    }),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          currentStep.name,
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900,
+                            color: AppTheme.textPrimary,
+                          ),
+                        ),
+                        if (currentStep.subtitle.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            currentStep.subtitle,
+                            style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              if (currentStep.subtitle.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(
-                  currentStep.subtitle,
-                  style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
-                ),
-              ],
               const SizedBox(height: 16),
 
               // Visual Option Cards Grid

@@ -1400,14 +1400,25 @@ return (
 
                 {/* Step indicator header */}
                 <div className="flex items-center justify-between border-b border-white/80 pb-3">
-                  <div>
-                    <span className="text-[10px] font-black uppercase text-[#65A30D] bg-[#F2FCE2] px-2.5 py-0.5 rounded-full border border-[#65A30D]/20">
-                      Step {questionStepIndex + 1} of {questionSteps.length}
-                    </span>
-                    <h3 className="text-lg sm:text-xl font-black text-[#111315] mt-1">
-                      {selectedModel?.name} — {currentCat.name}
-                    </h3>
-                    <p className="text-xs text-[#64748B]">{currentCat.subtitle || 'Choose device condition'}</p>
+                  <div className="flex items-center gap-3">
+                    {currentCat.image_base64 && (
+                      <div className="w-11 h-11 rounded-xl bg-white border border-slate-200/80 p-1.5 flex items-center justify-center shrink-0 shadow-sm">
+                        <img
+                          src={formatImageSrc(currentCat.image_base64)}
+                          alt={currentCat.name}
+                          className="max-w-full max-h-full object-contain"
+                        />
+                      </div>
+                    )}
+                    <div>
+                      <span className="text-[10px] font-black uppercase text-[#65A30D] bg-[#F2FCE2] px-2.5 py-0.5 rounded-full border border-[#65A30D]/20">
+                        Step {questionStepIndex + 1} of {questionSteps.length}
+                      </span>
+                      <h3 className="text-lg sm:text-xl font-black text-[#111315] mt-1">
+                        {selectedModel?.name} — {currentCat.name}
+                      </h3>
+                      <p className="text-xs text-[#64748B]">{currentCat.subtitle || 'Choose device condition'}</p>
+                    </div>
                   </div>
                   <span className="text-xs font-black text-[#64748B]">
                     {questionStepIndex + 1}/{questionSteps.length}

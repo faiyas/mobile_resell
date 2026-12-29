@@ -392,7 +392,21 @@ def evaluate_device_quote(base_price: Decimal, min_price: Decimal, selected_code
                 'note': f"{tq.question_text}: NO",
             })
 
-    # 2. Condition Options (Defects + Accessory Bonuses)
+    def _resolve_option_deduction(opt):
+        if opt.id in option_overrides:
+            ov = option_overrides[opt.id]
+            if isinstance(ov, tuple):
+                ov_type, override_val = ov
+            else:
+                ov_type, override_val = opt.deduction_type, ov
+            if ov_type == 'PERCENTAGE':
+                return (base_price * override_val) / Decimal('100.00'), f"Override ({override_val}% of Base)"
+            return override_val, f"Override (Flat ₹{override_val})"
+        if opt.deduction_type == 'PERCENTAGE':
+            return (base_price * opt.default_deduction_value) / Decimal('100.00'), f"{opt.default_deduction_value}% of Base"
+        return opt.default_deduction_value, f"Standard Flat ₹{opt.default_deduction_value}"
+
+    # 2. Condition Options (Defects + Missing Accessories)
     # Warranty is disabled if ANY triage question was answered NO, or if a WARRANTY triage gate exists and wasn't answered YES
     any_triage_no = any(
         str(v).strip().upper() == 'NO'
@@ -404,30 +418,19 @@ def evaluate_device_quote(base_price: Decimal, min_price: Decimal, selected_code
         for tq in warranty_tqs
     )
     warranty_no_in_triage = any_triage_no or warranty_not_yes
-    bonus_options = []
+    selected_code_set = set(selected_codes or [])
     for opt in options:
         if warranty_no_in_triage and opt.is_warranty:
             continue
         if opt.is_accessory_bonus:
-            bonus_options.append(opt)
+            # Selected accessory = included (₹0 deduction; full value retained)
+            answer_records.append((opt, Decimal('0.00'), "Accessory Included"))
             continue
         has_override = opt.id in option_overrides
         if not opt.is_defect and not has_override and not (opt.is_warranty and opt.default_deduction_value > 0):
             continue
 
-        if opt.id in option_overrides:
-            ov = option_overrides[opt.id]
-            if isinstance(ov, tuple):
-                ov_type, override_val = ov
-            else:
-                ov_type, override_val = opt.deduction_type, ov
-            amt = (base_price * override_val) / Decimal('100.00') if ov_type == 'PERCENTAGE' else override_val
-        else:
-            if opt.deduction_type == 'PERCENTAGE':
-                amt = (base_price * opt.default_deduction_value) / Decimal('100.00')
-            else:
-                amt = opt.default_deduction_value
-        rule_type = "Warranty Adjustment" if opt.is_warranty else "Condition Adjustment"
+        amt, rule_type = _resolve_option_deduction(opt)
 
         item = {
             'opt': opt,
@@ -443,6 +446,26 @@ def evaluate_device_quote(base_price: Decimal, min_price: Decimal, selected_code
             grouped_items.setdefault(grp, []).append(item)
         else:
             standalone_items.append(item)
+
+    # Deduct for any active accessory option NOT selected by the customer
+    acc_qs = ConditionOption.objects.filter(
+        is_accessory_bonus=True, is_active=True, category__is_active=True
+    ).select_related('category')
+    brand_acc = list(acc_qs.filter(category__brand_id=brand_id)) if brand_id else []
+    accessory_options = brand_acc if brand_acc else list(acc_qs.filter(category__brand__isnull=True))
+    for acc_opt in accessory_options:
+        if acc_opt.code not in selected_code_set:
+            amt, rule_type = _resolve_option_deduction(acc_opt)
+            if amt > 0:
+                standalone_items.append({
+                    'opt': acc_opt,
+                    'code': acc_opt.code,
+                    'title': f"Missing: {acc_opt.title}",
+                    'category': acc_opt.category.name if acc_opt.category else 'Accessories',
+                    'amt': amt,
+                    'rule_type': rule_type,
+                    'note': 'Accessory not included',
+                })
 
     for item in standalone_items:
         total_deduction += item['amt']
@@ -467,25 +490,7 @@ def evaluate_device_quote(base_price: Decimal, min_price: Decimal, selected_code
         })
         answer_records.append((chosen['opt'], chosen['amt'], chosen['note']))
 
-    # 3. Accessory Bonuses (check model overrides first, then ConditionOption DB values)
     total_bonus = Decimal('0.00')
-    for bopt in bonus_options:
-        if bopt.id in option_overrides:
-            ov = option_overrides[bopt.id]
-            if isinstance(ov, tuple):
-                ov_type, override_val = ov
-            else:
-                ov_type, override_val = bopt.deduction_type, ov
-            if ov_type == 'PERCENTAGE':
-                b_amt = (base_price * override_val) / Decimal('100.00')
-            else:
-                b_amt = override_val
-        elif bopt.deduction_type == 'PERCENTAGE':
-            b_amt = (base_price * bopt.default_deduction_value) / Decimal('100.00')
-        else:
-            b_amt = bopt.default_deduction_value
-        total_bonus += b_amt
-        answer_records.append((bopt, Decimal('0.00'), f"Accessory Bonus: +₹{b_amt:.0f}"))
 
     effective_config_floor = config_floor if config_floor < base_price else Decimal('0.00')
     variant_floor = (min_price or Decimal('0.00')) if (min_price or Decimal('0.00')) < base_price else Decimal('0.00')
