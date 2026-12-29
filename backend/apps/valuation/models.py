@@ -7,6 +7,8 @@ class ConditionCategory(models.Model):
         ('SINGLE', 'Single Selection (Card)'),
         ('MULTIPLE', 'Multiple Selection'),
         ('RADIO', 'Radio List'),
+        ('ACCESSORY', 'Accessory Checklist'),
+        ('WARRANTY', 'Warranty Gate'),
     )
     device_category = models.ForeignKey(DeviceCategory, on_delete=models.CASCADE, related_name='question_steps', null=True, blank=True)
     brand = models.ForeignKey('catalog.Brand', on_delete=models.CASCADE, related_name='brand_condition_steps', null=True, blank=True, help_text="Specific brand (e.g. Apple) or null for all brands")
