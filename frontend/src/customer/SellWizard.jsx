@@ -621,10 +621,12 @@ const handleTriageAnswer = (code, val) => {
           delete updated[dc];
         }
       }
-      // If any earlier question is NO, device is ineligible for warranty — clear any warranty answer
-      for (const q of triageQuestions) {
-        if (String(q?.code || '').toUpperCase().includes('WARRANTY')) {
-          delete updated[q.code];
+      // If any non-warranty earlier question is NO, device is ineligible for warranty — clear any warranty answer
+      if (!String(code || '').toUpperCase().includes('WARRANTY')) {
+        for (const q of triageQuestions) {
+          if (String(q?.code || '').toUpperCase().includes('WARRANTY')) {
+            delete updated[q.code];
+          }
         }
       }
     }
@@ -635,10 +637,12 @@ const handleTriageAnswer = (code, val) => {
 // Compute disabled triage question codes based on current answers
 const getDisabledTriageCodes = () => {
   const disabled = new Set();
-  let anyNo = false;
+  let anyNonWarrantyNo = false;
   for (const q of triageQuestions) {
     if (triageAnswers[q.code] === 'NO') {
-      anyNo = true;
+      if (!String(q?.code || '').toUpperCase().includes('WARRANTY')) {
+        anyNonWarrantyNo = true;
+      }
       if (Array.isArray(q.disables_question_codes)) {
         for (const dc of q.disables_question_codes) {
           disabled.add(dc);
@@ -646,7 +650,7 @@ const getDisabledTriageCodes = () => {
       }
     }
   }
-  if (anyNo) {
+  if (anyNonWarrantyNo) {
     for (const q of triageQuestions) {
       if (String(q?.code || '').toUpperCase().includes('WARRANTY')) {
         disabled.add(q.code);

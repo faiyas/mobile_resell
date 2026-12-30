@@ -316,6 +316,25 @@ def load_model_overrides(phone_model) -> dict:
     return {'options': option_ov, 'triage': triage_ov, 'triage_codes': triage_code_ov}
 
 
+def _is_item_allowed_for_quote(item, triage_answers: dict, selected_code_set: set) -> bool:
+    """Checks show_if_triage and hide_if_codes on a ConditionCategory or ConditionOption."""
+    if not item:
+        return True
+    req_triage = getattr(item, 'show_if_triage', None)
+    if isinstance(req_triage, dict):
+        for tq_code, expected in req_triage.items():
+            if not expected:
+                continue
+            actual = str((triage_answers or {}).get(tq_code, '')).strip().upper()
+            if actual != str(expected).strip().upper():
+                return False
+    hide_list = getattr(item, 'hide_if_codes', None)
+    if isinstance(hide_list, list) and hide_list:
+        if any(str(c) in selected_code_set for c in hide_list):
+            return False
+    return True
+
+
 def evaluate_device_quote(base_price: Decimal, min_price: Decimal, selected_codes: list, triage_answers: dict, overrides: dict, brand_id=None):
     """
     Shared DB-driven valuation engine used by both estimate preview and order creation:
@@ -427,6 +446,10 @@ def evaluate_device_quote(base_price: Decimal, min_price: Decimal, selected_code
     selected_code_set = set(selected_codes or [])
     for opt in options:
         if warranty_no_in_triage and opt.is_warranty:
+            continue
+        if not _is_item_allowed_for_quote(opt.category, triage_answers, selected_code_set):
+            continue
+        if not _is_item_allowed_for_quote(opt, triage_answers, selected_code_set):
             continue
         if opt.is_accessory_bonus:
             # Selected accessory = included (₹0 deduction; full value retained)

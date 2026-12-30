@@ -98,10 +98,12 @@ class _DeviceHealthCheckScreenState extends State<DeviceHealthCheckScreen> {
             _answers.remove(disabledCode);
           }
         }
-        // Any NO in earlier questions makes device ineligible for warranty
-        for (final q in _questions) {
-          if (q.code.toUpperCase().contains('WARRANTY')) {
-            _answers.remove(q.code);
+        // Any NO in non-warranty questions makes device ineligible for warranty
+        if (!code.toUpperCase().contains('WARRANTY')) {
+          for (final q in _questions) {
+            if (q.code.toUpperCase().contains('WARRANTY')) {
+              _answers.remove(q.code);
+            }
           }
         }
       }
@@ -119,14 +121,16 @@ class _DeviceHealthCheckScreenState extends State<DeviceHealthCheckScreen> {
 
   Set<String> get _disabledQuestionCodes {
     final Set<String> disabled = {};
-    bool anyNo = false;
+    bool anyNonWarrantyNo = false;
     for (final q in _questions) {
       if (_answers[q.code] == 'NO') {
-        anyNo = true;
+        if (!q.code.toUpperCase().contains('WARRANTY')) {
+          anyNonWarrantyNo = true;
+        }
         disabled.addAll(q.disablesQuestionCodes);
       }
     }
-    if (anyNo) {
+    if (anyNonWarrantyNo) {
       for (final q in _questions) {
         if (q.code.toUpperCase().contains('WARRANTY')) {
           disabled.add(q.code);
