@@ -1176,6 +1176,94 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
   };
 
   // ================= 4. CATEGORY ACTIONS =================
+  const renderVisibilityRulesBox = (form, setForm, excludeCode = null) => {
+    const showIf = (form.show_if_triage && typeof form.show_if_triage === 'object') ? form.show_if_triage : {};
+    const hideCodes = Array.isArray(form.hide_if_codes) ? form.hide_if_codes : [];
+    const uniqueTriage = [];
+    const seenTq = new Set();
+    for (const tq of triageQuestions) {
+      const c = String(tq.code || '').trim();
+      if (c && !seenTq.has(c)) {
+        seenTq.add(c);
+        uniqueTriage.push(tq);
+      }
+    }
+    const uniqueOpts = options.filter((o) => o.code && o.code !== excludeCode);
+
+    return (
+      <div className="p-3 bg-indigo-50/70 border border-indigo-200 rounded-xl space-y-2.5 text-xs">
+        <div>
+          <span className="font-extrabold text-indigo-950 block">Web Visibility Rules (Optional · Web Only)</span>
+          <span className="text-[10px] text-indigo-800/80">
+            Control when this {excludeCode ? 'option' : 'step'} appears on Web without affecting the published Mobile App.
+          </span>
+        </div>
+
+        {uniqueTriage.length > 0 && (
+          <div className="space-y-1">
+            <span className="text-[11px] font-bold text-slate-700 block">Show only when Health Check is &ldquo;YES&rdquo;:</span>
+            <div className="flex flex-wrap gap-1.5">
+              {uniqueTriage.map((tq) => {
+                const checked = String(showIf[tq.code] || '').toUpperCase() === 'YES';
+                return (
+                  <label
+                    key={tq.code}
+                    className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border cursor-pointer text-[11px] font-bold transition ${
+                      checked ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-200'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={(e) => {
+                        const next = { ...showIf };
+                        if (e.target.checked) next[tq.code] = 'YES';
+                        else delete next[tq.code];
+                        setForm((prev) => ({ ...prev, show_if_triage: next }));
+                      }}
+                      className="hidden"
+                    />
+                    <span>{tq.question_text}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {uniqueOpts.length > 0 && (
+          <div className="space-y-1">
+            <span className="text-[11px] font-bold text-slate-700 block">
+              Hide if customer selected any of these options ({hideCodes.length} selected):
+            </span>
+            <div className="max-h-28 overflow-y-auto bg-white border border-indigo-100 rounded-lg p-1.5 space-y-1">
+              {uniqueOpts.map((o) => {
+                const checked = hideCodes.includes(o.code);
+                return (
+                  <label key={o.id} className="flex items-center gap-2 px-1.5 py-0.5 rounded hover:bg-slate-50 cursor-pointer text-[11px]">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={(e) => {
+                        const next = e.target.checked
+                          ? [...hideCodes, o.code]
+                          : hideCodes.filter((c) => c !== o.code);
+                        setForm((prev) => ({ ...prev, hide_if_codes: next }));
+                      }}
+                      className="w-3.5 h-3.5 rounded text-indigo-600"
+                    />
+                    <span className="font-semibold text-slate-800 truncate">{o.title}</span>
+                    <span className="text-[9px] text-slate-400 font-mono ml-auto shrink-0">{o.category_name || ''}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const handleOpenCategoryModal = (cat = null) => {
     if (cat) {
       setEditingCategory(cat);
@@ -1191,7 +1279,9 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
         brand: cat.brand || null,
         is_mandatory: cat.is_mandatory ?? true,
         display_order: cat.display_order || 0,
-        is_active: cat.is_active
+        is_active: cat.is_active,
+        show_if_triage: (cat.show_if_triage && typeof cat.show_if_triage === 'object') ? cat.show_if_triage : {},
+        hide_if_codes: Array.isArray(cat.hide_if_codes) ? cat.hide_if_codes : []
       });
     } else {
       setEditingCategory(null);
@@ -1207,7 +1297,9 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
         brand: null,
         is_mandatory: true,
         display_order: categories.length + 1,
-        is_active: true
+        is_active: true,
+        show_if_triage: {},
+        hide_if_codes: []
       });
     }
     setCategoryModalOpen(true);
@@ -1519,7 +1611,9 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
         is_rejection: opt.is_rejection || false,
         is_warranty: opt.is_warranty || false,
         display_order: opt.display_order || 0,
-        is_active: opt.is_active
+        is_active: opt.is_active,
+        show_if_triage: (opt.show_if_triage && typeof opt.show_if_triage === 'object') ? opt.show_if_triage : {},
+        hide_if_codes: Array.isArray(opt.hide_if_codes) ? opt.hide_if_codes : []
       });
     } else {
       setEditingOption(null);
@@ -1535,7 +1629,9 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
         is_rejection: false,
         is_warranty: false,
         display_order: options.length + 1,
-        is_active: true
+        is_active: true,
+        show_if_triage: {},
+        hide_if_codes: []
       });
     }
     setOptionModalOpen(true);
@@ -4995,6 +5091,8 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
             </label>
           </div>
 
+          {renderVisibilityRulesBox(categoryForm, setCategoryForm)}
+
           <div className="flex gap-2 pt-3">
             <button
               type="button"
@@ -5312,6 +5410,8 @@ export default function CataloguePricingManager({ initialSubTab = 'brands', onSu
               Enable for warranty month options (e.g. Below 3 months, 3–6 months, 6–11 months, Above 11 months). Hidden automatically when model warranty is disabled.
             </p>
           </div>
+
+          {renderVisibilityRulesBox(optionForm, setOptionForm, optionForm.code)}
 
           <div className="flex gap-2 pt-3">
             <button

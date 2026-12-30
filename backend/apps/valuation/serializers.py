@@ -42,7 +42,7 @@ class ConditionOptionSerializer(serializers.ModelSerializer):
             'is_defect', 'is_accessory_bonus', 'is_warranty',
             'deduction_type', 'default_deduction_value',
             'exclusive_group', 'is_rejection',
-            'display_order', 'is_active'
+            'display_order', 'is_active', 'show_if_triage', 'hide_if_codes'
         ]
 
 class ConditionCategorySerializer(serializers.ModelSerializer):
@@ -55,7 +55,8 @@ class ConditionCategorySerializer(serializers.ModelSerializer):
         fields = [
             'id', 'device_category', 'device_category_name', 'brand', 'brand_name',
             'step_number', 'name', 'subtitle', 'selection_type', 'pro_tip',
-            'icon_name', 'image_base64', 'is_mandatory', 'display_order', 'is_active', 'options'
+            'icon_name', 'image_base64', 'is_mandatory', 'display_order', 'is_active',
+            'show_if_triage', 'hide_if_codes', 'options'
         ]
 
     def get_options(self, obj):

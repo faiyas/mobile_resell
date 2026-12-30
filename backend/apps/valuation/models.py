@@ -22,6 +22,14 @@ class ConditionCategory(models.Model):
     is_mandatory = models.BooleanField(default=True, help_text="If True, customer cannot proceed without selecting an option in this step")
     display_order = models.PositiveIntegerField(default=0)
     is_active = models.BooleanField(default=True)
+    show_if_triage = models.JSONField(
+        default=dict, blank=True,
+        help_text="Web-only: dict of {TRIAGE_CODE: 'YES'|'NO'} required to show this step"
+    )
+    hide_if_codes = models.JSONField(
+        default=list, blank=True,
+        help_text="Web-only: list of option codes that hide this step when selected"
+    )
 
     class Meta:
         ordering = ['step_number', 'display_order']
@@ -60,6 +68,14 @@ class ConditionOption(models.Model):
     
     display_order = models.PositiveIntegerField(default=0)
     is_active = models.BooleanField(default=True)
+    show_if_triage = models.JSONField(
+        default=dict, blank=True,
+        help_text="Web-only: dict of {TRIAGE_CODE: 'YES'|'NO'} required to show this option"
+    )
+    hide_if_codes = models.JSONField(
+        default=list, blank=True,
+        help_text="Web-only: list of option codes that hide this option when selected"
+    )
 
     class Meta:
         ordering = ['display_order']

@@ -280,18 +280,47 @@ const isWarrantyAllowed = (modelObj, tqs, answers) => {
   return warrantyQs.length === 0 || warrantyQs.some(q => String(answers?.[q.code] || '').toUpperCase() === 'YES');
 };
 
-const buildFilteredQuestionSteps = (sourceSteps, modelObj, tqs, answers) => {
+const _isItemVisibleWeb = (item, answers, selectedCodes) => {
+  if (!item || typeof item !== 'object') return true;
+  const reqTriage = item.show_if_triage;
+  if (reqTriage && typeof reqTriage === 'object' && !Array.isArray(reqTriage)) {
+    for (const [tqCode, expected] of Object.entries(reqTriage)) {
+      if (!expected) continue;
+      if (String(answers?.[tqCode] || '').trim().toUpperCase() !== String(expected).trim().toUpperCase()) {
+        return false;
+      }
+    }
+  }
+  const hideList = Array.isArray(item.hide_if_codes) ? item.hide_if_codes : [];
+  if (hideList.length > 0 && Array.isArray(selectedCodes)) {
+    const selectedSet = new Set(selectedCodes);
+    if (hideList.some(c => selectedSet.has(c))) {
+      return false;
+    }
+  }
+  return true;
+};
+
+const buildFilteredQuestionSteps = (sourceSteps, modelObj, tqs, answers, selectedCodes = []) => {
   const safe = Array.isArray(sourceSteps) ? sourceSteps : [];
   const allowWarranty = isWarrantyAllowed(modelObj, tqs, answers);
 
+  const visibleSteps = safe
+    .filter(cat => _isItemVisibleWeb(cat, answers, selectedCodes))
+    .filter(cat => allowWarranty || !isWarrantyCategory(cat))
+    .map(cat => ({
+      ...cat,
+      options: (cat?.options || [])
+        .filter(o => allowWarranty || !o?.is_warranty)
+        .filter(o => _isItemVisibleWeb(o, answers, selectedCodes)),
+    }))
+    .filter(cat => (cat?.options || []).length > 0);
+
   if (!allowWarranty) {
-    return safe
-      .filter(cat => !isWarrantyCategory(cat))
-      .map(cat => ({ ...cat, options: (cat?.options || []).filter(o => !o?.is_warranty) }))
-      .filter(cat => (cat?.options || []).length > 0);
+    return visibleSteps;
   }
-  const nonWarranty = safe.filter(cat => !isWarrantyCategory(cat));
-  const warranty = safe.filter(cat => isWarrantyCategory(cat));
+  const nonWarranty = visibleSteps.filter(cat => !isWarrantyCategory(cat));
+  const warranty = visibleSteps.filter(cat => isWarrantyCategory(cat));
   return [...nonWarranty, ...warranty];
 };
 
@@ -558,7 +587,11 @@ const toggleOptionCode = (code, exclusiveGroup) => {
       }
     }
     next.push(code);
-    return next;
+    const sourceSteps = rawQuestionSteps.length > 0 ? rawQuestionSteps : questionSteps;
+    const nextSteps = buildFilteredQuestionSteps(sourceSteps, selectedModel, triageQuestions, triageAnswers, next);
+    setQuestionSteps(nextSteps);
+    const visibleOptCodes = new Set(nextSteps.flatMap(s => (s.options || []).map(o => o.code)));
+    return next.filter(c => visibleOptCodes.has(c));
   });
 };
 
@@ -1339,7 +1372,7 @@ return (
                 }
 
                 const sourceSteps = rawQuestionSteps.length > 0 ? rawQuestionSteps : questionSteps;
-                const nextSteps = buildFilteredQuestionSteps(sourceSteps, selectedModel, triageQuestions, triageAnswers);
+                const nextSteps = buildFilteredQuestionSteps(sourceSteps, selectedModel, triageQuestions, triageAnswers, selectedOptionCodes);
                 setQuestionSteps(nextSteps);
 
                 if (!isWarrantyAllowed(selectedModel, triageQuestions, triageAnswers)) {

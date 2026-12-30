@@ -84,7 +84,7 @@ def condition_categories_view(request):
                 data['brand'] = None
             if data.get('device_category') in ['', 0, '0', 'null']:
                 data['device_category'] = None
-            valid_fields = {'device_category', 'brand', 'step_number', 'name', 'subtitle', 'selection_type', 'pro_tip', 'icon_name', 'image_base64', 'is_mandatory', 'display_order', 'is_active'}
+            valid_fields = {'device_category', 'brand', 'step_number', 'name', 'subtitle', 'selection_type', 'pro_tip', 'icon_name', 'image_base64', 'is_mandatory', 'display_order', 'is_active', 'show_if_triage', 'hide_if_codes'}
             sanitized_data = {k: v for k, v in data.items() if k in valid_fields}
 
             serializer = ConditionCategorySerializer(data=sanitized_data)
@@ -120,7 +120,7 @@ def condition_category_detail_view(request, pk):
                 data['brand'] = None
             if data.get('device_category') in ['', 0, '0', 'null']:
                 data['device_category'] = None
-            valid_fields = {'device_category', 'brand', 'step_number', 'name', 'subtitle', 'selection_type', 'pro_tip', 'icon_name', 'image_base64', 'is_mandatory', 'display_order', 'is_active'}
+            valid_fields = {'device_category', 'brand', 'step_number', 'name', 'subtitle', 'selection_type', 'pro_tip', 'icon_name', 'image_base64', 'is_mandatory', 'display_order', 'is_active', 'show_if_triage', 'hide_if_codes'}
             sanitized_data = {k: v for k, v in data.items() if k in valid_fields}
 
             serializer = ConditionCategorySerializer(category, data=sanitized_data, partial=True)
